@@ -45,10 +45,10 @@ std::size_t after_text_element(std::string_view html, std::size_t start, std::st
 }
 }
 
-void validate_raw_positions(std::string_view source, std::string_view source_name)
+void validate_content_positions(std::string_view source, std::string_view source_name,
+                                std::span<const ContentDirective> directives)
 {
-    auto raw = source.find("@raw(");
-    if (raw == source.npos)
+    if (directives.empty())
         return;
 
     // HTML tag names are ASCII case-insensitive; keep byte offsets identical to the template.
@@ -59,19 +59,21 @@ void validate_raw_positions(std::string_view source, std::string_view source_nam
             c = static_cast<char>(c - 'A' + 'a');
     }
     const std::string_view html = folded;
-    const auto reject = [&](std::size_t offset) {
-        const auto line = 1 + std::ranges::count(source.substr(0, offset), '\n');
-        throw std::runtime_error(std::format("{}:{}: @raw requires HTML element content", source_name, line));
+    const auto reject = [&](ContentDirective directive) {
+        const auto line = 1 + std::ranges::count(source.substr(0, directive.offset), '\n');
+        throw std::runtime_error(std::format("{}:{}: {} requires HTML element content", source_name, line,
+                                             directive.keyword));
     };
 
     unsigned foreign_depth = 0;
-    for (auto open = html.find('<'); raw != source.npos; )
+    for (auto open = html.find('<'); !directives.empty(); )
     {
-        if (raw < open)
+        const auto directive = directives.front();
+        if (directive.offset < open)
         {
             if (foreign_depth != 0)
-                reject(raw);
-            raw = source.find("@raw(", raw + 5);
+                reject(directive);
+            directives = directives.subspan(1);
             continue;
         }
 
@@ -108,8 +110,8 @@ void validate_raw_positions(std::string_view source, std::string_view source_nam
                 end = after_text_element(html, end, tag);
         }
 
-        if (raw < end)
-            reject(raw);
+        if (directive.offset < end)
+            reject(directive);
         open = html.find('<', end);
     }
 }

@@ -12,7 +12,7 @@ find_package(tomlplusplus CONFIG REQUIRED)
 add_executable(template_compiler
     tools/template_compiler/main.cpp
     tools/template_compiler/compiler.cpp
-    tools/template_compiler/raw_position.cpp
+    tools/template_compiler/content_position.cpp
 )
 target_sources(template_compiler PRIVATE FILE_SET CXX_MODULES FILES tools/template_compiler/compiler.cppm)
 
@@ -49,7 +49,7 @@ if(BUILD_TESTING)
 
     add_executable(render_post_test tests/render_post.cpp)
     target_link_libraries(render_post_test PRIVATE formlight_theme)
-    add_test(NAME render_post COMMAND render_post_test "${CMAKE_CURRENT_SOURCE_DIR}/${post_template}")
+    add_test(NAME render_post COMMAND render_post_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/expected")
 
     function(add_template_diagnostic test_name fixture line detail)
         set(source "${CMAKE_CURRENT_BINARY_DIR}/${fixture}.generated.cpp")
@@ -65,6 +65,9 @@ if(BUILD_TESTING)
 
     add_template_diagnostic(template_diagnostic missing_member 3 titel)
     add_template_diagnostic(template_raw_requires_fragment raw_string 2 HtmlFragment)
+    add_template_diagnostic(template_condition_diagnostic missing_condition_member 2 show_sidebra)
+    add_test(NAME template_conditions COMMAND "${CMAKE_COMMAND}"
+        "-DCOMPILER=$<TARGET_FILE:template_compiler>" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_template_conditions.cmake")
     add_test(NAME template_raw_context COMMAND "${CMAKE_COMMAND}"
         "-DCOMPILER=$<TARGET_FILE:template_compiler>" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_raw_context.cmake")
 endif()

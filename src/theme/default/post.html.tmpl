@@ -1,4 +1,7 @@
 <article class="post">
     <h1>@(post.title)</h1>
-    <div class="article-body">@raw(post.html_content)</div>
+    @if (post.show_sidebar)
+    <aside class="sidebar"><a href="#article-body">正文</a></aside>
+    @endif
+    <div id="article-body" class="article-body">@raw(post.html_content)</div>
 </article>
