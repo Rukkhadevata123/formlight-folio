@@ -3,5 +3,12 @@
     @if (post.show_sidebar)
     <aside class="sidebar"><a href="#article-body">正文</a></aside>
     @endif
+    @if (!post.tags.empty())
+    <ul class="article-tags">
+        @for (const auto& tag : post.tags)
+        <li>@(tag)</li>
+        @endfor
+    </ul>
+    @endif
     <div id="article-body" class="article-body">@raw(post.html_content)</div>
 </article>

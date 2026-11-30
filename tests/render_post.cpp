@@ -36,5 +36,10 @@ int main(int argc, char* argv[])
         return 1;
 
     post.show_sidebar = true;
-    return matches_page(post, directory / "with-sidebar.html") ? 0 : 1;
+    if (!matches_page(post, directory / "with-sidebar.html"))
+        return 1;
+
+    post.show_sidebar = false;
+    post.tags = {"C++", "<em>A & B</em>", "C++"};
+    return matches_page(post, directory / "with-tags.html") ? 0 : 1;
 }

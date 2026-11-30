@@ -30,15 +30,17 @@ std::string cpp_string_literal(std::string_view bytes)
     return result;
 }
 
-bool is_post_member(std::string_view expression)
+bool is_identifier(std::string_view name)
 {
-    if (!expression.starts_with("post."))
-        return false;
-    expression.remove_prefix(5);
     constexpr std::string_view letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_";
     constexpr std::string_view digits = "0123456789";
-    return !expression.empty() && letters.contains(expression.front()) &&
-           std::ranges::all_of(expression, [&](char c) { return letters.contains(c) || digits.contains(c); });
+    return !name.empty() && letters.contains(name.front()) &&
+           std::ranges::all_of(name, [&](char c) { return letters.contains(c) || digits.contains(c); });
+}
+
+bool is_post_member(std::string_view expression)
+{
+    return expression.starts_with("post.") && is_identifier(expression.substr(5));
 }
 
 struct Directive
@@ -57,16 +59,13 @@ std::optional<Directive> next_directive(std::string_view source, std::size_t cur
             return Directive{at, at, "@"};
         if (rest.starts_with("@raw("))
             return Directive{at, at, "@raw"};
-        if (!rest.starts_with("@if") && !rest.starts_with("@endif") && !rest.starts_with("@else"))
-            continue;
-
-        const auto keyword = rest.substr(0, rest.find_first_of(" \t(\r\n"));
-        if (keyword != "@if" && keyword != "@endif" && keyword != "@else")
-            continue;
-
         // Control directives occupy a whole line, including its optional indentation.
         const auto before = source.substr(0, at).find_last_not_of(" \t");
-        if (before == source.npos || source[before] == '\n')
+        if (before != source.npos && source[before] != '\n')
+            continue;
+        constexpr std::string_view controls[] = {"@if", "@endif", "@else", "@for", "@endfor"};
+        const auto keyword = rest.substr(0, rest.find_first_of(" \t(\r\n"));
+        if (std::ranges::contains(controls, keyword))
             return Directive{at, before == source.npos ? 0 : before + 1, keyword};
     }
     return std::nullopt;
@@ -85,6 +84,128 @@ void append_literal(std::string& code, std::string_view literal)
     if (!literal.empty())
         code += "    out.append_literal(" + cpp_string_literal(literal) + "sv);\n";
 }
+
+struct RangeLoop
+{
+    std::string_view item;
+    std::string_view range;
+};
+
+std::optional<RangeLoop> parse_range_loop(std::string_view header)
+{
+    // Only a read-only range declaration is part of this template grammar.
+    const auto colon = header.find(':');
+    const auto amp = header.find('&');
+    if (colon == header.npos || amp >= colon)
+        return std::nullopt;
+
+    const auto qualifiers = trim_horizontal(header.substr(0, amp));
+    const auto space = qualifiers.find_first_of(" \t");
+    if (space == qualifiers.npos || qualifiers.substr(0, space) != "const" ||
+        trim_horizontal(qualifiers.substr(space)) != "auto")
+        return std::nullopt;
+
+    const auto item = trim_horizontal(header.substr(amp + 1, colon - amp - 1));
+    const auto range = trim_horizontal(header.substr(colon + 1));
+    if (!is_identifier(item) || !is_post_member(range))
+        return std::nullopt;
+    return RangeLoop{item, range};
+}
+
+bool is_condition(std::string_view value)
+{
+    if (is_post_member(value))
+        return true;
+    constexpr std::string_view suffix = ".empty()";
+    if (!value.ends_with(suffix))
+        return false;
+    value.remove_suffix(suffix.size());
+    if (value.starts_with('!'))
+        value = trim_horizontal(value.substr(1));
+    return is_post_member(value);
+}
+
+class ControlBlocks
+{
+    struct Block
+    {
+        std::string_view closer;
+        std::size_t line;
+        std::string_view item;
+    };
+    std::vector<Block> open_;
+    std::string_view source_name_;
+
+    [[noreturn]] void fail(std::size_t line, std::string_view message) const
+    {
+        throw std::runtime_error(std::format("{}:{}: {}", source_name_, line, message));
+    }
+
+    // The generated binding cannot shadow the writer or page model, even for a template item named "out".
+    static std::string item_name(std::size_t depth) { return std::format("item_{}", depth); }
+
+  public:
+    explicit ControlBlocks(std::string_view source_name) : source_name_(source_name) {}
+
+    std::string value(std::string_view expression, std::string_view keyword, std::size_t line) const
+    {
+        if (is_post_member(expression))
+            return std::string(expression);
+        if (is_identifier(expression))
+        {
+            for (auto i = open_.size(); i > 0; --i)
+            {
+                if (open_[i - 1].item == expression)
+                    return item_name(i - 1);
+            }
+            fail(line, std::format("unknown loop variable '{}'", expression));
+        }
+        fail(line, std::format("expected {}(post.member) or a loop variable", keyword));
+    }
+
+    std::string statement(std::string_view keyword, std::string_view argument, std::size_t line)
+    {
+        if (keyword == "@endif" || keyword == "@endfor")
+        {
+            if (!argument.empty())
+                fail(line, std::format("unexpected text after {}", keyword));
+            if (open_.empty())
+                fail(line, std::format("unmatched {}", keyword));
+            if (keyword != open_.back().closer)
+                fail(line, std::format("expected {} for block on line {}, got {}", open_.back().closer,
+                                       open_.back().line, keyword));
+            open_.pop_back();
+            return "}";
+        }
+
+        std::string_view header;
+        if (argument.starts_with('(') && argument.ends_with(')'))
+            header = trim_horizontal(argument.substr(1, argument.size() - 2));
+        if (keyword == "@for")
+        {
+            const auto loop = parse_range_loop(header);
+            if (!loop)
+                fail(line, "expected @for (const auto& item : post.member)");
+            const auto variable = item_name(open_.size());
+            open_.push_back({"@endfor", line, loop->item});
+            return std::format("for (const auto& {} : {}) {{", variable, loop->range);
+        }
+        if (keyword == "@if")
+        {
+            if (!is_condition(header))
+                fail(line, "expected @if (post.member) or a member emptiness check");
+            open_.push_back({"@endif", line, {}});
+            return std::format("if ({}) {{", header);
+        }
+        fail(line, std::format("{} is not supported", keyword));
+    }
+
+    void finish() const
+    {
+        if (!open_.empty())
+            fail(open_.back().line, std::format("missing {}", open_.back().closer));
+    }
+};
 }
 
 std::string compile_post_template(std::string_view source, std::string_view source_name)
@@ -98,7 +219,7 @@ std::string compile_post_template(std::string_view source, std::string_view sour
 
     const auto filename = cpp_string_literal(source_name);
     std::vector<ContentDirective> content_directives;
-    std::vector<std::size_t> open_conditions;
+    ControlBlocks blocks(source_name);
     std::size_t line = 1;
     std::size_t cursor = 0;
     while (const auto directive = next_directive(source, cursor))
@@ -116,9 +237,7 @@ std::string compile_post_template(std::string_view source, std::string_view sour
             const auto end = source.find_first_of(")\r\n", start);
             if (end == source.npos || source[end] != ')')
                 throw std::runtime_error(std::format("{}:{}: unterminated interpolation", source_name, line));
-            const auto expression = source.substr(start, end - start);
-            if (!is_post_member(expression))
-                throw std::runtime_error(std::format("{}:{}: expected {}(post.member)", source_name, line, keyword));
+            const auto expression = blocks.value(source.substr(start, end - start), keyword, line);
 
             const auto method = keyword == "@" ? "append_html" : "append_raw";
             code += std::format("#line {} {}\n    out.{}({});\n", line, filename, method, expression);
@@ -132,34 +251,13 @@ std::string compile_post_template(std::string_view source, std::string_view sour
         auto argument = source.substr(start, end - start);
         if (argument.ends_with('\r'))
             argument.remove_suffix(1);
-        argument = trim_horizontal(argument);
-        if (keyword == "@if")
-        {
-            std::string_view condition;
-            if (argument.starts_with('(') && argument.ends_with(')'))
-                condition = trim_horizontal(argument.substr(1, argument.size() - 2));
-            if (!is_post_member(condition))
-                throw std::runtime_error(std::format("{}:{}: expected @if (post.member)", source_name, line));
-            open_conditions.push_back(line);
-            code += std::format("#line {} {}\n    if ({}) {{\n", line, filename, condition);
-        }
-        else if (keyword == "@endif")
-        {
-            if (!argument.empty())
-                throw std::runtime_error(std::format("{}:{}: unexpected text after @endif", source_name, line));
-            if (open_conditions.empty())
-                throw std::runtime_error(std::format("{}:{}: unmatched @endif", source_name, line));
-            open_conditions.pop_back();
-            code += "    }\n";
-        }
-        else
-            throw std::runtime_error(std::format("{}:{}: @else is not supported", source_name, line));
+        const auto statement = blocks.statement(keyword, trim_horizontal(argument), line);
+        code += std::format("#line {} {}\n    {}\n", line, filename, statement);
 
         cursor = next_line == source.npos ? end : end + 1;
         ++line;
     }
-    if (!open_conditions.empty())
-        throw std::runtime_error(std::format("{}:{}: missing @endif", source_name, open_conditions.back()));
+    blocks.finish();
     validate_content_positions(source, source_name, content_directives);
     append_literal(code, source.substr(cursor));
     code += "}\n}\n";

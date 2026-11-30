@@ -10,6 +10,7 @@ export struct Post
     std::string title;
     HtmlFragment html_content{};
     bool show_sidebar = false;
+    std::vector<std::string> tags{};
 };
 
 export void render_post(HtmlWriter& out, const Post& post);

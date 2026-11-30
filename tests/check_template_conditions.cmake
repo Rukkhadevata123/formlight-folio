@@ -19,6 +19,14 @@ reject_template("@if (post.show_sidebar)\n@endif extra" "2: unexpected text afte
 reject_template("<div title=\"\n@if (post.show_sidebar)\ntext\n@endif\n\">x</div>" "2: @if requires HTML element content")
 reject_template("@if (post.show_sidebar)\n<style>\n@endif\n</style>" "3: @endif requires HTML element content")
 
+reject_template("@for (auto tag : post.tags)\n@endfor" "1: expected @for (const auto& item : post.member)")
+reject_template("@endfor" "1: unmatched @endfor")
+reject_template("<article>\n@for (const auto& tag : post.tags)" "2: missing @endfor")
+reject_template("@for (const auto& tag : post.tags)\n@endif" "2: expected @endfor for block on line 1")
+reject_template("@if (post.show_sidebar)\n@endfor" "2: expected @endif for block on line 1")
+reject_template("@for (const auto& tag : post.tags)\n@endfor\n@(tag)" "3: unknown loop variable 'tag'")
+reject_template("<style>\n@for (const auto& tag : post.tags)\n@endfor\n</style>" "2: @for requires HTML element content")
+
 # Keep CRLF in static text; consume the indented control lines, including an @endif at EOF.
 file(CONFIGURE OUTPUT "${dir}/post.tmpl"
     CONTENT "mail@if.example\n\t@if (post.show_sidebar)\n@if(post.show_sidebar)\n@(post.title)\n@endif\n"
