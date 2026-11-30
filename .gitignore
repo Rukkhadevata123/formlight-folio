@@ -1,4 +1,5 @@
 /build/
+/artifacts/
 /CMakeUserPresets.json
 /vcpkg_installed/
 /.cache/clangd/

@@ -9,6 +9,30 @@ find_package(md4c CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(tomlplusplus CONFIG REQUIRED)
 
+add_executable(template_compiler tools/template_compiler/main.cpp tools/template_compiler/compiler.cpp)
+target_sources(template_compiler PRIVATE FILE_SET CXX_MODULES FILES tools/template_compiler/compiler.cppm)
+
+function(generate_post_template input output)
+    add_custom_command(
+        OUTPUT "${output}"
+        COMMAND template_compiler "${input}" "${output}.tmp"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${output}.tmp" "${output}"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        DEPENDS template_compiler "${CMAKE_CURRENT_SOURCE_DIR}/${input}"
+        BYPRODUCTS "${output}.tmp"
+        VERBATIM
+    )
+endfunction()
+
+set(post_template src/theme/default/post.html.tmpl)
+set(post_source "${CMAKE_CURRENT_BINARY_DIR}/post.generated.cpp")
+generate_post_template("${post_template}" "${post_source}")
+add_library(formlight_theme STATIC src/render/html_writer.cpp "${post_source}")
+target_sources(formlight_theme PUBLIC FILE_SET CXX_MODULES FILES
+    src/render/html_writer.cppm
+    src/theme/post.cppm
+)
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(dependency_smoke tests/dependency_smoke.cpp)
@@ -18,4 +42,17 @@ if(BUILD_TESTING)
         tomlplusplus::tomlplusplus
     )
     add_test(NAME dependency_smoke COMMAND dependency_smoke)
+
+    add_executable(render_post_test tests/render_post.cpp)
+    target_link_libraries(render_post_test PRIVATE formlight_theme)
+    add_test(NAME render_post COMMAND render_post_test "${CMAKE_CURRENT_SOURCE_DIR}/${post_template}")
+
+    set(bad_post_source "${CMAKE_CURRENT_BINARY_DIR}/missing_member.generated.cpp")
+    generate_post_template(tests/templates/missing_member.html.tmpl "${bad_post_source}")
+    add_library(template_missing_member OBJECT EXCLUDE_FROM_ALL "${bad_post_source}")
+    target_link_libraries(template_missing_member PRIVATE formlight_theme)
+    add_test(NAME template_diagnostic COMMAND "${CMAKE_COMMAND}"
+        "-DBUILD_DIR=${CMAKE_BINARY_DIR}" "-DCONFIG=$<CONFIG>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_template_diagnostic.cmake")
+    set_tests_properties(template_diagnostic PROPERTIES RUN_SERIAL TRUE)
 endif()
