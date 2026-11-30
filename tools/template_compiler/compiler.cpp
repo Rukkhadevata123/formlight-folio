@@ -40,10 +40,22 @@ bool is_post_member(std::string_view expression)
     return !expression.empty() && letters.contains(expression.front()) &&
            std::ranges::all_of(expression, [&](char c) { return letters.contains(c) || digits.contains(c); });
 }
+
+std::size_t next_interpolation(std::string_view source)
+{
+    for (auto at = source.find('@'); at != std::string_view::npos; at = source.find('@', at + 1))
+    {
+        const auto rest = source.substr(at);
+        if (rest.starts_with("@(") || rest.starts_with("@raw("))
+            return at;
+    }
+    return std::string_view::npos;
+}
 }
 
 std::string compile_post_template(std::string_view source, std::string_view source_name)
 {
+    validate_raw_positions(source, source_name);
     std::string code =
         "module formlight.folio.post;\n"
         "import std;\n"
@@ -55,7 +67,7 @@ std::string compile_post_template(std::string_view source, std::string_view sour
     std::size_t line = 1;
     while (!source.empty())
     {
-        const auto marker = source.find("@(");
+        const auto marker = next_interpolation(source);
         const auto literal = source.substr(0, marker);
         if (!literal.empty())
         {
@@ -65,16 +77,20 @@ std::string compile_post_template(std::string_view source, std::string_view sour
         if (marker == std::string_view::npos)
             break;
 
-        source.remove_prefix(marker + 2);
+        source.remove_prefix(marker);
+        const bool raw = source.starts_with("@raw(");
+        const std::string_view opener = raw ? "@raw(" : "@(";
+        source.remove_prefix(opener.size());
         const auto end = source.find_first_of(")\r\n");
         if (end == std::string_view::npos || source[end] != ')')
             throw std::runtime_error(std::format("{}:{}: unterminated interpolation", source_name, line));
 
         const auto expression = source.substr(0, end);
         if (!is_post_member(expression))
-            throw std::runtime_error(std::format("{}:{}: expected @(post.member)", source_name, line));
+            throw std::runtime_error(std::format("{}:{}: expected {}post.member)", source_name, line, opener));
 
-        code += std::format("#line {} {}\n    out.append_html({});\n", line, filename, expression);
+        const auto writer_method = raw ? "append_raw" : "append_html";
+        code += std::format("#line {} {}\n    out.{}({});\n", line, filename, writer_method, expression);
         source.remove_prefix(end + 1);
     }
     code += "}\n}\n";

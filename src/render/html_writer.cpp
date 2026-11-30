@@ -4,6 +4,11 @@ import std;
 
 namespace formlight::folio
 {
+void HtmlWriter::append_raw(const HtmlFragment& fragment)
+{
+    buffer_.append(fragment.html_);
+}
+
 void HtmlWriter::append_html(std::string_view text)
 {
     for (char c : text)

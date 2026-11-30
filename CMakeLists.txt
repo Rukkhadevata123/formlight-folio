@@ -9,7 +9,11 @@ find_package(md4c CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(tomlplusplus CONFIG REQUIRED)
 
-add_executable(template_compiler tools/template_compiler/main.cpp tools/template_compiler/compiler.cpp)
+add_executable(template_compiler
+    tools/template_compiler/main.cpp
+    tools/template_compiler/compiler.cpp
+    tools/template_compiler/raw_position.cpp
+)
 target_sources(template_compiler PRIVATE FILE_SET CXX_MODULES FILES tools/template_compiler/compiler.cppm)
 
 function(generate_post_template input output)
@@ -47,12 +51,20 @@ if(BUILD_TESTING)
     target_link_libraries(render_post_test PRIVATE formlight_theme)
     add_test(NAME render_post COMMAND render_post_test "${CMAKE_CURRENT_SOURCE_DIR}/${post_template}")
 
-    set(bad_post_source "${CMAKE_CURRENT_BINARY_DIR}/missing_member.generated.cpp")
-    generate_post_template(tests/templates/missing_member.html.tmpl "${bad_post_source}")
-    add_library(template_missing_member OBJECT EXCLUDE_FROM_ALL "${bad_post_source}")
-    target_link_libraries(template_missing_member PRIVATE formlight_theme)
-    add_test(NAME template_diagnostic COMMAND "${CMAKE_COMMAND}"
-        "-DBUILD_DIR=${CMAKE_BINARY_DIR}" "-DCONFIG=$<CONFIG>"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_template_diagnostic.cmake")
-    set_tests_properties(template_diagnostic PROPERTIES RUN_SERIAL TRUE)
+    function(add_template_diagnostic test_name fixture line detail)
+        set(source "${CMAKE_CURRENT_BINARY_DIR}/${fixture}.generated.cpp")
+        generate_post_template("tests/templates/${fixture}.html.tmpl" "${source}")
+        add_library(template_${fixture} OBJECT EXCLUDE_FROM_ALL "${source}")
+        target_link_libraries(template_${fixture} PRIVATE formlight_theme)
+        add_test(NAME "${test_name}" COMMAND "${CMAKE_COMMAND}"
+            "-DBUILD_DIR=${CMAKE_BINARY_DIR}" "-DCONFIG=$<CONFIG>"
+            "-DFIXTURE=${fixture}" "-DLINE=${line}" "-DDETAIL=${detail}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_template_diagnostic.cmake")
+        set_tests_properties("${test_name}" PROPERTIES RUN_SERIAL TRUE)
+    endfunction()
+
+    add_template_diagnostic(template_diagnostic missing_member 3 titel)
+    add_template_diagnostic(template_raw_requires_fragment raw_string 2 HtmlFragment)
+    add_test(NAME template_raw_context COMMAND "${CMAKE_COMMAND}"
+        "-DCOMPILER=$<TARGET_FILE:template_compiler>" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_raw_context.cmake")
 endif()
