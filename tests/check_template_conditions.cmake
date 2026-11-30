@@ -31,6 +31,15 @@ reject_template("<article>\n@include(sidebar)\n</article>" "2: expected @include
 reject_template("<div title=\"\n@include(sidebar, post)\n\">x</div>" "2: @include requires HTML element content")
 reject_template("@include(sidebar, post)" "1: partial 'sidebar' includes itself" --partial sidebar)
 
+reject_template("<main>empty</main>" " layout requires one @body" --layout)
+reject_template("<main>\n@body\n@body\n</main>" "3: duplicate @body (first on line 2)" --layout)
+reject_template("@if (post.show_sidebar)\n@body\n@endif" "2: @body must be outside control blocks" --layout)
+reject_template("@for (const auto& tag : post.tags)\n@body\n@endfor" "2: @body must be outside control blocks" --layout)
+reject_template("<title>\n@body\n</title>" "2: @body requires HTML element content" --layout)
+reject_template("@body(post)" "1: unexpected text after @body" --layout)
+reject_template("@body" "1: @body requires a layout")
+reject_template("@body" "1: @body requires a layout" --partial sidebar)
+
 # Keep CRLF in static text; consume the indented control lines, including an @endif at EOF.
 file(CONFIGURE OUTPUT "${dir}/post.tmpl"
     CONTENT "mail@if.example\n\t@if (post.show_sidebar)\n@if(post.show_sidebar)\n@(post.title)\n@endif\n"

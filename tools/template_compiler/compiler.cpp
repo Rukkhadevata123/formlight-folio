@@ -63,7 +63,7 @@ std::optional<Directive> next_directive(std::string_view source, std::size_t cur
         const auto before = source.substr(0, at).find_last_not_of(" \t");
         if (before != source.npos && source[before] != '\n')
             continue;
-        constexpr std::string_view controls[] = {"@if", "@endif", "@else", "@for", "@endfor", "@include"};
+        constexpr std::string_view controls[] = {"@if", "@endif", "@else", "@for", "@endfor", "@include", "@body"};
         const auto keyword = rest.substr(0, rest.find_first_of(" \t(\r\n"));
         if (std::ranges::contains(controls, keyword))
             return Directive{at, before == source.npos ? 0 : before + 1, keyword};
@@ -147,6 +147,8 @@ class ControlBlocks
   public:
     explicit ControlBlocks(std::string_view source_name) : source_name_(source_name) {}
 
+    bool empty() const noexcept { return open_.empty(); }
+
     std::string value(std::string_view expression, std::string_view keyword, std::size_t line) const
     {
         if (is_post_member(expression))
@@ -210,7 +212,7 @@ class ControlBlocks
 };
 
 std::string partial_call(std::string_view arguments, const ControlBlocks& blocks,
-                         std::optional<std::string_view> caller, std::string_view source_name, std::size_t line)
+                         const PostPartial* caller, std::string_view source_name, std::size_t line)
 {
     std::string_view name;
     std::string_view model;
@@ -226,28 +228,37 @@ std::string partial_call(std::string_view arguments, const ControlBlocks& blocks
     }
     if (!is_identifier(name) || !(is_identifier(model) || is_post_member(model)))
         throw std::runtime_error(std::format("{}:{}: expected @include(name, model)", source_name, line));
-    if (caller == name)
+    if (caller && caller->name == name)
         throw std::runtime_error(std::format("{}:{}: partial '{}' includes itself", source_name, line, name));
     return std::format("render_partial_{}(out, {});", name, blocks.value(model, "@include", line));
 }
 }
 
 std::string compile_post_template(std::string_view source, std::string_view source_name,
-                                  std::optional<std::string_view> partial_name)
+                                  PostTemplate target)
 {
-    if (partial_name && !is_identifier(*partial_name))
-        throw std::runtime_error(std::format("{}: invalid partial name '{}'", source_name, *partial_name));
-    const auto renderer = partial_name ? std::format("render_partial_{}", *partial_name) : std::string("render_post");
+    const auto* partial = std::get_if<PostPartial>(&target);
+    const bool is_layout = std::holds_alternative<PostLayout>(target);
     std::string code =
         "module formlight.folio.post;\n"
         "import std;\n"
-        "namespace formlight::folio {\n"
-        "void " + renderer + "(HtmlWriter& out, const Post& post) {\n"
-        "    using namespace std::string_view_literals;\n";
+        "namespace formlight::folio {\n";
+    if (partial)
+    {
+        if (!is_identifier(partial->name))
+            throw std::runtime_error(std::format("{}: invalid partial name '{}'", source_name, partial->name));
+        code += std::format("void render_partial_{}(HtmlWriter& out, const Post& post) {{\n", partial->name);
+    }
+    else if (is_layout)
+        code += "void render_layout(HtmlWriter& out, const Post& post, PostBody& body) {\n";
+    else
+        code += "static void render_article_body(HtmlWriter& out, const Post& post) {\n";
+    code += "    using namespace std::string_view_literals;\n";
 
     const auto filename = cpp_string_literal(source_name);
     std::vector<ContentDirective> content_directives;
     ControlBlocks blocks(source_name);
+    std::optional<std::size_t> body_line;
     std::size_t line = 1;
     std::size_t cursor = 0;
     while (const auto directive = next_directive(source, cursor))
@@ -280,8 +291,25 @@ std::string compile_post_template(std::string_view source, std::string_view sour
         if (argument.ends_with('\r'))
             argument.remove_suffix(1);
         argument = trim_horizontal(argument);
-        const auto statement = keyword == "@include" ? partial_call(argument, blocks, partial_name, source_name, line)
-                                                     : blocks.statement(keyword, argument, line);
+        std::string statement;
+        if (keyword == "@body")
+        {
+            if (!is_layout)
+                throw std::runtime_error(std::format("{}:{}: @body requires a layout", source_name, line));
+            if (!argument.empty())
+                throw std::runtime_error(std::format("{}:{}: unexpected text after @body", source_name, line));
+            if (!blocks.empty())
+                throw std::runtime_error(std::format("{}:{}: @body must be outside control blocks", source_name, line));
+            if (body_line)
+                throw std::runtime_error(std::format("{}:{}: duplicate @body (first on line {})",
+                                                     source_name, line, *body_line));
+            body_line = line;
+            statement = "body(out, post);";
+        }
+        else if (keyword == "@include")
+            statement = partial_call(argument, blocks, partial, source_name, line);
+        else
+            statement = blocks.statement(keyword, argument, line);
         code += std::format("#line {} {}\n    {}\n", line, filename, statement);
 
         cursor = next_line == source.npos ? end : end + 1;
@@ -289,8 +317,17 @@ std::string compile_post_template(std::string_view source, std::string_view sour
     }
     blocks.finish();
     validate_content_positions(source, source_name, content_directives);
+    if (is_layout && !body_line)
+        throw std::runtime_error(std::format("{}: layout requires one @body", source_name));
     append_literal(code, source.substr(cursor));
-    code += "}\n}\n";
+    code += "}\n";
+    if (std::holds_alternative<PostPage>(target))
+    {
+        code += "void render_post(HtmlWriter& out, const Post& post) {\n"
+                "    render_layout(out, post, render_article_body);\n"
+                "}\n";
+    }
+    code += "}\n";
     return code;
 }
 }

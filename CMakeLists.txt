@@ -33,7 +33,9 @@ set(post_source "${CMAKE_CURRENT_BINARY_DIR}/post.generated.cpp")
 generate_post_template("${post_template}" "${post_source}")
 set(sidebar_source "${CMAKE_CURRENT_BINARY_DIR}/sidebar.generated.cpp")
 generate_post_template(src/theme/default/sidebar.html.tmpl "${sidebar_source}" --partial sidebar)
-add_library(formlight_theme STATIC src/render/html_writer.cpp "${post_source}" "${sidebar_source}")
+set(layout_source "${CMAKE_CURRENT_BINARY_DIR}/layout.generated.cpp")
+generate_post_template(src/theme/default/layout.html.tmpl "${layout_source}" --layout)
+add_library(formlight_theme STATIC src/render/html_writer.cpp "${post_source}" "${sidebar_source}" "${layout_source}")
 target_sources(formlight_theme PUBLIC FILE_SET CXX_MODULES FILES
     src/render/html_writer.cppm
     src/theme/post.cppm
@@ -55,7 +57,7 @@ if(BUILD_TESTING)
 
     function(add_template_diagnostic test_name fixture line detail)
         set(source "${CMAKE_CURRENT_BINARY_DIR}/${fixture}.generated.cpp")
-        generate_post_template("tests/templates/${fixture}.html.tmpl" "${source}")
+        generate_post_template("tests/templates/${fixture}.html.tmpl" "${source}" ${ARGN})
         add_library(template_${fixture} OBJECT EXCLUDE_FROM_ALL "${source}")
         target_link_libraries(template_${fixture} PRIVATE formlight_theme)
         add_test(NAME "${test_name}" COMMAND "${CMAKE_COMMAND}"
@@ -70,6 +72,7 @@ if(BUILD_TESTING)
     add_template_diagnostic(template_condition_diagnostic missing_condition_member 2 show_sidebra)
     add_template_diagnostic(template_loop_diagnostic missing_loop_range 2 tagz)
     add_template_diagnostic(template_partial_diagnostic wrong_partial_model 2 render_partial_sidebar)
+    add_template_diagnostic(template_layout_diagnostic missing_layout_member 2 titel --layout)
     add_test(NAME template_conditions COMMAND "${CMAKE_COMMAND}"
         "-DCOMPILER=$<TARGET_FILE:template_compiler>" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_template_conditions.cmake")
     add_test(NAME template_raw_context COMMAND "${CMAKE_COMMAND}"

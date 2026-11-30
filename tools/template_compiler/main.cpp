@@ -3,9 +3,15 @@ import formlight.folio.template_compiler;
 
 int main(int argc, char* argv[])
 {
-    if (argc != 3 && !(argc == 5 && std::string_view(argv[3]) == "--partial"))
+    using namespace formlight::folio;
+    PostTemplate target = PostPage{};
+    if (argc == 4 && std::string_view(argv[3]) == "--layout")
+        target = PostLayout{};
+    else if (argc == 5 && std::string_view(argv[3]) == "--partial")
+        target = PostPartial{argv[4]};
+    else if (argc != 3)
     {
-        std::cerr << "Usage: template_compiler <post-template> <output.cpp> [--partial <name>]\n";
+        std::cerr << "Usage: template_compiler <post-template> <output.cpp> [--layout | --partial <name>]\n";
         return 2;
     }
 
@@ -19,10 +25,7 @@ int main(int argc, char* argv[])
         if (input.bad() || source.bad())
             throw std::runtime_error(std::format("cannot read template: {}", argv[1]));
 
-        std::optional<std::string_view> partial_name;
-        if (argc == 5)
-            partial_name = argv[4];
-        const auto code = formlight::folio::compile_post_template(source.view(), argv[1], partial_name);
+        const auto code = compile_post_template(source.view(), argv[1], target);
         std::ofstream output;
         output.exceptions(std::ios::failbit | std::ios::badbit);
         output.open(argv[2], std::ios::binary);

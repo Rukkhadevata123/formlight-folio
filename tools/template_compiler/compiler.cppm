@@ -11,6 +11,11 @@ struct ContentDirective
 };
 void validate_content_positions(std::string_view source, std::string_view source_name,
                                 std::span<const ContentDirective> directives);
+export struct PostPage {};
+export struct PostLayout {};
+export struct PostPartial { std::string_view name; };
+export using PostTemplate = std::variant<PostPage, PostLayout, PostPartial>;
+
 export std::string compile_post_template(std::string_view source, std::string_view source_name,
-                                         std::optional<std::string_view> partial_name = std::nullopt);
+                                         PostTemplate target = PostPage{});
 }
