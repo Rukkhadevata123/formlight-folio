@@ -14,4 +14,5 @@ export struct Post
 };
 
 export void render_post(HtmlWriter& out, const Post& post);
+void render_partial_sidebar(HtmlWriter& out, const Post& post);
 }

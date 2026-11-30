@@ -1,8 +1,6 @@
 <article class="post">
     <h1>@(post.title)</h1>
-    @if (post.show_sidebar)
-    <aside class="sidebar"><a href="#article-body">正文</a></aside>
-    @endif
+    @include(sidebar, post)
     @if (!post.tags.empty())
     <ul class="article-tags">
         @for (const auto& tag : post.tags)

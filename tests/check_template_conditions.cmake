@@ -3,7 +3,7 @@ file(MAKE_DIRECTORY "${dir}")
 
 function(reject_template text diagnostic)
     file(WRITE "${dir}/post.tmpl" "${text}")
-    execute_process(COMMAND "${COMPILER}" post.tmpl post.cpp WORKING_DIRECTORY "${dir}"
+    execute_process(COMMAND "${COMPILER}" post.tmpl post.cpp ${ARGN} WORKING_DIRECTORY "${dir}"
         RESULT_VARIABLE result ERROR_VARIABLE error)
     string(FIND "${error}" "post.tmpl:${diagnostic}" location)
     if(NOT result STREQUAL "1" OR location EQUAL -1)
@@ -26,6 +26,10 @@ reject_template("@for (const auto& tag : post.tags)\n@endif" "2: expected @endfo
 reject_template("@if (post.show_sidebar)\n@endfor" "2: expected @endif for block on line 1")
 reject_template("@for (const auto& tag : post.tags)\n@endfor\n@(tag)" "3: unknown loop variable 'tag'")
 reject_template("<style>\n@for (const auto& tag : post.tags)\n@endfor\n</style>" "2: @for requires HTML element content")
+
+reject_template("<article>\n@include(sidebar)\n</article>" "2: expected @include(name, model)")
+reject_template("<div title=\"\n@include(sidebar, post)\n\">x</div>" "2: @include requires HTML element content")
+reject_template("@include(sidebar, post)" "1: partial 'sidebar' includes itself" --partial sidebar)
 
 # Keep CRLF in static text; consume the indented control lines, including an @endif at EOF.
 file(CONFIGURE OUTPUT "${dir}/post.tmpl"

@@ -63,7 +63,7 @@ std::optional<Directive> next_directive(std::string_view source, std::size_t cur
         const auto before = source.substr(0, at).find_last_not_of(" \t");
         if (before != source.npos && source[before] != '\n')
             continue;
-        constexpr std::string_view controls[] = {"@if", "@endif", "@else", "@for", "@endfor"};
+        constexpr std::string_view controls[] = {"@if", "@endif", "@else", "@for", "@endfor", "@include"};
         const auto keyword = rest.substr(0, rest.find_first_of(" \t(\r\n"));
         if (std::ranges::contains(controls, keyword))
             return Directive{at, before == source.npos ? 0 : before + 1, keyword};
@@ -158,6 +158,8 @@ class ControlBlocks
                 if (open_[i - 1].item == expression)
                     return item_name(i - 1);
             }
+            if (keyword == "@include" && expression == "post")
+                return "post";
             fail(line, std::format("unknown loop variable '{}'", expression));
         }
         fail(line, std::format("expected {}(post.member) or a loop variable", keyword));
@@ -206,15 +208,41 @@ class ControlBlocks
             fail(open_.back().line, std::format("missing {}", open_.back().closer));
     }
 };
+
+std::string partial_call(std::string_view arguments, const ControlBlocks& blocks,
+                         std::optional<std::string_view> caller, std::string_view source_name, std::size_t line)
+{
+    std::string_view name;
+    std::string_view model;
+    if (arguments.starts_with('(') && arguments.ends_with(')'))
+    {
+        const auto parameters = arguments.substr(1, arguments.size() - 2);
+        const auto comma = parameters.find(',');
+        if (comma != parameters.npos)
+        {
+            name = trim_horizontal(parameters.substr(0, comma));
+            model = trim_horizontal(parameters.substr(comma + 1));
+        }
+    }
+    if (!is_identifier(name) || !(is_identifier(model) || is_post_member(model)))
+        throw std::runtime_error(std::format("{}:{}: expected @include(name, model)", source_name, line));
+    if (caller == name)
+        throw std::runtime_error(std::format("{}:{}: partial '{}' includes itself", source_name, line, name));
+    return std::format("render_partial_{}(out, {});", name, blocks.value(model, "@include", line));
+}
 }
 
-std::string compile_post_template(std::string_view source, std::string_view source_name)
+std::string compile_post_template(std::string_view source, std::string_view source_name,
+                                  std::optional<std::string_view> partial_name)
 {
+    if (partial_name && !is_identifier(*partial_name))
+        throw std::runtime_error(std::format("{}: invalid partial name '{}'", source_name, *partial_name));
+    const auto renderer = partial_name ? std::format("render_partial_{}", *partial_name) : std::string("render_post");
     std::string code =
         "module formlight.folio.post;\n"
         "import std;\n"
         "namespace formlight::folio {\n"
-        "void render_post(HtmlWriter& out, const Post& post) {\n"
+        "void " + renderer + "(HtmlWriter& out, const Post& post) {\n"
         "    using namespace std::string_view_literals;\n";
 
     const auto filename = cpp_string_literal(source_name);
@@ -251,7 +279,9 @@ std::string compile_post_template(std::string_view source, std::string_view sour
         auto argument = source.substr(start, end - start);
         if (argument.ends_with('\r'))
             argument.remove_suffix(1);
-        const auto statement = blocks.statement(keyword, trim_horizontal(argument), line);
+        argument = trim_horizontal(argument);
+        const auto statement = keyword == "@include" ? partial_call(argument, blocks, partial_name, source_name, line)
+                                                     : blocks.statement(keyword, argument, line);
         code += std::format("#line {} {}\n    {}\n", line, filename, statement);
 
         cursor = next_line == source.npos ? end : end + 1;
