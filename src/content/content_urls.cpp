@@ -1,0 +1,226 @@
+module;
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <arpa/inet.h>
+#endif
+
+module formlight.folio.content_urls;
+import std;
+
+namespace formlight::folio
+{
+namespace
+{
+bool unreserved(unsigned char byte)
+{
+    return (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') ||
+           std::string_view("-._~").contains(static_cast<char>(byte));
+}
+
+void append_escape(std::string& out, unsigned char byte)
+{
+    constexpr std::string_view hex = "0123456789ABCDEF";
+    out += '%';
+    out += hex[byte >> 4];
+    out += hex[byte & 0xf];
+}
+
+std::optional<unsigned char> escaped_byte(std::string_view input)
+{
+    if (input.size() < 3 || input.front() != '%')
+        return std::nullopt;
+    unsigned char byte{};
+    const auto* end = input.data() + 3;
+    const auto [pos, error] = std::from_chars(input.data() + 1, end, byte, 16);
+    if (error != std::errc{} || pos != end)
+        return std::nullopt;
+    return byte;
+}
+
+char lower_ascii(char c)
+{
+    return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
+}
+
+std::optional<std::string> http_authority(std::string_view authority, bool https)
+{
+    std::string host;
+    if (authority.starts_with('['))
+    {
+        const auto close = authority.find(']');
+        if (close == authority.npos)
+            return std::nullopt;
+        const std::string literal(authority.substr(1, close - 1));
+        in6_addr address{};
+        char canonical[INET6_ADDRSTRLEN]{};
+        if (inet_pton(AF_INET6, literal.c_str(), &address) != 1 ||
+            !inet_ntop(AF_INET6, &address, canonical, sizeof(canonical)))
+            return std::nullopt;
+        host = std::format("[{}]", canonical);
+        authority.remove_prefix(close + 1);
+    }
+    else
+    {
+        const auto name = authority.substr(0, authority.find(':'));
+        if (name.empty() || name.starts_with('.') || name.contains(".."))
+            return std::nullopt;
+        for (unsigned char c : name)
+        {
+            if (c < 128 && (!unreserved(c) || c == '~'))
+                return std::nullopt;
+            host += lower_ascii(static_cast<char>(c));
+        }
+        authority.remove_prefix(name.size());
+    }
+    if (authority.empty())
+        return host;
+    if (authority.front() != ':')
+        return std::nullopt;
+    authority.remove_prefix(1);
+    if (!authority.empty())
+    {
+        unsigned port{};
+        const auto* end = authority.data() + authority.size();
+        const auto [pos, error] = std::from_chars(authority.data(), end, port);
+        if (pos != end || error != std::errc{} || port > 65535)
+            return std::nullopt;
+        if (port != (https ? 443u : 80u))
+            host += std::format(":{}", port);
+    }
+    return host;
+}
+
+std::optional<std::string> encode_reference(std::string_view text, bool absolute)
+{
+    std::string out;
+    for (std::size_t i = 0; i < text.size(); ++i)
+    {
+        const auto byte = static_cast<unsigned char>(text[i]);
+        if (const auto escaped = escaped_byte(text.substr(i)))
+        {
+            if (unreserved(*escaped))
+                out += static_cast<char>(*escaped);
+            else
+                out.append(text.substr(i, 3));
+            i += 2;
+        }
+        else if (unreserved(byte) || std::string_view("/?:@!$&'()*+,;=").contains(text[i]) ||
+                 (!absolute && (text[i] == '[' || text[i] == ']')))
+            out += text[i];
+        else if (absolute && byte < 128)
+            return std::nullopt;
+        else
+            append_escape(out, byte);
+    }
+    return out;
+}
+
+// Strip dot segments only in the absolute URL path. Query bytes and empty path segments are significant.
+std::string http_path(std::string_view path)
+{
+    std::vector<std::string_view> segments;
+    for (auto part : path | std::views::split('/'))
+    {
+        const std::string_view segment(part);
+        if (segment == "..")
+        {
+            if (!segments.empty())
+                segments.pop_back();
+        }
+        else if (segment != ".")
+            segments.push_back(segment);
+    }
+    if (path == "." || path == ".." || path.ends_with("/.") || path.ends_with("/.."))
+        segments.emplace_back();
+    return "/" + (segments | std::views::join_with('/') | std::ranges::to<std::string>());
+}
+} // namespace
+
+std::optional<std::string> decode_url_path(std::string_view path)
+{
+    std::string decoded;
+    for (std::size_t i = 0; i < path.size(); ++i)
+    {
+        char c = path[i];
+        if (c == '%')
+        {
+            const auto byte = escaped_byte(path.substr(i));
+            if (!byte)
+                return std::nullopt;
+            c = static_cast<char>(*byte);
+            i += 2;
+        }
+        if (c == '\0' || c == '\\')
+            return std::nullopt;
+        decoded += c;
+    }
+    return decoded;
+}
+
+void append_url_path(std::string& href, std::string_view path)
+{
+    for (unsigned char byte : path)
+    {
+        if (unreserved(byte) || byte == '/')
+            href += static_cast<char>(byte);
+        else
+            append_escape(href, byte);
+    }
+}
+
+std::optional<std::string> normalize_share_image(std::string_view image)
+{
+    if (image.empty() || image.starts_with("//") || image.find_first_of("#\\") != image.npos || contains_url_control(image))
+        return std::nullopt;
+
+    constexpr std::string_view https_prefix = "https://";
+    constexpr std::string_view http_prefix = "http://";
+    const bool https = std::ranges::equal(image.substr(0, https_prefix.size()), https_prefix, {}, lower_ascii);
+    const bool absolute = https || std::ranges::equal(image.substr(0, http_prefix.size()), http_prefix, {}, lower_ascii);
+    std::string origin;
+    if (absolute)
+    {
+        image.remove_prefix(https ? https_prefix.size() : http_prefix.size());
+        const auto authority = image.substr(0, image.find_first_of("/?"));
+        const auto host = http_authority(authority, https);
+        if (!host)
+            return std::nullopt;
+        origin = (https ? "https://" : "http://") + *host;
+        image.remove_prefix(authority.size());
+    }
+    if (image.starts_with('/'))
+        image.remove_prefix(1);
+    auto encoded = encode_reference(image, absolute);
+    if (!encoded)
+        return std::nullopt;
+    const std::string_view url = *encoded;
+    const auto path = url.substr(0, url.find('?'));
+    if (absolute)
+        return origin + http_path(path) + std::string(url.substr(path.size()));
+    if (path.empty())
+        return std::nullopt;
+    for (auto part : path | std::views::split('/'))
+    {
+        const auto segment = decode_url_path(std::string_view(part));
+        if (!segment || *segment == "." || *segment == ".." || segment->find_first_of(":/") != segment->npos)
+            return std::nullopt;
+    }
+    return encoded;
+}
+
+bool contains_url_control(std::string_view text)
+{
+    for (std::size_t i = 0; i < text.size(); ++i)
+    {
+        const auto byte = static_cast<unsigned char>(text[i]);
+        if (byte < 0x20 || byte == 0x7f)
+            return true;
+        // In UTF-8 the C1 controls are encoded as C2 80 through C2 9F.
+        if (byte == 0xc2 && i + 1 < text.size() && (static_cast<unsigned char>(text[i + 1]) & 0xe0) == 0x80)
+            return true;
+    }
+    return false;
+}
+} // namespace formlight::folio

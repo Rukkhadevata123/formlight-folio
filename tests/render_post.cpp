@@ -8,7 +8,7 @@ bool matches_page(const formlight::folio::Post& post, const std::filesystem::pat
     std::ifstream expected(expected_path, std::ios::binary);
     if (!expected)
     {
-        std::cerr << "Cannot read " << expected_path << '\n';
+        std::cerr << "Cannot read " << expected_path.string() << '\n';
         return false;
     }
 
@@ -18,7 +18,7 @@ bool matches_page(const formlight::folio::Post& post, const std::filesystem::pat
     formlight::folio::render_post(out, post);
     if (out.view() != contents.view())
     {
-        std::cerr << "Unexpected render for " << expected_path << ":\n" << out.view();
+        std::cerr << "Unexpected render for " << expected_path.string() << ":\n" << out.view();
         return false;
     }
     return true;

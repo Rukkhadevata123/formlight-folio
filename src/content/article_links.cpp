@@ -1,33 +1,11 @@
 module formlight.folio.article_links;
+import formlight.folio.content_urls;
 import std;
 
 namespace formlight::folio
 {
 namespace
 {
-std::optional<std::string> decode_url_path(std::string_view path)
-{
-    std::string decoded;
-    for (std::size_t i = 0; i < path.size(); ++i)
-    {
-        char c = path[i];
-        if (c == '%')
-        {
-            const auto digits = path.substr(i + 1, 2);
-            unsigned byte{};
-            const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), byte, 16);
-            if (digits.size() != 2 || error != std::errc{} || end != digits.data() + digits.size())
-                return std::nullopt;
-            c = static_cast<char>(byte);
-            i += 2;
-        }
-        if (c == '\0' || c == '\\')
-            return std::nullopt;
-        decoded += c;
-    }
-    return decoded;
-}
-
 auto segments(std::string_view path)
 {
     return path | std::views::split('/') | std::views::transform([](auto segment) { return std::string_view(segment); });
@@ -56,25 +34,6 @@ std::optional<std::string> source_target(std::string_view page, std::string_view
     if (!target.empty() && (last_segment.empty() || last_segment == "." || last_segment == ".."))
         target += '/';
     return target;
-}
-
-void append_url_path(std::string& href, std::string_view path)
-{
-    constexpr std::string_view hex = "0123456789ABCDEF";
-    for (unsigned char byte : path)
-    {
-        if ((byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z') ||
-            (byte >= '0' && byte <= '9') || std::string_view("/-._~").contains(static_cast<char>(byte)))
-        {
-            href += static_cast<char>(byte);
-        }
-        else
-        {
-            href += '%';
-            href += hex[byte >> 4];
-            href += hex[byte & 0xf];
-        }
-    }
 }
 
 std::string relative_href(std::string_view from_page, std::string_view to_page)

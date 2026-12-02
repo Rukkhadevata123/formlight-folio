@@ -68,14 +68,14 @@ bool dates_match(std::string_view fields, std::optional<std::chrono::year_month_
 bool article_dates()
 {
     using namespace std::chrono;
-    constexpr auto leap_day = 2000y / February / 29;
-    constexpr auto following_day = 2000y / March / 1;
+    constexpr auto leap_day = year{2000} / February / 29;
+    constexpr auto following_day = year{2000} / March / 1;
     return dates_match("", {}, {}) &&
            dates_match("date = 2000-02-29\n", leap_day, {}) &&
            dates_match("updated = 2000-03-01\n", {}, following_day) &&
            dates_match("updated = 2000-03-01\ndate = 2000-02-29\n", leap_day, following_day) &&
            dates_match("date = 2000-02-29\nupdated = 2000-02-29\n", leap_day, leap_day) &&
-           dates_match("date = 0001-01-01\nupdated = 9999-12-31\n", 1y / January / 1, 9999y / December / 31) &&
+           dates_match("date = 0001-01-01\nupdated = 9999-12-31\n", year{1} / January / 1, year{9999} / December / 31) &&
            error_at("+++\r\nupdated = 2000-02-28\r\ndate = 2000-02-29\r\n+++", 2, 11, "updated") &&
            error_at("+++\ndate = '2000-02-29'\n+++", 2, 8, "date") &&
            error_at("+++\ndate = 2000-02-29T12:00:00\n+++", 2, 8, "date") &&
@@ -152,11 +152,45 @@ bool article_aliases()
            error_at("+++\r\naliases = [\r\n  'first.html',\r\n  42\r\n]\r\n+++", 4, 3, "aliases") &&
            error_at("+++\naliases = ['\U0001f600.html', '../old.html']\n+++", 2, 23, "aliases");
 }
+
+bool sharing_metadata()
+{
+    const auto missing = read_frontmatter(page, "# Title");
+    const auto blank = read_frontmatter(page, "+++\ndescription = ' \u3000'\nshare_image = '\t'\n+++");
+    const auto local = read_frontmatter(page,
+        "+++\ndescription = '  \u7b14\u8bb0 & examples\u3000'\nshare_image = '/images/\u5c01 \u9762.png?v=2'\n+++");
+    if (!missing || missing->description || missing->share_image || !blank || blank->description || blank->share_image ||
+        !local || local->description != "\u7b14\u8bb0 & examples" || local->share_image != "images/%E5%B0%81%20%E9%9D%A2.png?v=2")
+    {
+        std::cerr << "Unexpected description or site-relative share image\n";
+        return false;
+    }
+    for (auto [input, expected] : {std::pair{"images/cover%20one.png?x=1&y=2", "images/cover%20one.png?x=1&y=2"},
+                                   {"HtTpS://CDN.Example:443/p/../cover.png?v=1", "https://cdn.example/cover.png?v=1"},
+                                   {"http://localhost:8080/img", "http://localhost:8080/img"},
+                                   {"https://[::1]/cover.png", "https://[::1]/cover.png"}})
+    {
+        const auto article = read_frontmatter(page, std::format("+++\nshare_image = '{}'\n+++", input));
+        if (!article || article->share_image != expected)
+        {
+            std::cerr << "Unexpected share image for " << input << '\n';
+            return false;
+        }
+    }
+    for (auto invalid : {"?v=1", "//cdn.example/i", "file:///cover", "data:image/png,abc", "images/../x",
+                         "images/%2e%2e/x", "images/a%2fb", "images/a%5Cb", "a%3Ab", "a\\b", "img.png#fig",
+                         "https:///i", "https://user:pwd@host/i", "https://host/i#frag", "https://bad host/i",
+                         "https://host:65536/i", "https://[oops]/i", "https://host/i%ZZ", "image\u0085x.png"})
+        if (!error_at(std::format("+++\r\nshare_image = '{}'\r\n+++", invalid), 2, 15, "share_image"))
+            return false;
+    return error_at("+++\ndescription = false\n+++", 2, 15, "description") &&
+           error_at("+++\ntitle = 'note'\nshare_image = []\n+++", 3, 15, "share_image");
+}
 }
 
 int main()
 {
-    if (!article_dates() || !article_names() || !article_flags() || !article_aliases())
+    if (!article_dates() || !article_names() || !article_flags() || !article_aliases() || !sharing_metadata())
         return 1;
     for (auto newline : {"\n", "\r\n", "\r"})
     {

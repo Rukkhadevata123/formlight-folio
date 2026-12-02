@@ -17,6 +17,8 @@ export struct ArticleFrontmatter
     bool draft = false;
     bool star = false;
     std::vector<std::string> aliases{};
+    std::optional<std::string> description;
+    std::optional<std::string> share_image;
 };
 
 export struct FrontmatterError

@@ -2,6 +2,7 @@ module;
 #include <toml++/toml.hpp>
 
 module formlight.folio.frontmatter;
+import formlight.folio.content_urls;
 import std;
 
 namespace formlight::folio
@@ -33,9 +34,9 @@ char ascii_lower(char c)
     return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
 }
 
-std::string_view trim_name(std::string_view text)
+std::string_view trim_unicode_space(std::string_view text)
 {
-    // Taxonomy names follow Unicode White_Space, including ideographic and non-breaking spaces.
+    // Unicode White_Space also includes ideographic and non-breaking spaces.
     constexpr std::string_view non_ascii_spaces[]{
         "\u0085", "\u00a0", "\u1680", "\u2000", "\u2001", "\u2002", "\u2003", "\u2004", "\u2005", "\u2006",
         "\u2007", "\u2008", "\u2009", "\u200a", "\u2028", "\u2029", "\u202f", "\u205f", "\u3000"
@@ -72,23 +73,17 @@ bool reserved_device(std::string_view segment)
 
 bool valid_output_path(std::string_view path)
 {
-    if (!std::ranges::ends_with(path, std::string_view(".html"), {}, ascii_lower))
+    constexpr std::string_view extension = ".html";
+    if (path.size() < extension.size() ||
+        !std::ranges::equal(path.substr(path.size() - extension.size()), extension, {}, ascii_lower))
         return false;
-    if (path.find_first_of("\\:?#%<>\"|*") != path.npos)
+    if (path.find_first_of("\\:?#%<>\"|*") != path.npos || contains_url_control(path))
         return false;
     for (auto part : path | std::views::split('/'))
     {
         const std::string_view segment(part);
         if (segment.empty() || segment.ends_with('.') || segment.ends_with(' ') || reserved_device(segment))
             return false;
-        for (std::size_t i = 0; i < segment.size(); ++i)
-        {
-            const auto byte = static_cast<unsigned char>(segment[i]);
-            if (byte < 0x20 || byte == 0x7f)
-                return false;
-            if (byte == 0xc2 && i + 1 < segment.size() && (static_cast<unsigned char>(segment[i + 1]) & 0xe0) == 0x80)
-                return false;
-        }
     }
     return true;
 }
@@ -151,7 +146,7 @@ read_names(const toml::table& table, std::string_view key, std::string_view sour
         if (!value)
             return std::unexpected(field_error(source_path, header, item.source().begin,
                                                std::format("{} entries must be strings", key)));
-        const auto name = trim_name(value->get());
+        const auto name = trim_unicode_space(value->get());
         if (!name.empty() && !std::ranges::contains(names, name))
             names.emplace_back(name);
     }
@@ -186,6 +181,26 @@ std::expected<ArticleFrontmatter, FrontmatterError> read_frontmatter(std::string
     try
     {
         const auto table = toml::parse(header);
+        for (auto [key, field] : {std::pair{"description", &result.description}, {"share_image", &result.share_image}})
+        {
+            const auto* node = table.get(key);
+            if (!node)
+                continue;
+            const auto* text = node->as_string();
+            if (!text)
+                return std::unexpected(field_error(source_path, header, node->source().begin,
+                                                   std::format("{} must be a string", key)));
+            const auto value = trim_unicode_space(text->get());
+            if (!value.empty())
+                field->emplace(value);
+        }
+        if (result.share_image)
+        {
+            result.share_image = normalize_share_image(*result.share_image);
+            if (!result.share_image)
+                return std::unexpected(field_error(source_path, header, table.at("share_image").source().begin,
+                    "share_image must be a site-relative path or HTTP(S) URL without credentials or a fragment"));
+        }
         if (const auto* title = table.get("title"))
         {
             if (!title->is_string())

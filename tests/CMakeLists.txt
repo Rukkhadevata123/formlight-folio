@@ -38,7 +38,9 @@ add_template_diagnostic(template_diagnostic missing_member 3 titel)
 add_template_diagnostic(template_raw_requires_fragment raw_string 2 HtmlFragment)
 add_template_diagnostic(template_condition_diagnostic missing_condition_member 2 show_sidebra)
 add_template_diagnostic(template_loop_diagnostic missing_loop_range 2 tagz)
-add_template_diagnostic(template_partial_diagnostic wrong_partial_model 2 render_partial_sidebar)
+# GCC identifies the parameter types on the template line and names the partial in a subsequent note.
+add_template_diagnostic(template_partial_diagnostic wrong_partial_model 2
+    "(render_partial_sidebar|invalid initialization of reference[^\n]*Post[^\n]*string)")
 add_template_diagnostic(template_layout_diagnostic missing_layout_member 2 titel --layout)
 add_test(NAME template_conditions COMMAND "${CMAKE_COMMAND}"
     "-DCOMPILER=$<TARGET_FILE:template_compiler>" -P "${CMAKE_CURRENT_SOURCE_DIR}/check_template_conditions.cmake")
