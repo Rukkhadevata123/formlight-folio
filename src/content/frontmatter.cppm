@@ -1,0 +1,25 @@
+export module formlight.folio.frontmatter;
+
+import std;
+
+namespace formlight::folio
+{
+export struct ArticleFrontmatter
+{
+    std::string title;
+    std::string output_path;
+    std::size_t body_offset; // Byte offset in the original UTF-8 file, including any BOM.
+};
+
+export struct FrontmatterError
+{
+    std::string source_path;
+    std::size_t line;
+    std::size_t column; // One-based UTF-16 code units.
+    std::string message;
+};
+
+// source_path is a normalized, content-relative Markdown filename.
+export std::expected<ArticleFrontmatter, FrontmatterError>
+read_frontmatter(std::string_view source_path, std::string_view source);
+}

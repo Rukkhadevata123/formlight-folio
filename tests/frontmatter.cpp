@@ -1,0 +1,91 @@
+import std;
+import formlight.folio.frontmatter;
+import formlight.folio.article_links;
+
+namespace
+{
+using namespace formlight::folio;
+constexpr std::string_view page = "notes/getting.started.md";
+
+bool article_routes_and_positions(std::string_view newline)
+{
+    std::string source = "\xef\xbb\xbf";
+    for (auto line : {"+++", "title = '  Getting started  '", "url = '/guides/start.HTML'",
+                      "tags = ['[skip](ignore.md)']", "+++"})
+        source.append(line).append(newline);
+    const auto start = source.size();
+    source += "\U0001f600 [next](next.md#section)";
+    const auto article = read_frontmatter(page, source);
+    const auto next = read_frontmatter("notes/next.md", "+++\nurl = 'manual/next.html'\n+++");
+    if (!article || !next || article->title != "Getting started" || article->output_path != "guides/start.HTML" ||
+        article->body_offset != start || next->title != "next" || next->output_path != "manual/next.html")
+        return false;
+
+    const auto references = read_markdown_references(source, article->body_offset);
+    if (references.size() != 1 || references[0].line != 6 || references[0].column != 4 ||
+        references[0].byte_offset != start + 5)
+        return false;
+    const ArticleRoutes routes{{std::string(page), article->output_path}, {"notes/next.md", next->output_path}};
+    return resolve_article_link(routes, page, references[0]).href == "../manual/next.html#section";
+}
+
+bool defaults(std::string_view source, std::size_t expected_offset)
+{
+    const auto article = read_frontmatter(page, source);
+    if (article && article->title == "getting.started" && article->output_path == "notes/getting.started.html" &&
+        article->body_offset == expected_offset)
+        return true;
+    std::cerr << "Unexpected default metadata or body offset for [" << source << "]\n";
+    return false;
+}
+
+bool error_at(std::string_view source, std::size_t line, std::size_t column, std::string_view detail)
+{
+    const auto article = read_frontmatter(page, source);
+    if (article)
+    {
+        std::cerr << "Expected a frontmatter error for [" << source << "]\n";
+        return false;
+    }
+    const auto& error = article.error();
+    if (error.source_path == page && error.line == line && error.column == column &&
+        !error.message.empty() && error.message.contains(detail))
+        return true;
+    std::cerr << error.source_path << '(' << error.line << ',' << error.column << "): " << error.message << '\n';
+    return false;
+}
+}
+
+int main()
+{
+    for (auto newline : {"\n", "\r\n", "\r"})
+    {
+        if (!article_routes_and_positions(newline))
+        {
+            std::cerr << "Article route or original Markdown position mismatch\n";
+            return 1;
+        }
+    }
+
+    constexpr std::string_view blank_title = "+++\ntitle = '  '\n+++";
+    if (!defaults("", 0) || !defaults("  +++\ntitle = 1", 0) || !defaults("# Body\n+++\n", 0) ||
+        !defaults("+++\n+++", 7) || !defaults(blank_title, blank_title.size()) ||
+        !defaults("\xef\xbb\xbf# Title", 3))
+        return 1;
+    const auto with_bom = read_markdown_references("\xef\xbb\xbf[link](a.md)", 3);
+    if (with_bom.size() != 1 || with_bom[0].byte_offset != 3 || with_bom[0].column != 1)
+        return 1;
+
+    if (!error_at("+++", 1, 1, "closing") || !error_at("+++\ntitle = 42\n+++ ", 1, 1, "closing") ||
+        !error_at("+++\r\ntitle = 42\r\n+++", 2, 9, "title") ||
+        !error_at("+++\ntitle = 'ok'\nurl = []\n+++", 3, 7, "url") ||
+        !error_at("+++\ntitle = '\U0001f600' !\n+++", 2, 14, ""))
+        return 1;
+
+    for (std::string_view url : {"", "../a.html", "//host/a.html", "a//b.html", "a/./b.html", "a.md",
+                                 "file.html#fragment", "a?q.html", "a%20b.html", "a\\b.html", "C:/a.html",
+                                 "dir./a.html", "dir /a.html", "NUL.html", "lpt\u00b2/file.html"})
+        if (!error_at(std::format("+++\nurl = '{}'\n+++", url), 2, 7, "url"))
+            return 1;
+    return 0;
+}

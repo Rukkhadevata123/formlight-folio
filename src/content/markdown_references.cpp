@@ -54,7 +54,8 @@ void locate_references(std::string_view source, std::size_t body_offset, std::ve
     if (!std::ranges::is_sorted(references, {}, &MarkdownReference::byte_offset))
         std::ranges::sort(references, {}, &MarkdownReference::byte_offset);
 
-    std::size_t cursor = 0;
+    // A leading UTF-8 signature occupies bytes in the file, but no editor column.
+    std::size_t cursor = source.starts_with("\xef\xbb\xbf") ? 3 : 0;
     std::size_t line = 1;
     std::size_t column = 1;
     for (auto& reference : references)

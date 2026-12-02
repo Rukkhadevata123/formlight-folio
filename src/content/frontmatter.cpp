@@ -1,0 +1,152 @@
+module;
+#include <toml++/toml.hpp>
+
+module formlight.folio.frontmatter;
+import std;
+
+namespace formlight::folio
+{
+namespace
+{
+std::string_view next_line(std::string_view source, std::size_t& offset)
+{
+    const auto start = offset;
+    const auto end = source.find_first_of("\r\n", start);
+    if (end == source.npos)
+        offset = source.size();
+    else
+        offset = end + (source.substr(end).starts_with("\r\n") ? 2 : 1);
+    return source.substr(start, end - start);
+}
+
+std::string_view trim(std::string_view text)
+{
+    constexpr std::string_view spaces = " \t\r\n\f\v";
+    const auto first = text.find_first_not_of(spaces);
+    if (first == text.npos)
+        return {};
+    return text.substr(first, text.find_last_not_of(spaces) - first + 1);
+}
+
+char ascii_lower(char c)
+{
+    return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
+}
+
+bool reserved_device(std::string_view segment)
+{
+    // Windows device names are reserved even when followed by a file extension.
+    std::string stem(segment.substr(0, segment.find('.')));
+    std::ranges::transform(stem, stem.begin(), ascii_lower);
+    if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul")
+        return true;
+    if (!stem.starts_with("com") && !stem.starts_with("lpt"))
+        return false;
+    const auto number = std::string_view(stem).substr(3);
+    return (number.size() == 1 && number.front() >= '1' && number.front() <= '9') ||
+           number == "\xc2\xb9" || number == "\xc2\xb2" || number == "\xc2\xb3";
+}
+
+bool valid_output_path(std::string_view path)
+{
+    if (!std::ranges::ends_with(path, std::string_view(".html"), {}, ascii_lower))
+        return false;
+    if (path.find_first_of("\\:?#%<>\"|*") != path.npos)
+        return false;
+    for (auto part : path | std::views::split('/'))
+    {
+        const std::string_view segment(part);
+        if (segment.empty() || segment.ends_with('.') || segment.ends_with(' ') || reserved_device(segment))
+            return false;
+        for (std::size_t i = 0; i < segment.size(); ++i)
+        {
+            const auto byte = static_cast<unsigned char>(segment[i]);
+            if (byte < 0x20 || byte == 0x7f)
+                return false;
+            if (byte == 0xc2 && i + 1 < segment.size() && (static_cast<unsigned char>(segment[i + 1]) & 0xe0) == 0x80)
+                return false;
+        }
+    }
+    return true;
+}
+
+FrontmatterError field_error(std::string_view path, std::string_view header, toml::source_position pos,
+                             std::string_view message)
+{
+    std::size_t start = 0;
+    for (std::size_t line = 1; line < pos.line && start < header.size(); ++line)
+        next_line(header, start);
+    const auto text = next_line(header, start);
+    // toml++ counts Unicode scalars. Each supplementary scalar adds a second editor column.
+    std::size_t column = pos.column;
+    std::size_t scalar = 1;
+    for (unsigned char byte : text)
+    {
+        if (scalar >= pos.column)
+            break;
+        if ((byte & 0xc0) != 0x80)
+        {
+            ++scalar;
+            if (byte >= 0xf0)
+                ++column;
+        }
+    }
+    return {std::string(path), std::size_t(pos.line) + 1, column, std::string(message)};
+}
+}
+
+std::expected<ArticleFrontmatter, FrontmatterError> read_frontmatter(std::string_view source_path,
+                                                                    std::string_view source)
+{
+    const auto stem = source_path.substr(0, source_path.find_last_of('.'));
+    const auto filename = stem.substr(stem.find_last_of('/') + 1);
+    ArticleFrontmatter result{std::string(filename), std::string(stem) + ".html",
+                              source.starts_with("\xef\xbb\xbf") ? 3u : 0u};
+    std::size_t cursor = result.body_offset;
+    if (next_line(source, cursor) != "+++")
+        return result;
+
+    // Normalize only the TOML slice. Markdown offsets continue to refer to the caller's original bytes.
+    std::string header;
+    for (;;)
+    {
+        if (cursor == source.size())
+            return std::unexpected(FrontmatterError{std::string(source_path), 1, 1, "Missing closing +++ delimiter"});
+        const auto line = next_line(source, cursor);
+        if (line == "+++")
+            break;
+        header.append(line).push_back('\n');
+    }
+    result.body_offset = cursor;
+
+    try
+    {
+        const auto table = toml::parse(header);
+        if (const auto* title = table.get("title"))
+        {
+            if (!title->is_string())
+                return std::unexpected(field_error(source_path, header, title->source().begin, "title must be a string"));
+            const auto value = trim(title->as_string()->get());
+            if (!value.empty())
+                result.title = value;
+        }
+        if (const auto* url = table.get("url"))
+        {
+            if (!url->is_string())
+                return std::unexpected(field_error(source_path, header, url->source().begin, "url must be a string"));
+            auto value = trim(url->as_string()->get());
+            if (value.starts_with('/'))
+                value.remove_prefix(1);
+            if (!valid_output_path(value))
+                return std::unexpected(field_error(source_path, header, url->source().begin,
+                    "url must be a site-relative .html path with portable, unescaped filename segments"));
+            result.output_path = value;
+        }
+    }
+    catch (const toml::parse_error& error)
+    {
+        return std::unexpected(field_error(source_path, header, error.source().begin, error.description()));
+    }
+    return result;
+}
+} // namespace formlight::folio
