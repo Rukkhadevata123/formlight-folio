@@ -1,0 +1,34 @@
+add_executable(dependency_smoke dependency_smoke.cpp)
+target_link_libraries(dependency_smoke PRIVATE
+    md4c
+    nlohmann_json
+    tomlplusplus
+)
+add_test(NAME dependency_smoke COMMAND dependency_smoke)
+
+add_executable(render_post_test render_post.cpp)
+target_link_libraries(render_post_test PRIVATE formlight_theme)
+add_test(NAME render_post COMMAND render_post_test "${CMAKE_CURRENT_SOURCE_DIR}/expected")
+
+function(add_template_diagnostic test_name fixture line detail)
+    set(source "${CMAKE_CURRENT_BINARY_DIR}/${fixture}.generated.cpp")
+    generate_post_template("tests/templates/${fixture}.html.tmpl" "${source}" ${ARGN})
+    add_library(template_${fixture} OBJECT EXCLUDE_FROM_ALL "${source}")
+    target_link_libraries(template_${fixture} PRIVATE formlight_theme)
+    add_test(NAME "${test_name}" COMMAND "${CMAKE_COMMAND}"
+        "-DBUILD_DIR=${CMAKE_BINARY_DIR}" "-DCONFIG=$<CONFIG>"
+        "-DFIXTURE=${fixture}" "-DLINE=${line}" "-DDETAIL=${detail}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_template_diagnostic.cmake")
+    set_tests_properties("${test_name}" PROPERTIES RUN_SERIAL TRUE)
+endfunction()
+
+add_template_diagnostic(template_diagnostic missing_member 3 titel)
+add_template_diagnostic(template_raw_requires_fragment raw_string 2 HtmlFragment)
+add_template_diagnostic(template_condition_diagnostic missing_condition_member 2 show_sidebra)
+add_template_diagnostic(template_loop_diagnostic missing_loop_range 2 tagz)
+add_template_diagnostic(template_partial_diagnostic wrong_partial_model 2 render_partial_sidebar)
+add_template_diagnostic(template_layout_diagnostic missing_layout_member 2 titel --layout)
+add_test(NAME template_conditions COMMAND "${CMAKE_COMMAND}"
+    "-DCOMPILER=$<TARGET_FILE:template_compiler>" -P "${CMAKE_CURRENT_SOURCE_DIR}/check_template_conditions.cmake")
+add_test(NAME template_raw_context COMMAND "${CMAKE_COMMAND}"
+    "-DCOMPILER=$<TARGET_FILE:template_compiler>" -P "${CMAKE_CURRENT_SOURCE_DIR}/check_raw_context.cmake")

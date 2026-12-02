@@ -1,0 +1,7 @@
+# Third-party sources
+
+| Library | Upstream release archive | Archive SHA-256 | Files used |
+| --- | --- | --- | --- |
+| MD4C | [v0.6.0](https://github.com/mity/md4c/archive/refs/tags/v0.6.0.tar.gz) | `4d151298125a81da3b2efa2e0eed8bdb7a9318569804e4fa4d7a2375ab83ef70` | `src/md4c.c`, `src/md4c.h`, `LICENSE.md` |
+| nlohmann/json | [v3.12.0](https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.tar.gz) | `4b92eb0c06d10683f7447ce9406cb97cd4b453be18d7279320f7b2f025c10187` | `single_include/nlohmann/json.hpp`, `LICENSE.MIT` |
+| toml++ | [v3.5.1](https://github.com/marzer/tomlplusplus/archive/refs/tags/v3.5.1.tar.gz) | `4821c769370a6489b6a37814f16f3769eee0f2e733a5c129d5d99e2515a95c2b` | `toml.hpp`, `LICENSE` |
