@@ -11,11 +11,11 @@ export using ArticleRoutes = std::map<std::string, std::string, std::less<>>;
 export struct ArticleLink
 {
     std::string href;
-    // Candidate for the output checker, including the default .html path for an unknown .md target.
+    // Unescaped site-relative candidate for the output checker. An empty path means the site root.
     std::optional<std::string> output_path;
 };
 
-// source_page identifies the referring article in routes.
+// Resolve a Markdown href or image src from the source directory to the referring article's published location.
 export ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string_view source_page,
                                         const MarkdownReference& reference);
 }

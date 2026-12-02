@@ -50,7 +50,12 @@ std::optional<std::string> source_target(std::string_view page, std::string_view
         else
             parts.push_back(segment);
     }
-    return parts | std::views::join_with('/') | std::ranges::to<std::string>();
+    auto target = parts | std::views::join_with('/') | std::ranges::to<std::string>();
+    // A directory URL also establishes the browser's base for subsequent relative links.
+    const auto last_segment = path.substr(path.find_last_of('/') + 1);
+    if (!target.empty() && (last_segment.empty() || last_segment == "." || last_segment == ".."))
+        target += '/';
+    return target;
 }
 
 void append_url_path(std::string& href, std::string_view path)
@@ -105,11 +110,11 @@ ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string_view s
 {
     const std::string_view target = reference.target;
     const auto path = target.substr(0, target.find_first_of("?#"));
-    if (reference.kind != ReferenceKind::link || path.empty() || path.front() == '/')
+    if (path.empty() || path.front() == '/')
         return {reference.target, std::nullopt};
 
     auto decoded = decode_url_path(path);
-    if (!decoded || decoded->starts_with('/') || decoded->contains(':') || !is_markdown_path(*decoded))
+    if (!decoded || decoded->starts_with('/') || decoded->contains(':'))
         return {reference.target, std::nullopt};
 
     const auto from = routes.find(source_page);
@@ -119,11 +124,14 @@ ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string_view s
     auto output = source_target(source_page, *decoded);
     if (!output)
         return {reference.target, std::nullopt};
-    const auto destination = routes.find(*output);
-    if (destination != routes.end())
-        *output = destination->second;
-    else
-        output->replace(output->size() - 3, 3, ".html");
+    if (is_markdown_path(*output))
+    {
+        const auto destination = routes.find(*output);
+        if (destination != routes.end())
+            *output = destination->second;
+        else
+            output->replace(output->size() - 3, 3, ".html");
+    }
 
     auto href = relative_href(from->second, *output);
     href += target.substr(path.size());
