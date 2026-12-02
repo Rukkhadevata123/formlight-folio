@@ -107,11 +107,34 @@ bool article_names()
            error_at("+++\ntags = ['\U0001f600', 42]\n+++", 2, 15, "tags") &&
            error_at("+++\r\ncategory = [\r\n  'notes',\r\n  false\r\n]\r\n+++", 4, 3, "category");
 }
+
+bool flags_match(std::string_view source, bool article, bool draft, bool star)
+{
+    const auto metadata = read_frontmatter(page, source);
+    if (metadata && metadata->article == article && metadata->draft == draft && metadata->star == star)
+        return true;
+    std::cerr << "Unexpected article, draft or star flag for [" << source << "]\n";
+    return false;
+}
+
+bool article_flags()
+{
+    return flags_match("# Title\n", true, false, false) &&
+           flags_match("+++\n+++\n", true, false, false) &&
+           flags_match("+++\narticle = false\n+++", false, false, false) &&
+           flags_match("+++\ndraft = true\n+++", true, true, false) &&
+           flags_match("+++\nstar = true\n+++", true, false, true) &&
+           flags_match("+++\nstar = true\ndraft = true\narticle = false\n+++", false, true, true) &&
+           flags_match("+++\narticle = true\nstar = false\ndraft = false\n+++", true, false, false) &&
+           error_at("+++\narticle = 'false'\n+++", 2, 11, "article") &&
+           error_at("+++\r\ntitle = 'note'\r\ndraft = 1\r\n+++", 3, 9, "draft") &&
+           error_at("+++\nstar = []\n+++", 2, 8, "star");
+}
 }
 
 int main()
 {
-    if (!article_dates() || !article_names())
+    if (!article_dates() || !article_names() || !article_flags())
         return 1;
     for (auto newline : {"\n", "\r\n", "\r"})
     {

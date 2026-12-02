@@ -213,6 +213,18 @@ std::expected<ArticleFrontmatter, FrontmatterError> read_frontmatter(std::string
                 return std::unexpected(std::move(names.error()));
             *field = std::move(*names);
         }
+
+        for (auto [key, field] : {std::pair{"article", &result.article}, {"draft", &result.draft}, {"star", &result.star}})
+        {
+            const auto* node = table.get(key);
+            if (!node)
+                continue;
+            const auto* value = node->as_boolean();
+            if (!value)
+                return std::unexpected(field_error(source_path, header, node->source().begin,
+                                                   std::format("{} must be a boolean", key)));
+            *field = value->get();
+        }
     }
     catch (const toml::parse_error& error)
     {

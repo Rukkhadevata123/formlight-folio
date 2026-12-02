@@ -13,6 +13,9 @@ export struct ArticleFrontmatter
     std::optional<std::chrono::year_month_day> updated{};
     std::vector<std::string> tags{};
     std::vector<std::string> categories{};
+    bool article = true;
+    bool draft = false;
+    bool star = false;
 };
 
 export struct FrontmatterError
