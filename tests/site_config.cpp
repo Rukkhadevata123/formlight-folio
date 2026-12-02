@@ -50,6 +50,7 @@ void check_defaults(const fs::path& directory)
     require(!config->description && !config->share_image && config->page_size == 20,
             "expected no sharing metadata and 20 entries per page by default");
     require(std::holds_alternative<UnspecifiedLicense>(config->license), "expected an unspecified site license");
+    require(config->navigation.empty(), "expected an empty navigation menu");
 }
 
 void error_at(const fs::path& directory, std::string_view source, std::size_t line, std::size_t column,
@@ -139,6 +140,53 @@ void site_licenses(const fs::path& directory)
         error_at(directory, std::format("[license]\r\nname = 'MIT'\r\nurl = '{}'", url), 3, 7, "license.url");
 }
 
+void navigation_items(const fs::path& directory)
+{
+    write_config(directory, "navigation = []");
+    check_defaults(directory);
+
+    write_config(directory,
+        "navigation = [\n"
+        "  { text = '\u3000Guide ', link = ' /docs/\u7b14 \u8bb0.md?q=a b#\u8282 ' },\n"
+        "  { text = 'External', link = 'HTTPS://Docs.Example:443/a/../api?q=1#ref' },\n"
+        "  { text = 'Home', link = '/' },\n"
+        "  { text = 'Home', link = '?q=1#top' },\n"
+        "  { text = 'Anchor', link = '#top' },\n"
+        "  { text = 'Anchor', link = '#top' },\n"
+        "]\n[site]\nurl = 'https://example.org/blog/'");
+    const auto config = load_site_config(directory);
+    require(config && config->navigation.size() == 6, "expected six navigation items in source order");
+    const auto& items = config->navigation;
+    require(items[0].text == "Guide" && items[0].link == "docs/%E7%AC%94%20%E8%AE%B0.md?q=a%20b#%E8%8A%82",
+            "expected a trimmed label and site-relative Markdown path with query and fragment");
+    require(items[1].text == "External" && items[1].link == "https://docs.example/api?q=1#ref",
+            "expected a normalized external URL");
+    require(items[2].link == "index.html" && items[3].link == "index.html?q=1#top",
+            "empty paths should resolve against the site index");
+    require(items[4].link == "index.html#top" && items[4].link == items[5].link && items[4].text == items[5].text,
+            "expected repeated items and fragment-only links to survive");
+
+    write_config(directory, "[[navigation]]\nlink = 'feed.xml'\ntext = 'Feed'");
+    const auto table = load_site_config(directory);
+    require(table && table->navigation.size() == 1 && table->navigation.front().link == "feed.xml",
+            "expected a TOML array of tables without a site section");
+}
+
+void invalid_navigation(const fs::path& directory)
+{
+    error_at(directory, "navigation = {}", 1, 14, "navigation must be an array");
+    error_at(directory, "navigation = [\n { text = 'Home', link = '/' },\n 5]", 3, 2, "navigation[1]");
+    error_at(directory, "navigation = [{ link = '/' }]", 1, 15, "navigation[0].text");
+    error_at(directory, "navigation = [{ text = 'Home' }]", 1, 15, "navigation[0].link");
+    error_at(directory, "navigation = [{ text = '', link = '/' }]", 1, 24, "navigation[0].text");
+    error_at(directory, "navigation = [{ text = '\U0001f4d6', link = 42 }]", 1, 37, "navigation[0].link");
+    error_at(directory, "[[navigation]]\n other = true", 2, 2, "navigation[0].other");
+    for (auto link : {" ", "../page", "a/%2e%2e/page", "a%2Fb", "a%5Cb", "//example.org/page",
+                      "https://user@example.org/", "ftp://example.org", "https:///bad"})
+        error_at(directory, std::format("[[navigation]]\r\ntext = 'Docs'\r\nlink = '{}'", link),
+                 3, 8, "navigation[0].link");
+}
+
 void invalid_config(const fs::path& directory)
 {
     error_at(directory, "site = false", 1, 8, "site must be a table");
@@ -176,6 +224,8 @@ int main()
         site_values(directory.path);
         sharing_and_pagination(directory.path);
         site_licenses(directory.path);
+        navigation_items(directory.path);
+        invalid_navigation(directory.path);
         invalid_config(directory.path);
     }
     catch (const std::exception& error)

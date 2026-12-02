@@ -11,6 +11,52 @@ namespace formlight::folio
 {
 namespace
 {
+std::expected<std::vector<NavigationItem>, SiteConfigError>
+read_navigation(const toml::node& node, const auto& error_at)
+{
+    const auto* items = node.as_array();
+    if (!items)
+        return error_at(node.source().begin, "navigation must be an array");
+
+    std::vector<NavigationItem> navigation;
+    navigation.reserve(items->size());
+    for (const auto& entry : *items)
+    {
+        const auto index = navigation.size();
+        const auto* table = entry.as_table();
+        if (!table)
+            return error_at(entry.source().begin, std::format("navigation[{}] must be a table", index));
+
+        NavigationItem item;
+        for (const auto& [key, value] : *table)
+        {
+            const auto field = key.str();
+            if (field != "text" && field != "link")
+                return error_at(key.source().begin, std::format("unknown configuration field: navigation[{}].{}", index, field));
+            const auto* string = value.as_string();
+            const auto text = string ? trim_unicode_space(string->get()) : std::string_view{};
+            if (text.empty())
+                return error_at(value.source().begin, std::format("navigation[{}].{} must be a nonempty string", index, field));
+
+            if (field == "text")
+                item.text = text;
+            else
+            {
+                auto link = normalize_navigation_link(text);
+                if (!link)
+                    return error_at(value.source().begin,
+                                    std::format("navigation[{}].link must be a site-relative path or HTTP(S) URL without credentials", index));
+                item.link = std::move(*link);
+            }
+        }
+        if (item.text.empty() || item.link.empty())
+            return error_at(entry.source().begin,
+                            std::format("navigation[{}].{} is required", index, item.text.empty() ? "text" : "link"));
+        navigation.push_back(std::move(item));
+    }
+    return navigation;
+}
+
 std::expected<SiteConfig, SiteConfigError> parse_config(const std::filesystem::path& path, std::string_view source)
 {
     if (source.starts_with("\xef\xbb\xbf"))
@@ -31,6 +77,13 @@ std::expected<SiteConfig, SiteConfigError> parse_config(const std::filesystem::p
         }
 
         SiteConfig config;
+        if (const auto* node = root.get("navigation"))
+        {
+            auto navigation = read_navigation(*node, error_at);
+            if (!navigation)
+                return std::unexpected(std::move(navigation.error()));
+            config.navigation = std::move(*navigation);
+        }
         if (const auto* node = root.get("license"))
         {
             if (const auto* table = node->as_table())

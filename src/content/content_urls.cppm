@@ -11,4 +11,6 @@ export bool contains_url_control(std::string_view text);
 export std::optional<std::string> normalize_http_url(std::string_view url);
 // Accept a nonempty, trimmed site-relative reference or an absolute HTTP(S) URL.
 export std::optional<std::string> normalize_share_image(std::string_view image);
+// A navigation reference with an empty path resolves to index.html.
+export std::optional<std::string> normalize_navigation_link(std::string_view link);
 }

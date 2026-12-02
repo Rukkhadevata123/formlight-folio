@@ -5,6 +5,12 @@ import std;
 
 namespace formlight::folio
 {
+export struct NavigationItem
+{
+    std::string text;
+    std::string link;
+};
+
 export struct SiteConfig
 {
     std::string title = "Formlight Folio";
@@ -14,6 +20,7 @@ export struct SiteConfig
     std::optional<std::string> share_image;
     std::int32_t page_size = 20;
     License license{};
+    std::vector<NavigationItem> navigation;
 };
 
 export struct SiteConfigError

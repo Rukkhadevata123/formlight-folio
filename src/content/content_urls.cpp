@@ -107,7 +107,7 @@ std::optional<std::string> encode_reference(std::string_view text, bool absolute
             i += 2;
         }
         else if (unreserved(byte) || std::string_view("/?:@!$&'()*+,;=").contains(text[i]) ||
-                 (!absolute && (text[i] == '[' || text[i] == ']')))
+                 (!absolute && std::string_view("[]#").contains(text[i])))
             out += text[i];
         else if (absolute && byte < 128)
             return std::nullopt;
@@ -214,21 +214,27 @@ std::optional<std::string> normalize_http_url(std::string_view url)
     return result;
 }
 
-std::optional<std::string> normalize_share_image(std::string_view image)
+namespace
 {
-    if (image.empty() || image.starts_with("//") || image.find_first_of("#\\") != image.npos || contains_url_control(image))
+std::optional<std::string> normalize_site_link(std::string_view link, std::string_view default_path)
+{
+    if (link.empty() || link.starts_with("//") || link.contains('\\') || contains_url_control(link))
         return std::nullopt;
-    if (!http_prefix(image).empty())
-        return normalize_http_url(image);
-    if (image.starts_with('/'))
-        image.remove_prefix(1);
-    auto encoded = encode_reference(image, false);
+    if (!http_prefix(link).empty())
+        return normalize_http_url(link);
+    if (link.starts_with('/'))
+        link.remove_prefix(1);
+    auto encoded = encode_reference(link, false);
     if (!encoded)
         return std::nullopt;
     const std::string_view url = *encoded;
-    const auto path = url.substr(0, url.find('?'));
+    const auto path = url.substr(0, url.find_first_of("?#"));
     if (path.empty())
-        return std::nullopt;
+    {
+        if (default_path.empty())
+            return std::nullopt;
+        return std::string(default_path).append(url);
+    }
     for (auto part : path | std::views::split('/'))
     {
         const auto segment = decode_url_path(std::string_view(part));
@@ -236,6 +242,19 @@ std::optional<std::string> normalize_share_image(std::string_view image)
             return std::nullopt;
     }
     return encoded;
+}
+} // namespace
+
+std::optional<std::string> normalize_share_image(std::string_view image)
+{
+    if (image.contains('#'))
+        return std::nullopt;
+    return normalize_site_link(image, {});
+}
+
+std::optional<std::string> normalize_navigation_link(std::string_view link)
+{
+    return normalize_site_link(link, "index.html");
 }
 
 bool contains_url_control(std::string_view text)
