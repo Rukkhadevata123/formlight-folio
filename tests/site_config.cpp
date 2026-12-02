@@ -5,6 +5,9 @@ namespace
 {
 namespace fs = std::filesystem;
 using formlight::folio::load_site_config;
+using formlight::folio::HiddenLicense;
+using formlight::folio::NamedLicense;
+using formlight::folio::UnspecifiedLicense;
 
 struct ConfigDirectory
 {
@@ -46,6 +49,7 @@ void check_defaults(const fs::path& directory)
             "missing configuration values should select the site defaults");
     require(!config->description && !config->share_image && config->page_size == 20,
             "expected no sharing metadata and 20 entries per page by default");
+    require(std::holds_alternative<UnspecifiedLicense>(config->license), "expected an unspecified site license");
 }
 
 void error_at(const fs::path& directory, std::string_view source, std::size_t line, std::size_t column,
@@ -106,6 +110,35 @@ void sharing_and_pagination(const fs::path& directory)
     check_defaults(directory);
 }
 
+void site_licenses(const fs::path& directory)
+{
+    write_config(directory, "[license]\nenabled = false\nurl = '/unused'");
+    const auto hidden = load_site_config(directory);
+    require(hidden && std::holds_alternative<HiddenLicense>(hidden->license), "expected a disabled site license");
+
+    write_config(directory, "license = { name = '\u3000MIT ' }");
+    const auto text = load_site_config(directory);
+    const auto* plain = text ? std::get_if<NamedLicense>(&text->license) : nullptr;
+    require(plain && plain->name == "MIT" && !plain->url, "expected a plain-text license without a site section");
+
+    write_config(directory, "[site]\ntitle = 'Notes'\n[license]\nenabled = true\nname = 'Custom'\n"
+                            "url = ' HTTPS://Example.org:443/legal?q=1#terms '");
+    const auto config = load_site_config(directory);
+    require(config && config->title == "Notes", "expected site metadata alongside the license");
+    const auto* linked = std::get_if<NamedLicense>(&config->license);
+    require(linked && linked->name == "Custom" && linked->url == "https://example.org/legal?q=1#terms",
+            "expected a normalized license link with its query and fragment");
+
+    error_at(directory, "license = false", 1, 11, "license must be a table");
+    error_at(directory, "license = {}", 1, 11, "license.name");
+    error_at(directory, "[license]\r\nenabled = 0", 2, 11, "license.enabled");
+    error_at(directory, "[license]\nname = '\u3000'", 2, 8, "license.name");
+    error_at(directory, "[license]\nenabled = false\n typo = ''", 3, 2, "license.typo");
+    error_at(directory, "license = { name = '\U0001f4d6', url = 42 }", 1, 32, "license.url");
+    for (auto url : {"", "/license", "ftp://example.org/", "https://user@example.org/"})
+        error_at(directory, std::format("[license]\r\nname = 'MIT'\r\nurl = '{}'", url), 3, 7, "license.url");
+}
+
 void invalid_config(const fs::path& directory)
 {
     error_at(directory, "site = false", 1, 8, "site must be a table");
@@ -142,6 +175,7 @@ int main()
         const ConfigDirectory directory;
         site_values(directory.path);
         sharing_and_pagination(directory.path);
+        site_licenses(directory.path);
         invalid_config(directory.path);
     }
     catch (const std::exception& error)

@@ -1,5 +1,6 @@
 export module formlight.folio.site_config;
 
+export import formlight.folio.license;
 import std;
 
 namespace formlight::folio
@@ -12,6 +13,7 @@ export struct SiteConfig
     std::optional<std::string> description;
     std::optional<std::string> share_image;
     std::int32_t page_size = 20;
+    License license{};
 };
 
 export struct SiteConfigError

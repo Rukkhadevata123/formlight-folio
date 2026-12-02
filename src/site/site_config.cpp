@@ -2,6 +2,7 @@ module;
 #include <toml++/toml.hpp>
 
 module formlight.folio.site_config;
+import formlight.folio.license_toml;
 import formlight.folio.content_urls;
 import formlight.folio.source_text;
 import std;
@@ -30,6 +31,21 @@ std::expected<SiteConfig, SiteConfigError> parse_config(const std::filesystem::p
         }
 
         SiteConfig config;
+        if (const auto* node = root.get("license"))
+        {
+            if (const auto* table = node->as_table())
+            {
+                static constexpr std::string_view fields[]{"enabled", "name", "url"};
+                for (const auto& [key, value] : *table)
+                    if (!std::ranges::contains(fields, key.str()))
+                        return error_at(key.source().begin, std::format("unknown configuration field: license.{}", key.str()));
+            }
+            auto license = read_license(*node);
+            if (!license)
+                return error_at(license.error().position, license.error().message);
+            config.license = std::move(*license);
+        }
+
         const auto* site = root.get("site");
         if (!site)
             return config;

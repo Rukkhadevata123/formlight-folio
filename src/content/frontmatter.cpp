@@ -2,6 +2,7 @@ module;
 #include <toml++/toml.hpp>
 
 module formlight.folio.frontmatter;
+import formlight.folio.license_toml;
 import formlight.folio.content_urls;
 import formlight.folio.source_text;
 import std;
@@ -93,40 +94,6 @@ read_names(const toml::table& table, std::string_view key, std::string_view sour
     }
     return names;
 }
-
-std::expected<ArticleLicense, FrontmatterError>
-read_license(const toml::node& node, std::string_view source_path, std::string_view header)
-{
-    const auto* table = node.as_table();
-    if (!table)
-        return std::unexpected(field_error(source_path, header, node.source().begin, "license must be a table"));
-    if (const auto* enabled = table->get("enabled"))
-    {
-        const auto* flag = enabled->as_boolean();
-        if (!flag)
-            return std::unexpected(field_error(source_path, header, enabled->source().begin,
-                                               "license.enabled must be a boolean"));
-        if (!flag->get())
-            return HiddenLicense{};
-    }
-
-    const auto* name = table->get("name");
-    const auto text = name && name->is_string() ? trim_unicode_space(name->as_string()->get()) : std::string_view{};
-    if (text.empty())
-        return std::unexpected(field_error(source_path, header, name ? name->source().begin : node.source().begin,
-                                           "license.name must be a nonempty string"));
-    NamedLicense license{std::string(text), std::nullopt};
-    if (const auto* url = table->get("url"))
-    {
-        if (!url->is_string())
-            return std::unexpected(field_error(source_path, header, url->source().begin, "license.url must be a string"));
-        license.url = normalize_http_url(trim_unicode_space(url->as_string()->get()));
-        if (!license.url)
-            return std::unexpected(field_error(source_path, header, url->source().begin,
-                                               "license.url must be an absolute HTTP(S) URL without credentials"));
-    }
-    return license;
-}
 }
 
 std::expected<ArticleFrontmatter, FrontmatterError> read_frontmatter(std::string_view source_path,
@@ -158,9 +125,9 @@ std::expected<ArticleFrontmatter, FrontmatterError> read_frontmatter(std::string
         const auto table = toml::parse(header);
         if (const auto* node = table.get("license"))
         {
-            auto license = read_license(*node, source_path, header);
+            auto license = read_license(*node);
             if (!license)
-                return std::unexpected(std::move(license.error()));
+                return std::unexpected(field_error(source_path, header, license.error().position, license.error().message));
             result.license = std::move(*license);
         }
         for (auto [key, field] : {std::pair{"description", &result.description}, {"share_image", &result.share_image}})
