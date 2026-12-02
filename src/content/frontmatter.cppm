@@ -9,6 +9,8 @@ export struct ArticleFrontmatter
     std::string title;
     std::string output_path;
     std::size_t body_offset; // Byte offset in the original UTF-8 file, including any BOM.
+    std::optional<std::chrono::year_month_day> date{};
+    std::optional<std::chrono::year_month_day> updated{};
 };
 
 export struct FrontmatterError

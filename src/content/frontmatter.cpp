@@ -142,6 +142,21 @@ std::expected<ArticleFrontmatter, FrontmatterError> read_frontmatter(std::string
                     "url must be a site-relative .html path with portable, unescaped filename segments"));
             result.output_path = value;
         }
+
+        for (auto [name, field] : {std::pair{"date", &result.date}, {"updated", &result.updated}})
+        {
+            const auto* node = table.get(name);
+            if (!node)
+                continue;
+            const auto value = node->value_exact<toml::date>();
+            if (!value || value->year == 0)
+                return std::unexpected(field_error(source_path, header, node->source().begin,
+                    std::format("{} must be a TOML local date in years 0001 through 9999", name)));
+            *field = std::chrono::year{value->year} / value->month / value->day;
+        }
+        if (result.date && result.updated && *result.updated < *result.date)
+            return std::unexpected(field_error(source_path, header, table.at("updated").source().begin,
+                                               "updated must not be earlier than date"));
     }
     catch (const toml::parse_error& error)
     {

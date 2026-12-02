@@ -54,10 +54,41 @@ bool error_at(std::string_view source, std::size_t line, std::size_t column, std
     std::cerr << error.source_path << '(' << error.line << ',' << error.column << "): " << error.message << '\n';
     return false;
 }
+
+bool dates_match(std::string_view fields, std::optional<std::chrono::year_month_day> date,
+                 std::optional<std::chrono::year_month_day> updated)
+{
+    const auto article = read_frontmatter(page, std::format("+++\n{}+++\n", fields));
+    if (article && article->date == date && article->updated == updated)
+        return true;
+    std::cerr << "Unexpected article dates for [" << fields << "]\n";
+    return false;
+}
+
+bool article_dates()
+{
+    using namespace std::chrono;
+    constexpr auto leap_day = 2000y / February / 29;
+    constexpr auto following_day = 2000y / March / 1;
+    return dates_match("", {}, {}) &&
+           dates_match("date = 2000-02-29\n", leap_day, {}) &&
+           dates_match("updated = 2000-03-01\n", {}, following_day) &&
+           dates_match("updated = 2000-03-01\ndate = 2000-02-29\n", leap_day, following_day) &&
+           dates_match("date = 2000-02-29\nupdated = 2000-02-29\n", leap_day, leap_day) &&
+           dates_match("date = 0001-01-01\nupdated = 9999-12-31\n", 1y / January / 1, 9999y / December / 31) &&
+           error_at("+++\r\nupdated = 2000-02-28\r\ndate = 2000-02-29\r\n+++", 2, 11, "updated") &&
+           error_at("+++\ndate = '2000-02-29'\n+++", 2, 8, "date") &&
+           error_at("+++\ndate = 2000-02-29T12:00:00\n+++", 2, 8, "date") &&
+           error_at("+++\nupdated = 2000-03-01T00:00:00Z\n+++", 2, 11, "updated") &&
+           error_at("+++\ndate = 0000-01-01\n+++", 2, 8, "date") &&
+           error_at("+++\ndate = 1900-02-29\n+++", 2, 16, "day");
+}
 }
 
 int main()
 {
+    if (!article_dates())
+        return 1;
     for (auto newline : {"\n", "\r\n", "\r"})
     {
         if (!article_routes_and_positions(newline))
