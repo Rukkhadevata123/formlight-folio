@@ -8,17 +8,23 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_subdirectory(third_party)
 
 add_library(formlight_markdown STATIC
+    src/site/site_config.cpp
+    src/content/source_text.cpp
     src/content/frontmatter.cpp
     src/content/content_urls.cpp
     src/content/markdown_references.cpp
     src/content/article_links.cpp
 )
 target_sources(formlight_markdown PUBLIC FILE_SET CXX_MODULES FILES
+    src/site/site_config.cppm
     src/content/frontmatter.cppm
     src/content/markdown_references.cppm
     src/content/article_links.cppm
 )
-target_sources(formlight_markdown PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES src/content/content_urls.cppm)
+target_sources(formlight_markdown PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES
+    src/content/content_urls.cppm
+    src/content/source_text.cppm
+)
 target_link_libraries(formlight_markdown PRIVATE md4c tomlplusplus)
 if(WIN32)
     target_link_libraries(formlight_markdown PRIVATE ws2_32)

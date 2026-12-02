@@ -18,6 +18,10 @@ add_executable(frontmatter_test frontmatter.cpp)
 target_link_libraries(frontmatter_test PRIVATE formlight_markdown)
 add_test(NAME frontmatter COMMAND frontmatter_test)
 
+add_executable(site_config_test site_config.cpp)
+target_link_libraries(site_config_test PRIVATE formlight_markdown)
+add_test(NAME site_config COMMAND site_config_test)
+
 add_executable(render_post_test render_post.cpp)
 target_link_libraries(render_post_test PRIVATE formlight_theme)
 add_test(NAME render_post COMMAND render_post_test "${CMAKE_CURRENT_SOURCE_DIR}/expected")

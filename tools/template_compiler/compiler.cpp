@@ -52,6 +52,7 @@ struct Directive
 
 std::optional<Directive> next_directive(std::string_view source, std::size_t cursor)
 {
+    static constexpr std::string_view controls[] = {"@if", "@endif", "@else", "@for", "@endfor", "@include", "@body"};
     for (auto at = source.find('@', cursor); at != source.npos; at = source.find('@', at + 1))
     {
         const auto rest = source.substr(at);
@@ -63,7 +64,6 @@ std::optional<Directive> next_directive(std::string_view source, std::size_t cur
         const auto before = source.substr(0, at).find_last_not_of(" \t");
         if (before != source.npos && source[before] != '\n')
             continue;
-        constexpr std::string_view controls[] = {"@if", "@endif", "@else", "@for", "@endfor", "@include", "@body"};
         const auto keyword = rest.substr(0, rest.find_first_of(" \t(\r\n"));
         if (std::ranges::contains(controls, keyword))
             return Directive{at, before == source.npos ? 0 : before + 1, keyword};

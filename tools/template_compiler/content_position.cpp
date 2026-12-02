@@ -65,6 +65,9 @@ void validate_content_positions(std::string_view source, std::string_view source
                                              directive.keyword));
     };
 
+    static constexpr std::string_view text_elements[] = {
+        "script", "style", "title", "textarea", "iframe", "xmp", "noembed", "noframes", "noscript"
+    };
     unsigned foreign_depth = 0;
     for (auto open = html.find('<'); !directives.empty(); )
     {
@@ -93,9 +96,6 @@ void validate_content_positions(std::string_view source, std::string_view source
         {
             const auto tag = tail.substr(0, tail.find_first_of(" \t\r\n\f/>"));
             end = after_tag(html, end);
-            constexpr std::string_view text_elements[] = {
-                "script", "style", "title", "textarea", "iframe", "xmp", "noembed", "noframes", "noscript"
-            };
             if (tag == "svg" || tag == "math")
             {
                 if (closing && foreign_depth != 0)
