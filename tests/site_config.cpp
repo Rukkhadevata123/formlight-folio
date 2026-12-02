@@ -44,6 +44,8 @@ void check_defaults(const fs::path& directory)
     const auto config = load_site_config(directory);
     require(config && config->title == "Formlight Folio" && config->language == "zh-CN" && !config->url,
             "missing configuration values should select the site defaults");
+    require(!config->description && !config->share_image && config->page_size == 20,
+            "expected no sharing metadata and 20 entries per page by default");
 }
 
 void error_at(const fs::path& directory, std::string_view source, std::size_t line, std::size_t column,
@@ -74,6 +76,7 @@ void site_values(const fs::path& directory)
     require(config->title == "\u65e5\u8bb0", "Unicode title trimming failed");
     require(config->language == "en-GB", "language trimming failed");
     require(config->url == "https://example.org/blog/%E7%AB%99/", "deployment URL lost its directory");
+    require(config->page_size == 10, "expected the configured page size");
 
     for (const auto& [input, expected] : {std::pair{"http://example.org:8080", "http://example.org:8080/"},
                                          {"https://example.org/blog/", "https://example.org/blog/"}})
@@ -85,12 +88,37 @@ void site_values(const fs::path& directory)
     }
 }
 
+void sharing_and_pagination(const fs::path& directory)
+{
+    write_config(directory, "[site]\ndescription = ' \u7ad9\u70b9\u3000'\nurl = 'https://example.org/blog/'\n"
+                            "share_image = ' /images/\u5c01 \u9762.png?v=2\u00a0'\npage_size = 1");
+    const auto local = load_site_config(directory);
+    require(local && local->description == "\u7ad9\u70b9", "expected trimmed site description");
+    require(local->share_image == "images/%E5%B0%81%20%E9%9D%A2.png?v=2", "expected site-relative image with query");
+    require(local->page_size == 1, "expected minimum page size");
+
+    write_config(directory, "[site]\nshare_image = 'HTTPS://CDN.Example:443/old/../cover.png?v=1'\npage_size = 2147483647");
+    const auto remote = load_site_config(directory);
+    require(remote && remote->share_image == "https://cdn.example/cover.png?v=1", "expected normalized remote image");
+    require(remote->page_size == 2147483647, "expected maximum page size");
+
+    write_config(directory, "[site]\ndescription = '\u3000 '\nshare_image = ''");
+    check_defaults(directory);
+}
+
 void invalid_config(const fs::path& directory)
 {
     error_at(directory, "site = false", 1, 8, "site must be a table");
     error_at(directory, "[site]\r\ntitle = '\u3000'", 2, 9, "site.title");
     error_at(directory, "\xef\xbb\xbfsite = { title = '\U0001f4d6', language = false }", 1, 35, "site.language");
     error_at(directory, "[site]\nurl = 3", 2, 7, "site.url");
+    error_at(directory, "[site]\ndescription = false", 2, 15, "site.description");
+    error_at(directory, "[site]\nshare_image = []", 2, 15, "site.share_image");
+    for (auto image : {"../cover.png", "img/%2e%2e/cover.png", "//cdn.example/cover.png",
+                       "https://user@cdn.example/cover.png", "cover.png#section"})
+        error_at(directory, std::format("[site]\r\nshare_image = '{}'", image), 2, 15, "site.share_image");
+    for (auto size : {"0", "-1", "2147483648", "1.0", "'20'", "true"})
+        error_at(directory, std::format("[site]\r\npage_size = {}", size), 2, 13, "site.page_size");
     error_at(directory, "[site]\n titel = 'A'", 2, 2, "site.titel");
     error_at(directory, "sit = {}", 1, 1, "sit");
     error_at(directory, "[site]\nurl = ]", 2, 7, "");
@@ -113,6 +141,7 @@ int main()
     {
         const ConfigDirectory directory;
         site_values(directory.path);
+        sharing_and_pagination(directory.path);
         invalid_config(directory.path);
     }
     catch (const std::exception& error)

@@ -36,22 +36,42 @@ std::expected<SiteConfig, SiteConfigError> parse_config(const std::filesystem::p
         if (!site->is_table())
             return error_at(site->source().begin, "site must be a table");
 
+        static constexpr std::string_view string_fields[]{"title", "language", "url", "description", "share_image"};
         for (const auto& [key, value] : *site->as_table())
         {
             const auto name = key.str();
-            if (name == "description" || name == "share_image" || name == "page_size")
+            if (name == "page_size")
+            {
+                const auto* size = value.as_integer();
+                if (!size || size->get() < 1 || !std::in_range<std::int32_t>(size->get()))
+                    return error_at(value.source().begin, "site.page_size must be an integer between 1 and 2147483647");
+                config.page_size = static_cast<std::int32_t>(size->get());
                 continue;
-            if (name != "title" && name != "language" && name != "url")
+            }
+            if (!std::ranges::contains(string_fields, name))
                 return error_at(key.source().begin, std::format("unknown configuration field: site.{}", name));
 
             const auto* string = value.as_string();
             if (!string)
                 return error_at(value.source().begin, std::format("site.{} must be a string", name));
             const auto text = trim_unicode_space(string->get());
-            if (text.empty())
+            if (name == "description")
+            {
+                if (!text.empty())
+                    config.description = text;
+            }
+            else if (name == "share_image")
+            {
+                if (text.empty())
+                    continue;
+                config.share_image = normalize_share_image(text);
+                if (!config.share_image)
+                    return error_at(value.source().begin,
+                                    "site.share_image must be a site-relative path or HTTP(S) URL without credentials or a fragment");
+            }
+            else if (text.empty())
                 return error_at(value.source().begin, std::format("site.{} must not be empty", name));
-
-            if (name == "title")
+            else if (name == "title")
                 config.title = text;
             else if (name == "language")
                 config.language = text;

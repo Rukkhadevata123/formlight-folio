@@ -9,6 +9,9 @@ export struct SiteConfig
     std::string title = "Formlight Folio";
     std::string language = "zh-CN";
     std::optional<std::string> url;
+    std::optional<std::string> description;
+    std::optional<std::string> share_image;
+    std::int32_t page_size = 20;
 };
 
 export struct SiteConfigError
