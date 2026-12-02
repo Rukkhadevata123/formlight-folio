@@ -83,11 +83,35 @@ bool article_dates()
            error_at("+++\ndate = 0000-01-01\n+++", 2, 8, "date") &&
            error_at("+++\ndate = 1900-02-29\n+++", 2, 16, "day");
 }
+
+bool names_match(std::string_view fields, const std::vector<std::string>& tags,
+                 const std::vector<std::string>& categories)
+{
+    const auto article = read_frontmatter(page, std::format("+++\n{}+++\n", fields));
+    if (article && article->tags == tags && article->categories == categories)
+        return true;
+    std::cerr << "Unexpected tags or categories for [" << fields << "]\n";
+    return false;
+}
+
+bool article_names()
+{
+    return names_match("", {}, {}) &&
+           names_match("tags = []\ncategory = []\n", {}, {}) &&
+           names_match("tags = ['  C++', 'c++', '', 'C++ ', '\u3000\u5de5\u5177\u00a0', '\t', '\u2003']\n"
+                       "category = ['\u5de5\u5177', 'C++', '\u5de5\u5177']\n",
+                       {"C++", "c++", "\u5de5\u5177"}, {"\u5de5\u5177", "C++"}) &&
+           names_match("category = ['a b', 'ab']\n", {}, {"a b", "ab"}) &&
+           error_at("+++\ntags = 'C++'\n+++", 2, 8, "tags") &&
+           error_at("+++\ncategory = { name = 'notes' }\n+++", 2, 12, "category") &&
+           error_at("+++\ntags = ['\U0001f600', 42]\n+++", 2, 15, "tags") &&
+           error_at("+++\r\ncategory = [\r\n  'notes',\r\n  false\r\n]\r\n+++", 4, 3, "category");
+}
 }
 
 int main()
 {
-    if (!article_dates())
+    if (!article_dates() || !article_names())
         return 1;
     for (auto newline : {"\n", "\r\n", "\r"})
     {

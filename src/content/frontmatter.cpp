@@ -33,6 +33,29 @@ char ascii_lower(char c)
     return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
 }
 
+std::string_view trim_name(std::string_view text)
+{
+    // Taxonomy names follow Unicode White_Space, including ideographic and non-breaking spaces.
+    constexpr std::string_view non_ascii_spaces[]{
+        "\u0085", "\u00a0", "\u1680", "\u2000", "\u2001", "\u2002", "\u2003", "\u2004", "\u2005", "\u2006",
+        "\u2007", "\u2008", "\u2009", "\u200a", "\u2028", "\u2029", "\u202f", "\u205f", "\u3000"
+    };
+    for (;;)
+    {
+        text = trim(text);
+        const auto size = text.size();
+        for (auto space : non_ascii_spaces)
+        {
+            if (text.starts_with(space))
+                text.remove_prefix(space.size());
+            if (text.ends_with(space))
+                text.remove_suffix(space.size());
+        }
+        if (text.size() == size)
+            return text;
+    }
+}
+
 bool reserved_device(std::string_view segment)
 {
     // Windows device names are reserved even when followed by a file extension.
@@ -92,6 +115,31 @@ FrontmatterError field_error(std::string_view path, std::string_view header, tom
         }
     }
     return {std::string(path), std::size_t(pos.line) + 1, column, std::string(message)};
+}
+
+std::expected<std::vector<std::string>, FrontmatterError>
+read_names(const toml::table& table, std::string_view key, std::string_view source_path, std::string_view header)
+{
+    std::vector<std::string> names;
+    const auto* node = table.get(key);
+    if (!node)
+        return names;
+    const auto* array = node->as_array();
+    if (!array)
+        return std::unexpected(field_error(source_path, header, node->source().begin,
+                                           std::format("{} must be an array of strings", key)));
+
+    for (const auto& item : *array)
+    {
+        const auto* value = item.as_string();
+        if (!value)
+            return std::unexpected(field_error(source_path, header, item.source().begin,
+                                               std::format("{} entries must be strings", key)));
+        const auto name = trim_name(value->get());
+        if (!name.empty() && !std::ranges::contains(names, name))
+            names.emplace_back(name);
+    }
+    return names;
 }
 }
 
@@ -157,6 +205,14 @@ std::expected<ArticleFrontmatter, FrontmatterError> read_frontmatter(std::string
         if (result.date && result.updated && *result.updated < *result.date)
             return std::unexpected(field_error(source_path, header, table.at("updated").source().begin,
                                                "updated must not be earlier than date"));
+
+        for (auto [key, field] : {std::pair{"tags", &result.tags}, {"category", &result.categories}})
+        {
+            auto names = read_names(table, key, source_path, header);
+            if (!names)
+                return std::unexpected(std::move(names.error()));
+            *field = std::move(*names);
+        }
     }
     catch (const toml::parse_error& error)
     {
