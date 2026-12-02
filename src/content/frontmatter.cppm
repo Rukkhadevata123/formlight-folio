@@ -16,6 +16,7 @@ export struct ArticleFrontmatter
     bool article = true;
     bool draft = false;
     bool star = false;
+    std::vector<std::string> aliases{};
 };
 
 export struct FrontmatterError
