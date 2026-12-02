@@ -170,35 +170,63 @@ void append_url_path(std::string& href, std::string_view path)
     }
 }
 
+namespace
+{
+std::string_view http_prefix(std::string_view url)
+{
+    for (std::string_view prefix : {"https://", "http://"})
+        if (std::ranges::equal(url.substr(0, prefix.size()), prefix, {}, lower_ascii))
+            return prefix;
+    return {};
+}
+}
+
+std::optional<std::string> normalize_http_url(std::string_view url)
+{
+    const auto prefix = http_prefix(url);
+    if (prefix.empty() || url.contains('\\') || contains_url_control(url))
+        return std::nullopt;
+    url.remove_prefix(prefix.size());
+    const auto authority = url.substr(0, url.find_first_of("/?#"));
+    const auto host = http_authority(authority, prefix == "https://");
+    if (!host)
+        return std::nullopt;
+    url.remove_prefix(authority.size());
+    if (url.starts_with('/'))
+        url.remove_prefix(1);
+
+    const auto hash = url.find('#');
+    const auto encoded = encode_reference(url.substr(0, hash), true);
+    if (!encoded)
+        return std::nullopt;
+    const std::string_view reference = *encoded;
+    const auto path = reference.substr(0, reference.find('?'));
+    std::string result(prefix);
+    result.append(*host).append(http_path(path)).append(reference.substr(path.size()));
+    if (hash != url.npos)
+    {
+        const auto fragment = encode_reference(url.substr(hash + 1), true);
+        if (!fragment)
+            return std::nullopt;
+        result += '#';
+        result += *fragment;
+    }
+    return result;
+}
+
 std::optional<std::string> normalize_share_image(std::string_view image)
 {
     if (image.empty() || image.starts_with("//") || image.find_first_of("#\\") != image.npos || contains_url_control(image))
         return std::nullopt;
-
-    constexpr std::string_view https_prefix = "https://";
-    constexpr std::string_view http_prefix = "http://";
-    const bool https = std::ranges::equal(image.substr(0, https_prefix.size()), https_prefix, {}, lower_ascii);
-    const bool absolute = https || std::ranges::equal(image.substr(0, http_prefix.size()), http_prefix, {}, lower_ascii);
-    std::string origin;
-    if (absolute)
-    {
-        image.remove_prefix(https ? https_prefix.size() : http_prefix.size());
-        const auto authority = image.substr(0, image.find_first_of("/?"));
-        const auto host = http_authority(authority, https);
-        if (!host)
-            return std::nullopt;
-        origin = (https ? "https://" : "http://") + *host;
-        image.remove_prefix(authority.size());
-    }
+    if (!http_prefix(image).empty())
+        return normalize_http_url(image);
     if (image.starts_with('/'))
         image.remove_prefix(1);
-    auto encoded = encode_reference(image, absolute);
+    auto encoded = encode_reference(image, false);
     if (!encoded)
         return std::nullopt;
     const std::string_view url = *encoded;
     const auto path = url.substr(0, url.find('?'));
-    if (absolute)
-        return origin + http_path(path) + std::string(url.substr(path.size()));
     if (path.empty())
         return std::nullopt;
     for (auto part : path | std::views::split('/'))

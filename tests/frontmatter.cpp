@@ -186,11 +186,44 @@ bool sharing_metadata()
     return error_at("+++\ndescription = false\n+++", 2, 15, "description") &&
            error_at("+++\ntitle = 'note'\nshare_image = []\n+++", 3, 15, "share_image");
 }
+
+bool article_licenses()
+{
+    const auto missing = read_frontmatter(page, "+++\narticle = false\n+++");
+    const auto hidden = read_frontmatter(page, "+++\nlicense = { enabled = false }\n+++");
+    const auto disabled = read_frontmatter(page, "+++\nlicense = { enabled = false, url = '/unused' }\n+++");
+    const auto text = read_frontmatter(page, "+++\nlicense = { name = '  MIT\u3000' }\n+++");
+    const auto link = read_frontmatter(page,
+        "+++\n[license]\nenabled = true\nname = 'Custom'\nurl = ' HTTPS://Example.org:443/legal?q=1#terms '\n+++");
+    const auto* plain = text ? std::get_if<NamedLicense>(&text->license) : nullptr;
+    const auto* linked = link ? std::get_if<NamedLicense>(&link->license) : nullptr;
+    if (!missing || !std::holds_alternative<UnspecifiedLicense>(missing->license) ||
+        !hidden || !std::holds_alternative<HiddenLicense>(hidden->license) ||
+        !disabled || !std::holds_alternative<HiddenLicense>(disabled->license) ||
+        !plain || plain->name != "MIT" || plain->url ||
+        !linked || linked->name != "Custom" || linked->url != "https://example.org/legal?q=1#terms")
+    {
+        std::cerr << "Unexpected article license state, name or URL\n";
+        return false;
+    }
+    for (auto invalid : {"", "/terms", "ftp://example.org/license", "https://user:pass@example.org/",
+                         "https:///terms", "https://host:99999/", "https://example.org/#bad fragment"})
+        if (!error_at(std::format("+++\r\n[license]\r\nname = 'MIT'\r\nurl = '{}'\r\n+++", invalid),
+                      4, 7, "license.url"))
+            return false;
+    return error_at("+++\nlicense = false\n+++", 2, 11, "license") &&
+           error_at("+++\nlicense = {}\n+++", 2, 11, "license.name") &&
+           error_at("+++\n[license]\nenabled = 'false'\n+++", 3, 11, "license.enabled") &&
+           error_at("+++\n[license]\nname = ' \u3000'\n+++", 3, 8, "license.name") &&
+           error_at("+++\n[license]\nname = 42\n+++", 3, 8, "license.name") &&
+           error_at("+++\n[license]\nname = 'MIT'\nurl = []\n+++", 4, 7, "license.url");
+}
 }
 
 int main()
 {
-    if (!article_dates() || !article_names() || !article_flags() || !article_aliases() || !sharing_metadata())
+    if (!article_dates() || !article_names() || !article_flags() || !article_aliases() ||
+        !sharing_metadata() || !article_licenses())
         return 1;
     for (auto newline : {"\n", "\r\n", "\r"})
     {

@@ -4,6 +4,16 @@ import std;
 
 namespace formlight::folio
 {
+export struct UnspecifiedLicense {};
+export struct HiddenLicense {};
+export struct NamedLicense
+{
+    std::string name;
+    std::optional<std::string> url;
+};
+
+export using ArticleLicense = std::variant<UnspecifiedLicense, HiddenLicense, NamedLicense>;
+
 export struct ArticleFrontmatter
 {
     std::string title;
@@ -19,6 +29,7 @@ export struct ArticleFrontmatter
     std::vector<std::string> aliases{};
     std::optional<std::string> description;
     std::optional<std::string> share_image;
+    ArticleLicense license{};
 };
 
 export struct FrontmatterError
