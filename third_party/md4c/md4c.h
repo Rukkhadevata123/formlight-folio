@@ -345,6 +345,7 @@ typedef struct MD_BLOCK_ADMONITION_DETAIL {
 typedef struct MD_SPAN_A_DETAIL {
     MD_ATTRIBUTE href;
     MD_ATTRIBUTE title;
+    MD_OFFSET opener_offset;    /* Offset of this occurrence in the parser input. */
     int is_autolink;            /* nonzero if this is an autolink */
 } MD_SPAN_A_DETAIL;
 
@@ -352,6 +353,7 @@ typedef struct MD_SPAN_A_DETAIL {
 typedef struct MD_SPAN_IMG_DETAIL {
     MD_ATTRIBUTE src;
     MD_ATTRIBUTE title;
+    MD_OFFSET opener_offset;    /* Offset of the '!' in the parser input. */
 } MD_SPAN_IMG_DETAIL;
 
 /* Detailed info for MD_SPAN_WIKILINK. */

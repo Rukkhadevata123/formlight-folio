@@ -4782,7 +4782,7 @@ md_analyze_link_contents(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
 }
 
 static int
-md_enter_leave_span_a(MD_CTX* ctx, int enter, MD_SPANTYPE type,
+md_enter_leave_span_a(MD_CTX* ctx, int enter, MD_OFFSET opener_offset, MD_SPANTYPE type,
                       const CHAR* dest, SZ dest_size, int is_autolink,
                       const CHAR* title, SZ title_size)
 {
@@ -4799,6 +4799,7 @@ md_enter_leave_span_a(MD_CTX* ctx, int enter, MD_SPANTYPE type,
                     &det.href, &href_build));
     MD_CHECK(md_build_attribute(ctx, title, title_size, 0, &det.title, &title_build));
     det.is_autolink = is_autolink;
+    det.opener_offset = opener_offset;
     if(enter)
         MD_ENTER_SPAN(type, &det);
     else
@@ -5057,7 +5058,7 @@ md_process_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
                     title_mark = opener+2;
                     MD_ASSERT(title_mark->ch == 'D');
 
-                    MD_CHECK(md_enter_leave_span_a(ctx, (mark->ch != ']'),
+                    MD_CHECK(md_enter_leave_span_a(ctx, (mark->ch != ']'), opener->beg,
                                 (opener->ch == '!' ? MD_SPAN_IMG : MD_SPAN_A),
                                 STR(dest_mark->beg), dest_mark->end - dest_mark->beg, false,
                                 md_mark_get_ptr(ctx, (int)(title_mark - ctx->marks)),
@@ -5116,7 +5117,7 @@ md_process_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
                     }
 
                     if(closer->flags & MD_MARK_VALIDPERMISSIVEAUTOLINK)
-                        MD_CHECK(md_enter_leave_span_a(ctx, (mark->flags & MD_MARK_OPENER),
+                        MD_CHECK(md_enter_leave_span_a(ctx, (mark->flags & MD_MARK_OPENER), opener->beg,
                                     MD_SPAN_A, dest, dest_size, true, NULL, 0));
                     break;
                 }
