@@ -29,6 +29,7 @@ export struct MarkdownContent
 {
     std::vector<MarkdownHeading> headings;
     std::string search_text;
+    std::uint64_t reading_minutes = 1;
 };
 
 // Parse the body once. Diagnostics refer to the full source, including frontmatter.

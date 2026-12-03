@@ -13,6 +13,47 @@ namespace
 {
 enum class TextTarget { body, heading, skip };
 
+struct ReadingTime
+{
+    std::uint64_t characters = 0;
+    std::uint64_t words = 0;
+    bool inside_word = false;
+
+    void count(std::string_view text)
+    {
+        while (!text.empty())
+        {
+            const auto width = word_character_size(text);
+            if (width > 1)
+                ++characters;
+            else if (width == 1 && !inside_word)
+                ++words;
+            inside_word = width == 1;
+            text.remove_prefix(width == 0 ? 1 : width);
+        }
+    }
+
+    std::uint64_t minutes() const
+    {
+        // Use the common denominator of 300 characters/min and 200 words/min; round only once.
+        return std::max<std::uint64_t>(1, (2 * characters + 3 * words + 599) / 600);
+    }
+};
+
+bool mermaid_fence(const MD_BLOCK_CODE_DETAIL& code)
+{
+    if (code.lang.size == 0)
+        return false;
+    const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; };
+    return std::ranges::equal(std::string_view(code.lang.text, code.lang.size), std::string_view("mermaid"), {}, lower);
+}
+
+bool excluded_reading_span(MD_SPANTYPE type, const void* detail)
+{
+    return type == MD_SPAN_IMG || type == MD_SPAN_LATEXMATH || type == MD_SPAN_LATEXMATH_DISPLAY ||
+           (type == MD_SPAN_A && static_cast<const MD_SPAN_A_DETAIL*>(detail)->is_autolink);
+}
+
 struct ContentCollector
 {
     std::string_view body;
@@ -20,6 +61,9 @@ struct ContentCollector
     std::vector<ExplicitHeadingMarker> markers;
     std::string_view candidate;
     unsigned span_depth = 0;
+    ReadingTime reading;
+    unsigned excluded_reading_spans = 0;
+    bool in_mermaid = false;
     TextTarget target = TextTarget::body;
     bool previous_break = false;
     std::exception_ptr error;
@@ -84,6 +128,9 @@ int enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
     {
         // Tight lists can start a nested block immediately after the parent item's text.
         collector.content.search_text.push_back(' ');
+        collector.reading.inside_word = false;
+        if (type == MD_BLOCK_CODE)
+            collector.in_mermaid = mermaid_fence(*static_cast<const MD_BLOCK_CODE_DETAIL*>(detail));
         if (type == MD_BLOCK_HTML)
             collector.target = TextTarget::skip;
         if (type != MD_BLOCK_H)
@@ -113,6 +160,9 @@ int leave_block(MD_BLOCKTYPE type, void*, void* userdata) noexcept
         if (type == MD_BLOCK_H)
             text.append(collector.content.headings.back().text);
         text.push_back(' ');
+        collector.reading.inside_word = false;
+        if (type == MD_BLOCK_CODE)
+            collector.in_mermaid = false;
         collector.target = TextTarget::body;
         return 0;
     }
@@ -145,12 +195,14 @@ int collect_text(MD_TEXTTYPE type, const MD_CHAR* data, MD_SIZE size, void* user
                 if (collector.previous_break && prefix.empty())
                     text.pop_back();
                 text.append(prefix);
+                collector.reading.count(prefix);
                 collector.markers.push_back({collector.content.headings.size() - 1, marker});
                 collector.target = TextTarget::skip;
                 return 0;
             }
         }
         collector.previous_break = type == MD_TEXT_BR || type == MD_TEXT_SOFTBR;
+        const auto begin = text.size();
         switch (type)
         {
         case MD_TEXT_BR:
@@ -166,6 +218,8 @@ int collect_text(MD_TEXTTYPE type, const MD_CHAR* data, MD_SIZE size, void* user
         default:
             text.append(data, size);
         }
+        if (!collector.in_mermaid && collector.excluded_reading_spans == 0)
+            collector.reading.count(std::string_view(text).substr(begin));
         return 0;
     }
     catch (...)
@@ -188,14 +242,18 @@ read_markdown_content(std::string_view source_path, std::string_view source, std
     parser.flags = MD_FLAG_LATEXMATHSPANS;
     parser.enter_block = enter_block;
     parser.leave_block = leave_block;
-    parser.enter_span = [](MD_SPANTYPE, void*, void* userdata) {
+    parser.enter_span = [](MD_SPANTYPE type, void* detail, void* userdata) {
         auto& collector = *static_cast<ContentCollector*>(userdata);
+        if (excluded_reading_span(type, detail))
+            ++collector.excluded_reading_spans;
         if (collector.target == TextTarget::heading)
             ++collector.span_depth;
         return 0;
     };
-    parser.leave_span = [](MD_SPANTYPE, void*, void* userdata) {
+    parser.leave_span = [](MD_SPANTYPE type, void* detail, void* userdata) {
         auto& collector = *static_cast<ContentCollector*>(userdata);
+        if (excluded_reading_span(type, detail))
+            --collector.excluded_reading_spans;
         if (collector.target == TextTarget::heading)
             --collector.span_depth;
         return 0;
@@ -208,6 +266,7 @@ read_markdown_content(std::string_view source_path, std::string_view source, std
     if (auto ids = assign_heading_ids(source_path, source, content.headings, collector.markers); !ids)
         return std::unexpected(std::move(ids.error()));
     collapse_unicode_space(content.search_text);
+    content.reading_minutes = collector.reading.minutes();
     return std::move(content);
 }
 

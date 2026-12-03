@@ -3,6 +3,44 @@ import std;
 
 namespace formlight::folio
 {
+namespace
+{
+bool east_asian_character(char32_t c)
+{
+    return (c >= 0x3400 && c <= 0x4dbf) || (c >= 0x4e00 && c <= 0x9fff) ||
+           (c >= 0xf900 && c <= 0xfaff) || (c >= 0x20000 && c <= 0x323af) ||
+           (c >= 0x3041 && c <= 0x3096) || (c >= 0x30a1 && c <= 0x30fa) ||
+           (c >= 0xac00 && c <= 0xd7a3);
+}
+
+} // namespace
+
+std::size_t word_character_size(std::string_view text)
+{
+    if (text.empty())
+        return 0;
+    const auto lead = static_cast<unsigned char>(text.front());
+    if (lead < 0x80)
+        return (lead >= 'a' && lead <= 'z') || (lead >= 'A' && lead <= 'Z') || (lead >= '0' && lead <= '9') ? 1 : 0;
+
+    // Every supported non-ASCII scalar uses three or four UTF-8 bytes.
+    if (lead < 0xe0 || lead > 0xf4)
+        return 0;
+    const std::size_t width = lead >= 0xf0 ? 4 : 3;
+    if (text.size() < width)
+        return 0;
+    char32_t scalar = lead & (width == 4 ? 0x07 : 0x0f);
+    for (unsigned char byte : text.substr(1, width - 1))
+    {
+        if ((byte & 0xc0) != 0x80)
+            return 0;
+        scalar = (scalar << 6) | (byte & 0x3f);
+    }
+    if ((width == 4 && scalar < 0x10000) || !east_asian_character(scalar))
+        return 0;
+    return width;
+}
+
 std::string_view next_line(std::string_view source, std::size_t& offset)
 {
     const auto start = offset;
