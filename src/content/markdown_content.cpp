@@ -77,6 +77,7 @@ struct HtmlRenderer
     void* context{};
     std::string output;
     FootnoteHtml footnotes;
+    std::string_view paragraph_checkbox;
 
     void open_code(bool math, std::string_view language)
     {
@@ -90,8 +91,46 @@ struct HtmlRenderer
             append_code_block_open(output, language);
     }
 
+    void open_task_list(bool ordered, unsigned start)
+    {
+        if (!output.empty() && output.back() != '\n')
+            output.push_back('\n');
+        output.append(ordered ? "<ol" : "<ul");
+        if (ordered && start != 1)
+            std::format_to(std::back_inserter(output), " start=\"{}\"", start);
+        output.append(" class=\"contains-task-list\">\n");
+    }
+
     int enter_block(MD_BLOCKTYPE type, void* detail)
     {
+        if (type == MD_BLOCK_UL && static_cast<const MD_BLOCK_UL_DETAIL*>(detail)->contains_tasks)
+        {
+            open_task_list(false, 1);
+            return 0;
+        }
+        if (type == MD_BLOCK_OL && static_cast<const MD_BLOCK_OL_DETAIL*>(detail)->contains_tasks)
+        {
+            open_task_list(true, static_cast<const MD_BLOCK_OL_DETAIL*>(detail)->start);
+            return 0;
+        }
+        if (type == MD_BLOCK_LI && static_cast<const MD_BLOCK_LI_DETAIL*>(detail)->is_task)
+        {
+            const auto& item = *static_cast<const MD_BLOCK_LI_DETAIL*>(detail);
+            const std::string_view checkbox = item.task_mark == ' '
+                ? "<input disabled=\"disabled\" type=\"checkbox\" />"
+                : "<input disabled=\"disabled\" type=\"checkbox\" checked=\"checked\" />";
+            output.append("<li class=\"task-list-item\">");
+            if (item.task_in_paragraph)
+                paragraph_checkbox = checkbox;
+            else
+                output.append(checkbox);
+            return 0;
+        }
+        if (type == MD_BLOCK_P && !paragraph_checkbox.empty())
+        {
+            output.append("<p>").append(std::exchange(paragraph_checkbox, {}));
+            return 0;
+        }
         if (type == MD_BLOCK_FOOTNOTE_DEF_SECTION)
         {
             output.append("<div class=\"footnotes\">\n<hr />\n<ol>\n");

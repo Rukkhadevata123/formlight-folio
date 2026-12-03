@@ -5471,6 +5471,7 @@ abort:
 #define MD_BLOCK_CONTAINER          (MD_BLOCK_CONTAINER_OPENER | MD_BLOCK_CONTAINER_CLOSER)
 #define MD_BLOCK_LOOSE_LIST         0x04
 #define MD_BLOCK_SETEXT_HEADER      0x08
+#define MD_BLOCK_TASK_LIST          0x10
 
 struct MD_BLOCK_tag {
     MD_BLOCKTYPE type  :  8;
@@ -5820,12 +5821,14 @@ md_process_all_blocks(MD_CTX* ctx)
         }
         switch(block->type) {
             case MD_BLOCK_UL:
+                det.ul.contains_tasks = (block->flags & MD_BLOCK_TASK_LIST) != 0;
                 det.ul.is_tight = (block->flags & MD_BLOCK_LOOSE_LIST) ? false : true;
                 det.ul.mark = (CHAR) block->data;
                 break;
 
             case MD_BLOCK_OL:
                 det.ol.start = block->n_lines;
+                det.ol.contains_tasks = (block->flags & MD_BLOCK_TASK_LIST) != 0;
                 det.ol.is_tight = (block->flags & MD_BLOCK_LOOSE_LIST) ? false : true;
                 det.ol.mark_delimiter = (CHAR) block->data;
                 break;
@@ -5834,6 +5837,8 @@ md_process_all_blocks(MD_CTX* ctx)
                 det.li.is_task = (block->data != 0);
                 det.li.task_mark = (CHAR) block->data;
                 det.li.task_mark_offset = (OFF) block->n_lines;
+                det.li.task_in_paragraph = det.li.is_task && (block->flags & MD_BLOCK_CONTAINER_OPENER) &&
+                        ctx->containers[ctx->n_containers-1].is_loose && (block+1)->type == MD_BLOCK_P;
                 break;
 
             case MD_BLOCK_ADMONITION:
@@ -6663,11 +6668,10 @@ md_enter_child_containers(MD_CTX* ctx, int n_children)
                 /* Remember offset in ctx->block_bytes so we can revisit the
                  * block if we detect it is a loose list. */
                 MD_CHECK(md_end_current_block(ctx));
-                c->block_byte_off = ctx->n_block_bytes;
-
                 MD_CHECK(md_push_container_bytes(ctx,
                                 (is_ordered_list ? MD_BLOCK_OL : MD_BLOCK_UL),
-                                c->start, c->ch, MD_BLOCK_CONTAINER_OPENER));
+                                c->start, c->ch, MD_BLOCK_CONTAINER_OPENER | (c->is_task ? MD_BLOCK_TASK_LIST : 0)));
+                c->block_byte_off = ctx->n_block_bytes - sizeof(MD_BLOCK);
                 MD_CHECK(md_push_container_bytes(ctx, MD_BLOCK_LI,
                                 c->task_mark_off,
                                 (c->is_task ? CH(c->task_mark_off) : 0),
@@ -6714,9 +6718,12 @@ md_leave_child_containers(MD_CTX* ctx, int n_keep)
                 MD_CHECK(md_push_container_bytes(ctx, MD_BLOCK_LI,
                                 c->task_mark_off, (c->is_task ? CH(c->task_mark_off) : 0),
                                 MD_BLOCK_CONTAINER_CLOSER));
-                MD_CHECK(md_push_container_bytes(ctx,
+                {
+                    const MD_BLOCK* list = (const MD_BLOCK*)((char*)ctx->block_bytes + c->block_byte_off);
+                    MD_CHECK(md_push_container_bytes(ctx,
                                 (is_ordered_list ? MD_BLOCK_OL : MD_BLOCK_UL), 0,
-                                c->ch, MD_BLOCK_CONTAINER_CLOSER));
+                                c->ch, MD_BLOCK_CONTAINER_CLOSER | (list->flags & MD_BLOCK_TASK_LIST)));
+                }
                 break;
 
             case _T(':'):
@@ -7254,8 +7261,6 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
                 task_container->is_task = true;
                 task_container->task_mark_off = tmp + 1;
                 off = tmp + 3;
-                while(off < ctx->size  &&  ISWHITESPACE(off))
-                    off++;
                 line->beg = off;
             }
         }
@@ -7323,6 +7328,10 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
                     container.task_mark_off,
                     (container.is_task ? CH(container.task_mark_off) : 0),
                     MD_BLOCK_CONTAINER_OPENER));
+        if(container.is_task) {
+            MD_BLOCK* list = (MD_BLOCK*)((char*)ctx->block_bytes + ctx->containers[n_parents].block_byte_off);
+            list->flags |= MD_BLOCK_TASK_LIST;
+        }
         ctx->containers[n_parents].is_task = container.is_task;
         ctx->containers[n_parents].task_mark_off = container.task_mark_off;
     }

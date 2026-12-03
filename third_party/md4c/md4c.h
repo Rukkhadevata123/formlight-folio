@@ -299,6 +299,7 @@ typedef struct MD_ATTRIBUTE {
 typedef struct MD_BLOCK_UL_DETAIL {
     int is_tight;               /* Non-zero if tight list, zero if loose. */
     MD_CHAR mark;               /* Item bullet character in MarkDown source of the list, e.g. '-', '+', '*'. */
+    int contains_tasks;         /* A direct child is a task list item. */
 } MD_BLOCK_UL_DETAIL;
 
 /* Detailed info for MD_BLOCK_OL. */
@@ -306,6 +307,7 @@ typedef struct MD_BLOCK_OL_DETAIL {
     unsigned start;             /* Start index of the ordered list. */
     int is_tight;               /* Non-zero if tight list, zero if loose. */
     MD_CHAR mark_delimiter;     /* Character delimiting the item marks in MarkDown source, e.g. '.' or ')' */
+    int contains_tasks;         /* A direct child is a task list item. */
 } MD_BLOCK_OL_DETAIL;
 
 /* Detailed info for MD_BLOCK_LI. */
@@ -313,6 +315,7 @@ typedef struct MD_BLOCK_LI_DETAIL {
     int is_task;                /* Can be non-zero only with MD_FLAG_TASKLISTS */
     MD_CHAR task_mark;          /* If is_task, then one of 'x', 'X' or ' '. Undefined otherwise. */
     MD_OFFSET task_mark_offset; /* If is_task, then offset in the input of the char between '[' and ']'. */
+    int task_in_paragraph;      /* On entry, the checkbox belongs inside the following paragraph. */
 } MD_BLOCK_LI_DETAIL;
 
 /* Detailed info for MD_BLOCK_H. */

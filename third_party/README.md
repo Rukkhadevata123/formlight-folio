@@ -15,6 +15,9 @@ Recheck ATX, Setext and container headings with `markdown_headings` and `markdow
 The local `md_html_with_callbacks` entry point lets Folio wrap the HTML renderer's event handlers
 for the duration of a parse. Recheck heading markup and title placement with `markdown_html`.
 
+List callbacks report direct task items and whether their checkbox opens a loose paragraph.
+The inline text retains spacing after the task marker. Run `markdown_task_lists` on parser upgrades.
+
 The table parser checks header width against the delimiter row before emitting table events.
 Run `markdown_tables` when updating it, including headers with escaped pipes and inline spans.
 

@@ -50,6 +50,10 @@ add_executable(markdown_tables_test markdown_tables.cpp)
 target_link_libraries(markdown_tables_test PRIVATE formlight_markdown)
 add_test(NAME markdown_tables COMMAND markdown_tables_test)
 
+add_executable(markdown_task_lists_test markdown_task_lists.cpp)
+target_link_libraries(markdown_task_lists_test PRIVATE formlight_markdown)
+add_test(NAME markdown_task_lists COMMAND markdown_task_lists_test)
+
 add_executable(markdown_math_test markdown_math.cpp)
 target_link_libraries(markdown_math_test PRIVATE formlight_markdown)
 add_test(NAME markdown_math COMMAND markdown_math_test)
