@@ -6,7 +6,8 @@ import std;
 
 namespace formlight::folio
 {
-export constexpr unsigned article_markdown_flags = MD_DIALECT_GITHUB | MD_FLAG_FOLIOMATH | MD_FLAG_FOLIOCONTAINERS;
+export constexpr unsigned article_markdown_flags = MD_DIALECT_GITHUB | MD_FLAG_FOLIOMATH | MD_FLAG_FOLIOCONTAINERS |
+                                                  MD_FLAG_FOLIOFOOTNOTES;
 export std::string_view markdown_body(std::string_view source, std::size_t body_offset);
 export MD_SIZE checked_markdown_size(std::string_view body);
 

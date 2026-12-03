@@ -47,6 +47,24 @@ struct HeadingHtmlRange
     std::size_t end;
 };
 
+class FootnoteHtml
+{
+  public:
+    void reference(std::string& html, unsigned note);
+    void backlinks(std::string& html, unsigned note);
+    void resolve(std::string& html, std::span<HeadingHtmlRange> headings) const;
+
+  private:
+    struct Insertion
+    {
+        std::size_t offset;
+        unsigned note;
+        unsigned occurrence; // One-based reference, or zero for the definition's backlinks.
+    };
+    std::vector<Insertion> insertions_;
+    std::vector<unsigned> counts_;
+};
+
 void finish_markdown_html(MarkdownContent& content, std::string html,
                           std::span<const HeadingHtmlRange> ranges, bool has_title);
 void append_code_block_open(std::string& html, std::string_view language);
@@ -60,7 +78,7 @@ class HeadingCapture
     std::optional<std::string_view> take_marker(std::string_view chunk, std::string& html);
     void end(std::string& search_text, std::string& html);
     std::expected<void, HeadingIdError> finish(std::string_view path, std::string_view source,
-                                               MarkdownContent& content, std::string html);
+                                               MarkdownContent& content, std::string html, const FootnoteHtml& footnotes);
 
     std::string& text() { return headings_.back().text; }
     void enter_span() { ++span_depth_; }

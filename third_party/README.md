@@ -23,3 +23,7 @@ Run `markdown_math` when updating the parser.
 `MD_FLAG_FOLIOCONTAINERS` recognizes colon-fenced `tip`, `warning` and `details` containers during block
 parsing. The callbacks expose the original kind and a Markdown attribute for the plain-text title.
 Child blocks and link offsets still refer to the original input. Recheck `markdown_notices` on upgrades.
+
+`MD_FLAG_FOLIOFOOTNOTES` recognizes full and collapsed footnote references and suppresses citations
+inside image descriptions. The parser counts references at emission time and keeps definitions at stable
+addresses while following references from other definitions. Recheck `markdown_footnotes` on upgrades.

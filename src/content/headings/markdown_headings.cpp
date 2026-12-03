@@ -148,7 +148,7 @@ void HeadingCapture::end(std::string& search_text, std::string& html)
 }
 
 std::expected<void, HeadingIdError> HeadingCapture::finish(std::string_view path, std::string_view source,
-                                                           MarkdownContent& content, std::string html)
+                                                           MarkdownContent& content, std::string html, const FootnoteHtml& footnotes)
 {
     // Footnote bodies can be emitted late. Diagnose the second definition in source order.
     std::ranges::sort(markers_, {}, [](const auto& marker) { return marker.raw.data(); });
@@ -171,6 +171,7 @@ std::expected<void, HeadingIdError> HeadingCapture::finish(std::string_view path
     }
     assign_automatic_heading_ids(headings_);
     content.headings = std::move(headings_);
+    footnotes.resolve(html, ranges_);
     finish_markdown_html(content, std::move(html), ranges_, has_title_);
     return {};
 }

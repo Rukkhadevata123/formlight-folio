@@ -190,6 +190,8 @@ struct MD_CTX_tag {
 
     /* Footnote definitions. */
     MD_LABEL_HASH_TABLE footnote_hashtable;
+    MD_FOOTNOTE_DEF* first_footnote;
+    MD_FOOTNOTE_DEF* last_footnote;
     unsigned next_footnote_index;   /* 1-based counter for sequential numbering */
 
     /* Stack of inline/span markers.
@@ -2012,6 +2014,7 @@ md_lookup_ref_def(MD_CTX* ctx, const CHAR* label, SZ label_size)
 
 struct MD_FOOTNOTE_DEF_tag {
     MD_LABEL_HASH_ENTRY entry;
+    MD_FOOTNOTE_DEF* next_referenced;
     unsigned int index;         /* 0 = unreferenced; 1-based order of first reference */
     unsigned int ref_count;     /* Number of references to this footnote. */
     MD_LINE* content_lines;     /* always heap-allocated; freed by md_free_footnote_defs */
@@ -3922,53 +3925,52 @@ md_resolve_bracket_wikilink(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
 
 /* Resolve footnote references [^label] in the current block. */
 static int
-md_resolve_bracket_footnote(MD_CTX* ctx, MD_MARK* opener, MD_MARK* closer,
-                            OFF* last_link_beg, OFF* last_link_end,
-                            int* p_opener_index)
+md_resolve_bracket_footnote(MD_CTX* ctx, MD_MARK* opener, MD_MARK* closer, MD_MARK* next_opener,
+                            OFF* last_link_beg, OFF* last_link_end, int* p_opener_index)
 {
-    MD_MARK* index_mark;
+    MD_MARK* label = opener;
+    MD_MARK* end = closer;
     MD_FOOTNOTE_DEF* def;
     OFF label_beg, label_end;
+    int next_index = opener->prev;
 
     if(!(ctx->parser.flags & MD_FLAG_FOOTNOTES))
         return false;
-    if(opener->ch != _T('[')  ||  opener->end >= ctx->size  ||  CH(opener->end) != _T('^'))
+
+    /* A full reference [text][^note] takes its target from the second pair.
+     * This also applies when the first pair itself looks like a footnote. */
+    if((ctx->parser.flags & MD_FLAG_FOLIOFOOTNOTES) && next_opener != NULL &&
+       next_opener->beg == closer->end && next_opener->ch == _T('[')) {
+        end = &ctx->marks[next_opener->next];
+        if(next_opener->end != end->beg) {
+            label = next_opener;
+            closer = end;
+        }
+        next_index = next_opener->prev;
+    }
+    if(label->ch != _T('[') || label->end >= ctx->size || CH(label->end) != _T('^'))
         return false;
-
-    /* Expand the opener to eat the '^' */
-    opener->end++;
-    closer = &ctx->marks[opener->next];
-
-    /* Verify the label satisfies the label rules. */
-    label_beg = opener->end;
-    if(!md_is_footnote_label(ctx, label_beg, &label_end)  ||  label_end != closer->beg)
+    label_beg = label->end + 1;
+    if(!md_is_footnote_label(ctx, label_beg, &label_end) || label_end != closer->beg)
         return false;
-
-    if(label_beg >= label_end)
-        return false;   /* empty label */
-
     def = md_lookup_footnote_def(ctx, STR(label_beg), label_end - label_beg);
     if(def == NULL)
         return false;
 
-    /* Assign index on first reference. */
-    if(def->index == 0)
-        def->index = ++ctx->next_footnote_index;
-    def->ref_count++;
-
-    /* Store the public callback details in the dummy mark after the opener. */
-    index_mark = opener + 1;
-    MD_ASSERT(index_mark->ch == _T('D'));
-    index_mark->beg = def->index;
-    index_mark->end = def->ref_count;
-
-    /* Mark as resolved. */
+    opener->ch = _T('[');
+    opener->end = label_beg;
+    closer->end = end->end;
+    if(label != opener) {
+        opener->next = (int)(closer - ctx->marks);
+        closer->prev = (int)(opener - ctx->marks);
+        md_disable_marks(ctx, closer->prev + 1, opener->next);
+    }
+    md_mark_store_ptr(ctx, (int)(opener - ctx->marks) + 1, def);
     opener->flags |= MD_MARK_OPENER | MD_MARK_RESOLVED | MD_MARK_BRACKET_FOOTNOTEREF;
     closer->flags |= MD_MARK_CLOSER | MD_MARK_RESOLVED | MD_MARK_BRACKET_FOOTNOTEREF;
     *last_link_beg = opener->beg;
     *last_link_end = closer->end;
-
-    *p_opener_index = opener->prev;
+    *p_opener_index = next_index;
     return true;
 }
 
@@ -4171,13 +4173,6 @@ md_resolve_brackets(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
             continue;
         }
 
-        ret = md_resolve_bracket_footnote(ctx, opener, closer,
-                        &last_link_beg, &last_link_end, &opener_index);
-        if(ret < 0)
-            return -1;
-        if(ret > 0)
-            continue;
-
         ret = md_resolve_bracket_wikilink(ctx, lines, n_lines, opener_index, closer_index,
                         opener, closer, next_opener, next_closer,
                         &last_link_beg, &last_link_end, &opener_index);
@@ -4191,6 +4186,9 @@ md_resolve_brackets(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
                         &last_link_beg, &last_link_end, &last_img_beg, &last_img_end);
         if(ret < 0)
             return -1;
+        if(!(opener->flags & MD_MARK_RESOLVED) && md_resolve_bracket_footnote(ctx, opener, closer,
+                    next_opener, &last_link_beg, &last_link_end, &opener_index))
+            continue;
 
         opener_index = next_index;
     }
@@ -4891,16 +4889,25 @@ abort:
 }
 
 static int
-md_enter_leave_span_footnote_ref(MD_CTX* ctx, unsigned int id,
-                                 unsigned int ref_id, const CHAR* label, SZ label_size)
+md_enter_leave_span_footnote_ref(MD_CTX* ctx, MD_FOOTNOTE_DEF* def, const CHAR* label, SZ label_size)
 {
     MD_ATTRIBUTE_BUILD label_build = { 0 };
     MD_SPAN_FOOTNOTE_REF_DETAIL det;
     int ret = 0;
 
     memset(&det, 0, sizeof(MD_SPAN_FOOTNOTE_REF_DETAIL));
-    det.id = id;
-    det.ref_id = ref_id;
+    /* Count emitted references only: table rows are analyzed once to find
+     * separators and again to render their cells. */
+    if(def->index == 0) {
+        def->index = ++ctx->next_footnote_index;
+        if(ctx->last_footnote != NULL)
+            ctx->last_footnote->next_referenced = def;
+        else
+            ctx->first_footnote = def;
+        ctx->last_footnote = def;
+    }
+    det.id = def->index;
+    det.ref_id = ++def->ref_count;
     MD_CHECK(md_build_attribute(ctx, label, label_size, 0,
                                 &det.label, &label_build));
 
@@ -4924,6 +4931,7 @@ md_process_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
     OFF off = lines[0].beg;
     OFF end = lines[n_lines-1].end;
     OFF tmp;
+    unsigned image_depth = 0;
     int enforce_hardbreak = 0;
     int ret = 0;
 
@@ -5082,13 +5090,14 @@ md_process_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
                      * Only the opener is ever processed here; the closer mark
                      * is guaranteed to be skipped by the off-advance below. */
                     if(opener->flags & MD_MARK_BRACKET_FOOTNOTEREF) {
-                        MD_MARK* index_mark = (MD_MARK*) opener + 1;
                         MD_ASSERT(mark->ch != ']');
-                        MD_ASSERT(index_mark->ch == 'D');
-                        MD_CHECK(md_enter_leave_span_footnote_ref(ctx,
-                                      (unsigned int) index_mark->beg,
-                                      (unsigned int) index_mark->end,
+                        if(image_depth == 0 || !(ctx->parser.flags & MD_FLAG_FOLIOFOOTNOTES)) {
+                            MD_FOOTNOTE_DEF* def = (MD_FOOTNOTE_DEF*)md_mark_get_ptr(ctx, (int)(opener - ctx->marks) + 1);
+                            MD_CHECK(md_enter_leave_span_footnote_ref(ctx, def,
                                       STR(opener->end), closer->beg - opener->end));
+                        }
+                        while(closer->end > line->end)
+                            line++;
                         /* Redirect the opener's end past the whole [^label]
                          * so that the post-switch "off = mark->end" skips
                          * the label text and the closing ]. */
@@ -5120,6 +5129,12 @@ md_process_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
                     title_mark = opener+2;
                     MD_ASSERT(title_mark->ch == 'D');
 
+                    if(opener->ch == _T('!')) {
+                        if(mark == opener)
+                            image_depth++;
+                        else
+                            image_depth--;
+                    }
                     MD_CHECK(md_enter_leave_span_a(ctx, (mark->ch != ']'), opener->beg,
                                 (opener->ch == '!' ? MD_SPAN_IMG : MD_SPAN_A),
                                 STR(dest_mark->beg), dest_mark->end - dest_mark->beg, false,
@@ -7396,21 +7411,6 @@ abort:
 }
 
 static int
-md_footnote_def_cmp_index(const void* a, const void* b)
-{
-    const MD_FOOTNOTE_DEF* da = (const MD_FOOTNOTE_DEF*) a;
-    const MD_FOOTNOTE_DEF* db = (const MD_FOOTNOTE_DEF*) b;
-
-    /* Unreferenced defs (index == 0) always sort after referenced ones. */
-    if(da->index == 0  &&  db->index == 0) return 0;
-    if(da->index == 0) return +1;
-    if(db->index == 0) return -1;
-    if(da->index < db->index) return -1;
-    if(da->index > db->index) return +1;
-    return 0;
-}
-
-static int
 md_process_footnote_def(MD_CTX* ctx, MD_FOOTNOTE_DEF* def)
 {
     MD_BLOCK_FOOTNOTE_DEF_DETAIL det;
@@ -7438,24 +7438,18 @@ abort:
 static int
 md_process_footnote_defs(MD_CTX* ctx)
 {
-    unsigned i;
+    MD_FOOTNOTE_DEF* def;
     int ret = 0;
 
-    if(ctx->footnote_hashtable.n_defs == 0  ||  ctx->next_footnote_index == 0)
+    if(ctx->first_footnote == NULL)
         return 0;
-
-    /* Sort defs by index so we emit in reference order. */
-    qsort(ctx->footnote_hashtable.defs, ctx->footnote_hashtable.n_defs,
-          sizeof(MD_FOOTNOTE_DEF), md_footnote_def_cmp_index);
 
     MD_ENTER_BLOCK(MD_BLOCK_FOOTNOTE_DEF_SECTION, NULL);
 
-    for(i = 0; i < ctx->footnote_hashtable.n_defs; i++) {
-        MD_FOOTNOTE_DEF* def = &ctx->footnote_hashtable.footnote_defs[i];
-        if(def->index == 0)
-            break;
+    /* Keep definitions at their hash-table addresses. A reference inside a
+     * definition can append another definition while we traverse the list. */
+    for(def = ctx->first_footnote; def != NULL; def = def->next_referenced)
         MD_CHECK(md_process_footnote_def(ctx, def));
-    }
 
     MD_LEAVE_BLOCK(MD_BLOCK_FOOTNOTE_DEF_SECTION, NULL);
 

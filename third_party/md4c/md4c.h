@@ -423,6 +423,8 @@ typedef struct MD_BLOCK_COLON_FENCE_DETAIL {
 #define MD_FLAG_FOLIOMATH                 0x1000000 /* Single-line TeX spans and standalone $$ fences. */
 #define MD_FLAG_FOLIOCONTAINERS              0x2000000 /* Colon-fenced tip, warning and details containers. */
 
+#define MD_FLAG_FOLIOFOOTNOTES               0x4000000 /* Full-reference footnote labels and visible references only. */
+
 #define MD_FLAG_PERMISSIVEAUTOLINKS         (MD_FLAG_PERMISSIVEEMAILAUTOLINKS | MD_FLAG_PERMISSIVEURLAUTOLINKS | MD_FLAG_PERMISSIVEWWWAUTOLINKS)
 #define MD_FLAG_NOHTML                      (MD_FLAG_NOHTMLBLOCKS | MD_FLAG_NOHTMLSPANS)
 

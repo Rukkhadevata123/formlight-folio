@@ -5,6 +5,66 @@ import std;
 
 namespace formlight::folio
 {
+void FootnoteHtml::reference(std::string& html, unsigned note)
+{
+    if (counts_.size() < note)
+        counts_.resize(note);
+    // One byte reserves a position even at a heading boundary; resolve() uses offsets, not a text search.
+    insertions_.push_back({html.size(), note, ++counts_[note - 1]});
+    html.push_back('\0');
+}
+
+void FootnoteHtml::backlinks(std::string& html, unsigned note)
+{
+    insertions_.push_back({html.size(), note, 0});
+    html.push_back('\0');
+}
+
+void FootnoteHtml::resolve(std::string& html, std::span<HeadingHtmlRange> headings) const
+{
+    if (insertions_.empty())
+        return;
+
+    // Each note owns a contiguous range of reference IDs, including citations from later notes.
+    std::vector<unsigned> first(counts_.size());
+    std::exclusive_scan(counts_.begin(), counts_.end(), first.begin(), 1u);
+
+    std::string result;
+    result.reserve(html.size());
+    std::size_t cursor = 0;
+    auto next = insertions_.begin();
+    const auto copy_until = [&](std::size_t end) {
+        while (next != insertions_.end() && next->offset < end)
+        {
+            const auto [offset, note, occurrence] = *next++;
+            result.append(html, cursor, offset - cursor);
+            cursor = offset + 1;
+            const auto start = first[note - 1];
+            if (occurrence != 0)
+                std::format_to(std::back_inserter(result),
+                               "<a id=\"fnref:{0}\" href=\"#fn:{1}\" class=\"footnote-ref\"><sup>{1}</sup></a>",
+                               start + occurrence - 1, note);
+            else
+            {
+                for (unsigned i = 0; i < counts_[note - 1]; ++i)
+                    std::format_to(std::back_inserter(result),
+                                   "<a href=\"#fnref:{}\" class=\"footnote-back-ref\">&#8617;</a>", start + i);
+            }
+        }
+        result.append(html, cursor, end - cursor);
+        cursor = end;
+        return result.size();
+    };
+
+    for (auto& heading : headings)
+    {
+        heading.begin = copy_until(heading.begin);
+        heading.end = copy_until(heading.end);
+    }
+    copy_until(html.size());
+    html = std::move(result);
+}
+
 void append_container_open(std::string& html, std::string_view kind, std::string_view title)
 {
     if (!html.empty() && html.back() != '\n')

@@ -65,6 +65,7 @@ struct HtmlRenderer
     MD_PARSER callbacks{};
     void* context{};
     std::string output;
+    FootnoteHtml footnotes;
 
     void open_code(bool math, std::string_view language)
     {
@@ -80,6 +81,17 @@ struct HtmlRenderer
 
     int enter_block(MD_BLOCKTYPE type, void* detail)
     {
+        if (type == MD_BLOCK_FOOTNOTE_DEF_SECTION)
+        {
+            output.append("<div class=\"footnotes\">\n<hr />\n<ol>\n");
+            return 0;
+        }
+        if (type == MD_BLOCK_FOOTNOTE_DEF)
+        {
+            const auto id = static_cast<const MD_BLOCK_FOOTNOTE_DEF_DETAIL*>(detail)->id;
+            std::format_to(std::back_inserter(output), "<li id=\"fn:{}\">\n<p>", id);
+            return 0;
+        }
         if (type == MD_BLOCK_COLON_FENCE)
         {
             const auto& fence = *static_cast<const MD_BLOCK_COLON_FENCE_DETAIL*>(detail);
@@ -91,6 +103,17 @@ struct HtmlRenderer
 
     int leave_block(MD_BLOCKTYPE type, void* detail)
     {
+        if (type == MD_BLOCK_FOOTNOTE_DEF_SECTION)
+        {
+            output.append("</ol>\n</div>\n");
+            return 0;
+        }
+        if (type == MD_BLOCK_FOOTNOTE_DEF)
+        {
+            footnotes.backlinks(output, static_cast<const MD_BLOCK_FOOTNOTE_DEF_DETAIL*>(detail)->id);
+            output.append("</p>\n</li>\n");
+            return 0;
+        }
         if (type == MD_BLOCK_COLON_FENCE)
         {
             const auto& fence = *static_cast<const MD_BLOCK_COLON_FENCE_DETAIL*>(detail);
@@ -110,6 +133,12 @@ struct HtmlRenderer
 
     int span(MD_SPANTYPE type, void* detail, bool entering, bool in_label)
     {
+        if (type == MD_SPAN_FOOTNOTE_REF)
+        {
+            if (entering)
+                footnotes.reference(output, static_cast<const MD_SPAN_FOOTNOTE_REF_DETAIL*>(detail)->id);
+            return 0;
+        }
         if (type == MD_SPAN_LATEXMATH)
         {
             // Image labels carry text inside an attribute, where math tags must be suppressed.
@@ -275,6 +304,8 @@ int span_event(MD_SPANTYPE type, void* detail, void* userdata, bool entering) no
         }
         if (state.target == TextTarget::heading_suffix)
             return 0;
+        if (entering && type == MD_SPAN_FOOTNOTE_REF && state.target == TextTarget::heading)
+            state.headings.rendered_text(false, {});
         return state.html.span(type, detail, entering, state.nonreading_label_depth != 0);
     }
     catch (...)
@@ -314,7 +345,7 @@ read_markdown_content(std::string_view source_path, std::string_view source, std
         throw std::runtime_error("MD4C could not parse the Markdown body");
 
     MarkdownContent content;
-    if (auto ids = collector.headings.finish(source_path, source, content, std::move(collector.html.output)); !ids)
+    if (auto ids = collector.headings.finish(source_path, source, content, std::move(collector.html.output), collector.html.footnotes); !ids)
         return std::unexpected(std::move(ids.error()));
     content.search_text = std::move(collector.search_text);
     collapse_unicode_space(content.search_text);
