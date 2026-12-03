@@ -4,7 +4,7 @@ module;
 module formlight.folio.license_toml;
 import formlight.folio.license;
 import formlight.folio.content_urls;
-import formlight.folio.source_text;
+import formlight.folio.toml_values;
 import std;
 
 namespace formlight::folio
@@ -25,19 +25,20 @@ std::expected<License, LicenseFieldError> read_license(const toml::node& node)
     }
 
     const auto* name = table->get("name");
-    const auto text = name && name->is_string() ? trim_unicode_space(name->as_string()->get()) : std::string_view{};
-    if (text.empty())
+    const auto text = name ? trimmed_toml_string(*name) : std::nullopt;
+    if (!text || text->empty())
     {
         const auto position = name ? name->source().begin : node.source().begin;
         return std::unexpected(LicenseFieldError{position, "license.name must be a nonempty string"});
     }
 
-    NamedLicense license{std::string(text), std::nullopt};
+    NamedLicense license{std::string(*text), std::nullopt};
     if (const auto* url = table->get("url"))
     {
-        if (!url->is_string())
+        const auto link = trimmed_toml_string(*url);
+        if (!link)
             return std::unexpected(LicenseFieldError{url->source().begin, "license.url must be a string"});
-        license.url = normalize_http_url(trim_unicode_space(url->as_string()->get()));
+        license.url = normalize_http_url(*link);
         if (!license.url)
             return std::unexpected(LicenseFieldError{url->source().begin,
                                                      "license.url must be an absolute HTTP(S) URL without credentials"});

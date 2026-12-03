@@ -5,6 +5,7 @@ module formlight.folio.frontmatter;
 import formlight.folio.license_toml;
 import formlight.folio.content_urls;
 import formlight.folio.source_text;
+import formlight.folio.toml_values;
 import std;
 
 namespace formlight::folio
@@ -84,13 +85,12 @@ read_names(const toml::table& table, std::string_view key, std::string_view sour
 
     for (const auto& item : *array)
     {
-        const auto* value = item.as_string();
-        if (!value)
+        const auto name = trimmed_toml_string(item);
+        if (!name)
             return std::unexpected(field_error(source_path, header, item.source().begin,
                                                std::format("{} entries must be strings", key)));
-        const auto name = trim_unicode_space(value->get());
-        if (!name.empty() && !std::ranges::contains(names, name))
-            names.emplace_back(name);
+        if (!name->empty() && !std::ranges::contains(names, *name))
+            names.emplace_back(*name);
     }
     return names;
 }
@@ -135,13 +135,12 @@ std::expected<ArticleFrontmatter, FrontmatterError> read_frontmatter(std::string
             const auto* node = table.get(key);
             if (!node)
                 continue;
-            const auto* text = node->as_string();
-            if (!text)
+            const auto value = trimmed_toml_string(*node);
+            if (!value)
                 return std::unexpected(field_error(source_path, header, node->source().begin,
                                                    std::format("{} must be a string", key)));
-            const auto value = trim_unicode_space(text->get());
-            if (!value.empty())
-                field->emplace(value);
+            if (!value->empty())
+                field->emplace(*value);
         }
         if (result.share_image)
         {

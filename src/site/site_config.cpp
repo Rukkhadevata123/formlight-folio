@@ -5,26 +5,67 @@ module formlight.folio.site_config;
 import formlight.folio.license_toml;
 import formlight.folio.content_urls;
 import formlight.folio.source_text;
+import formlight.folio.toml_values;
 import std;
 
 namespace formlight::folio
 {
 namespace
 {
-// An absent section or field leaves the corresponding option at its default.
-std::expected<const toml::node*, SiteConfigError>
-read_single_field_section(const toml::table& root, std::string_view section, std::string_view field, const auto& error_at)
+template<class T>
+std::optional<T> positive_integer(const toml::node& node)
 {
-    const auto* node = root.get(section);
-    if (!node)
-        return nullptr;
-    const auto* table = node->as_table();
-    if (!table)
-        return error_at(node->source().begin, std::format("{} must be a table", section));
-    for (const auto& [key, value] : *table)
-        if (key.str() != field)
-            return error_at(key.source().begin, std::format("unknown configuration field: {}.{}", section, key.str()));
-    return table->get(field);
+    const auto* number = node.as_integer();
+    if (!number || number->get() < 1 || !std::in_range<T>(number->get()))
+        return std::nullopt;
+    return static_cast<T>(number->get());
+}
+
+std::expected<void, SiteConfigError>
+read_scalar_sections(const toml::table& root, SiteConfig& config, const auto& error_at)
+{
+    static constexpr std::pair<std::string_view, std::string_view> fields[]{
+        {"author", "name"}, {"build", "strict_links"}, {"server", "port"}
+    };
+    for (const auto& [section, field] : fields)
+    {
+        const auto* node = root.get(section);
+        if (!node)
+            continue;
+        const auto* table = node->as_table();
+        if (!table)
+            return error_at(node->source().begin, std::format("{} must be a table", section));
+        for (const auto& [key, value] : *table)
+            if (key.str() != field)
+                return error_at(key.source().begin, std::format("unknown configuration field: {}.{}", section, key.str()));
+
+        const auto* value = table->get(field);
+        if (!value)
+            continue;
+        if (section == "author")
+        {
+            const auto name = trimmed_toml_string(*value);
+            if (!name)
+                return error_at(value->source().begin, "author.name must be a string");
+            if (!name->empty())
+                config.author = *name;
+        }
+        else if (section == "build")
+        {
+            const auto* flag = value->as_boolean();
+            if (!flag)
+                return error_at(value->source().begin, "build.strict_links must be a boolean");
+            config.strict_links = flag->get();
+        }
+        else
+        {
+            const auto port = positive_integer<std::uint16_t>(*value);
+            if (!port)
+                return error_at(value->source().begin, "server.port must be an integer between 1 and 65535");
+            config.port = *port;
+        }
+    }
+    return {};
 }
 
 std::expected<std::vector<NavigationItem>, SiteConfigError>
@@ -49,16 +90,15 @@ read_navigation(const toml::node& node, const auto& error_at)
             const auto field = key.str();
             if (field != "text" && field != "link")
                 return error_at(key.source().begin, std::format("unknown configuration field: navigation[{}].{}", index, field));
-            const auto* string = value.as_string();
-            const auto text = string ? trim_unicode_space(string->get()) : std::string_view{};
-            if (text.empty())
+            const auto text = trimmed_toml_string(value);
+            if (!text || text->empty())
                 return error_at(value.source().begin, std::format("navigation[{}].{} must be a nonempty string", index, field));
 
             if (field == "text")
-                item.text = text;
+                item.text = *text;
             else
             {
-                auto link = normalize_navigation_link(text);
+                auto link = normalize_navigation_link(*text);
                 if (!link)
                     return error_at(value.source().begin,
                                     std::format("navigation[{}].link must be a site-relative path or HTTP(S) URL without credentials", index));
@@ -93,27 +133,8 @@ std::expected<SiteConfig, SiteConfigError> parse_config(const std::filesystem::p
         }
 
         SiteConfig config;
-        auto strict_links = read_single_field_section(root, "build", "strict_links", error_at);
-        if (!strict_links)
-            return std::unexpected(std::move(strict_links.error()));
-        if (const auto* node = *strict_links)
-        {
-            const auto* flag = node->as_boolean();
-            if (!flag)
-                return error_at(node->source().begin, "build.strict_links must be a boolean");
-            config.strict_links = flag->get();
-        }
-
-        auto port = read_single_field_section(root, "server", "port", error_at);
-        if (!port)
-            return std::unexpected(std::move(port.error()));
-        if (const auto* node = *port)
-        {
-            const auto* number = node->as_integer();
-            if (!number || number->get() < 1 || !std::in_range<std::uint16_t>(number->get()))
-                return error_at(node->source().begin, "server.port must be an integer between 1 and 65535");
-            config.port = static_cast<std::uint16_t>(number->get());
-        }
+        if (auto options = read_scalar_sections(root, config, error_at); !options)
+            return std::unexpected(std::move(options.error()));
 
         if (const auto* node = root.get("navigation"))
         {
@@ -149,43 +170,42 @@ std::expected<SiteConfig, SiteConfigError> parse_config(const std::filesystem::p
             const auto name = key.str();
             if (name == "page_size")
             {
-                const auto* size = value.as_integer();
-                if (!size || size->get() < 1 || !std::in_range<std::int32_t>(size->get()))
+                const auto size = positive_integer<std::int32_t>(value);
+                if (!size)
                     return error_at(value.source().begin, "site.page_size must be an integer between 1 and 2147483647");
-                config.page_size = static_cast<std::int32_t>(size->get());
+                config.page_size = *size;
                 continue;
             }
             if (!std::ranges::contains(string_fields, name))
                 return error_at(key.source().begin, std::format("unknown configuration field: site.{}", name));
 
-            const auto* string = value.as_string();
-            if (!string)
+            const auto text = trimmed_toml_string(value);
+            if (!text)
                 return error_at(value.source().begin, std::format("site.{} must be a string", name));
-            const auto text = trim_unicode_space(string->get());
             if (name == "description")
             {
-                if (!text.empty())
-                    config.description = text;
+                if (!text->empty())
+                    config.description = *text;
             }
             else if (name == "share_image")
             {
-                if (text.empty())
+                if (text->empty())
                     continue;
-                config.share_image = normalize_share_image(text);
+                config.share_image = normalize_share_image(*text);
                 if (!config.share_image)
                     return error_at(value.source().begin,
                                     "site.share_image must be a site-relative path or HTTP(S) URL without credentials or a fragment");
             }
-            else if (text.empty())
+            else if (text->empty())
                 return error_at(value.source().begin, std::format("site.{} must not be empty", name));
             else if (name == "title")
-                config.title = text;
+                config.title = *text;
             else if (name == "language")
-                config.language = text;
+                config.language = *text;
             else
             {
-                auto url = normalize_http_url(text);
-                if (!url || text.find_first_of("?#") != text.npos)
+                auto url = normalize_http_url(*text);
+                if (!url || text->find_first_of("?#") != text->npos)
                     return error_at(value.source().begin,
                                     "site.url must be an absolute HTTP(S) URL without credentials, query or fragment");
                 if (!url->ends_with('/'))

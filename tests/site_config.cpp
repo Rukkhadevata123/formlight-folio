@@ -51,6 +51,7 @@ void check_defaults(const fs::path& directory)
             "expected no sharing metadata and 20 entries per page by default");
     require(std::holds_alternative<UnspecifiedLicense>(config->license), "expected an unspecified site license");
     require(config->navigation.empty(), "expected an empty navigation menu");
+    require(!config->author, "expected no site author by default");
     require(!config->strict_links && config->port == 8080, "expected non-strict link checks and port 8080 by default");
 }
 
@@ -69,7 +70,7 @@ void error_at(const fs::path& directory, std::string_view source, std::size_t li
 void site_values(const fs::path& directory)
 {
     check_defaults(directory);
-    for (auto source : {"", "[author]\nname = 'Editor'", "[site]\n"})
+    for (auto source : {"", "[author]\n", "[site]\n"})
     {
         write_config(directory, source);
         check_defaults(directory);
@@ -216,6 +217,28 @@ void build_and_server_options(const fs::path& directory)
         error_at(directory, std::format("[server]\r\nport = {}", port), 2, 8, "server.port");
 }
 
+void site_author(const fs::path& directory)
+{
+    write_config(directory, "[author]\nname = 'Editor'");
+    const auto standalone = load_site_config(directory);
+    require(standalone && standalone->author == "Editor" && standalone->title == "Formlight Folio",
+            "expected a site author without a site section");
+
+    write_config(directory, "[site]\ntitle = 'Notes'\n[author]\nname = '\u3000\u5c0f\u6797 \U0001f4d6\u00a0'");
+    const auto named = load_site_config(directory);
+    require(named && named->author == "\u5c0f\u6797 \U0001f4d6" && named->title == "Notes",
+            "expected the trimmed Unicode author name alongside the site title");
+
+    for (auto source : {"author.name = ''", "author = { name = '\u00a0 \u3000' }"})
+    {
+        write_config(directory, source);
+        check_defaults(directory);
+    }
+    error_at(directory, "author = []", 1, 10, "author must be a table");
+    error_at(directory, "[author]\r\nname = 42", 2, 8, "author.name");
+    error_at(directory, "author = { name = '\U0001f4d6', alias = 'x' }", 1, 25, "author.alias");
+}
+
 void invalid_config(const fs::path& directory)
 {
     error_at(directory, "site = false", 1, 8, "site must be a table");
@@ -256,6 +279,7 @@ int main()
         navigation_items(directory.path);
         invalid_navigation(directory.path);
         build_and_server_options(directory.path);
+        site_author(directory.path);
         invalid_config(directory.path);
     }
     catch (const std::exception& error)

@@ -27,6 +27,7 @@ target_sources(formlight_markdown PRIVATE FILE_SET internal_modules TYPE CXX_MOD
     src/content/content_urls.cppm
     src/content/license_toml.cppm
     src/content/source_text.cppm
+    src/content/toml_values.cppm
 )
 target_link_libraries(formlight_markdown PRIVATE md4c tomlplusplus)
 if(WIN32)
