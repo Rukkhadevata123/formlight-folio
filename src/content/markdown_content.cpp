@@ -194,26 +194,38 @@ struct HtmlRenderer
         return result;
     }
 
-    int open_article_link(MD_SPAN_A_DETAIL link)
+    int open_reference(MD_SPANTYPE type, void* detail, MD_ATTRIBUTE& destination)
     {
-        const MarkdownReference reference{ReferenceKind::link, decode_attribute(link.href)};
+        const auto kind = type == MD_SPAN_IMG ? ReferenceKind::image : ReferenceKind::link;
+        const MarkdownReference reference{kind, decode_attribute(destination)};
         const auto resolved = resolve_article_link(*routes, source_page, reference);
         if (!resolved.output_path)
-            return callbacks.enter_span(MD_SPAN_A, &link, context);
+            return callbacks.enter_span(type, detail, context);
 
-        // The replacement is a decoded URL. MD4C escapes this single text segment
-        // and renders the original title during the synchronous callback.
+        // MD4C escapes the resolved URL as one text segment during this callback.
         const auto size = checked_markdown_size(resolved.href);
-        constexpr MD_TEXTTYPE type = MD_TEXT_NORMAL;
+        constexpr MD_TEXTTYPE text_type = MD_TEXT_NORMAL;
         const MD_OFFSET offsets[]{0, size};
-        link.href = {resolved.href.data(), size, &type, offsets};
-        return callbacks.enter_span(MD_SPAN_A, &link, context);
+        destination = {resolved.href.data(), size, &text_type, offsets};
+        return callbacks.enter_span(type, detail, context);
     }
 
     int span(MD_SPANTYPE type, void* detail, bool entering, bool in_label)
     {
-        if (routes && entering && type == MD_SPAN_A && !in_label)
-            return open_article_link(*static_cast<const MD_SPAN_A_DETAIL*>(detail));
+        if (routes && entering && !in_label)
+        {
+            if (type == MD_SPAN_IMG)
+            {
+                auto image = *static_cast<const MD_SPAN_IMG_DETAIL*>(detail);
+                return open_reference(type, &image, image.src);
+            }
+            if (type == MD_SPAN_A)
+            {
+                auto link = *static_cast<const MD_SPAN_A_DETAIL*>(detail);
+                if (!link.is_autolink)
+                    return open_reference(type, &link, link.href);
+            }
+        }
         if (type == MD_SPAN_FOOTNOTE_REF)
         {
             if (entering)
@@ -369,6 +381,7 @@ int span_event(MD_SPANTYPE type, void* detail, void* userdata, bool entering) no
     auto& state = *static_cast<ContentCollector*>(userdata);
     try
     {
+        const bool in_label = state.nonreading_label_depth != 0;
         if (entering)
         {
             if (is_nonreading_label(type, detail))
@@ -387,7 +400,7 @@ int span_event(MD_SPANTYPE type, void* detail, void* userdata, bool entering) no
             return 0;
         if (entering && type == MD_SPAN_FOOTNOTE_REF && state.target == TextTarget::heading)
             state.headings.rendered_text(false, {});
-        return state.html.span(type, detail, entering, state.nonreading_label_depth != 0);
+        return state.html.span(type, detail, entering, in_label);
     }
     catch (...)
     {

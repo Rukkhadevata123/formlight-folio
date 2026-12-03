@@ -43,7 +43,7 @@ bool check_rendered_links()
     body.append_raw(content->body_html);
     const auto expected = std::format("<p>{}<strong>Read</strong></a> <a href=\"../../notes/draft.html#later\">draft</a> "
                                       "<a href=\"#part\">here</a> <a href=\"https://example.org/page.md\">outside</a> "
-                                      "{}<img src=\"cover.png\" alt=\"cover\" /></a></p>\n", link, link);
+                                      "{}<img src=\"../../notes/cover.png\" alt=\"cover\" /></a></p>\n", link, link);
     if (title.view() != std::format("<h1 id=\"guide\">{}Guide</a></h1>", link) ||
         !body.view().starts_with(expected) || !body.view().contains(std::format("{}guide</a>", link)) ||
         !body.view().contains("<code>[literal](old.md)</code> and <a href=\"raw.md\">raw</a>"))
@@ -60,6 +60,30 @@ bool check_rendered_links()
         return false;
     }
     return true;
+}
+
+bool check_rendered_images()
+{
+    constexpr std::string_view page = "posts/drafts/start.md";
+    const ArticleRoutes routes{{std::string(page), "journal/entry.html"}};
+    constexpr std::string_view source =
+        "![A *plot* &amp; ![detail](inside.png)][chart]\n\n"
+        "![remote](https://example.org/img.png) ![root](/shared.png) ![empty]()\n\n"
+        "[chart]: ../media/\u56fe%201&amp;2.png?size=2&amp;theme=light#plot \"A &amp; B\"\n";
+    const auto content = read_markdown_content(page, source, 0, &routes);
+    if (!content)
+        return false;
+    HtmlWriter body;
+    body.append_raw(content->body_html);
+    constexpr std::string_view expected =
+        "<p><img src=\"../posts/media/%E5%9B%BE%201%262.png?size=2&amp;theme=light#plot\" "
+        "alt=\"A plot &amp; detail\" title=\"A &amp; B\" /></p>\n"
+        "<p><img src=\"https://example.org/img.png\" alt=\"remote\" /> "
+        "<img src=\"/shared.png\" alt=\"root\" /> <img src=\"\" alt=\"empty\" /></p>\n";
+    if (body.view() == expected)
+        return true;
+    std::cerr << "Unexpected image markup:\n" << body.view();
+    return false;
 }
 
 bool check_static_links(const ArticleRoutes& routes, std::string_view page)
@@ -96,7 +120,7 @@ int main()
         {"index.md", "index.html"},
     };
     constexpr std::string_view page = "writing/drafts/start.md";
-    if (!check_rendered_links() || !check_static_links(routes, page))
+    if (!check_rendered_links() || !check_rendered_images() || !check_static_links(routes, page))
         return 1;
     const auto refs = read_markdown_references(
         "[guide](../%E5%85%A5%E9%97%A8.md?lang=zh#install)\n"
