@@ -4,7 +4,7 @@ module;
 module formlight.folio.site_config;
 import formlight.folio.license_toml;
 import formlight.folio.content_urls;
-import formlight.folio.source_text;
+import formlight.folio.config_file;
 import formlight.folio.toml_values;
 import std;
 
@@ -22,7 +22,7 @@ std::optional<T> positive_integer(const toml::node& node)
 }
 
 std::expected<void, SiteConfigError>
-read_scalar_sections(const toml::table& root, SiteConfig& config, const auto& error_at)
+read_scalar_sections(const toml::table& root, SiteConfig& config, const ConfigFile& file)
 {
     static constexpr std::pair<std::string_view, std::string_view> fields[]{
         {"author", "name"}, {"build", "strict_links"}, {"server", "port"}
@@ -34,10 +34,10 @@ read_scalar_sections(const toml::table& root, SiteConfig& config, const auto& er
             continue;
         const auto* table = node->as_table();
         if (!table)
-            return error_at(node->source().begin, std::format("{} must be a table", section));
+            return file.error_at(node->source().begin, std::format("{} must be a table", section));
         for (const auto& [key, value] : *table)
             if (key.str() != field)
-                return error_at(key.source().begin, std::format("unknown configuration field: {}.{}", section, key.str()));
+                return file.error_at(key.source().begin, std::format("unknown configuration field: {}.{}", section, key.str()));
 
         const auto* value = table->get(field);
         if (!value)
@@ -46,7 +46,7 @@ read_scalar_sections(const toml::table& root, SiteConfig& config, const auto& er
         {
             const auto name = trimmed_toml_string(*value);
             if (!name)
-                return error_at(value->source().begin, "author.name must be a string");
+                return file.error_at(value->source().begin, "author.name must be a string");
             if (!name->empty())
                 config.author = *name;
         }
@@ -54,14 +54,14 @@ read_scalar_sections(const toml::table& root, SiteConfig& config, const auto& er
         {
             const auto* flag = value->as_boolean();
             if (!flag)
-                return error_at(value->source().begin, "build.strict_links must be a boolean");
+                return file.error_at(value->source().begin, "build.strict_links must be a boolean");
             config.strict_links = flag->get();
         }
         else
         {
             const auto port = positive_integer<std::uint16_t>(*value);
             if (!port)
-                return error_at(value->source().begin, "server.port must be an integer between 1 and 65535");
+                return file.error_at(value->source().begin, "server.port must be an integer between 1 and 65535");
             config.port = *port;
         }
     }
@@ -69,11 +69,11 @@ read_scalar_sections(const toml::table& root, SiteConfig& config, const auto& er
 }
 
 std::expected<std::vector<NavigationItem>, SiteConfigError>
-read_navigation(const toml::node& node, const auto& error_at)
+read_navigation(const toml::node& node, const ConfigFile& file)
 {
     const auto* items = node.as_array();
     if (!items)
-        return error_at(node.source().begin, "navigation must be an array");
+        return file.error_at(node.source().begin, "navigation must be an array");
 
     std::vector<NavigationItem> navigation;
     navigation.reserve(items->size());
@@ -82,17 +82,17 @@ read_navigation(const toml::node& node, const auto& error_at)
         const auto index = navigation.size();
         const auto* table = entry.as_table();
         if (!table)
-            return error_at(entry.source().begin, std::format("navigation[{}] must be a table", index));
+            return file.error_at(entry.source().begin, std::format("navigation[{}] must be a table", index));
 
         NavigationItem item;
         for (const auto& [key, value] : *table)
         {
             const auto field = key.str();
             if (field != "text" && field != "link")
-                return error_at(key.source().begin, std::format("unknown configuration field: navigation[{}].{}", index, field));
+                return file.error_at(key.source().begin, std::format("unknown configuration field: navigation[{}].{}", index, field));
             const auto text = trimmed_toml_string(value);
             if (!text || text->empty())
-                return error_at(value.source().begin, std::format("navigation[{}].{} must be a nonempty string", index, field));
+                return file.error_at(value.source().begin, std::format("navigation[{}].{} must be a nonempty string", index, field));
 
             if (field == "text")
                 item.text = *text;
@@ -100,152 +100,127 @@ read_navigation(const toml::node& node, const auto& error_at)
             {
                 auto link = normalize_navigation_link(*text);
                 if (!link)
-                    return error_at(value.source().begin,
+                    return file.error_at(value.source().begin,
                                     std::format("navigation[{}].link must be a site-relative path or HTTP(S) URL without credentials", index));
                 item.link = std::move(*link);
             }
         }
         if (item.text.empty() || item.link.empty())
-            return error_at(entry.source().begin,
+            return file.error_at(entry.source().begin,
                             std::format("navigation[{}].{} is required", index, item.text.empty() ? "text" : "link"));
         navigation.push_back(std::move(item));
     }
     return navigation;
 }
 
-std::expected<SiteConfig, SiteConfigError> parse_config(const std::filesystem::path& path, std::string_view source)
+std::expected<SiteConfig, SiteConfigError> read_site_fields(const ConfigFile& file)
 {
-    if (source.starts_with("\xef\xbb\xbf"))
-        source.remove_prefix(3);
-    const auto error_at = [&](toml::source_position pos, std::string_view message) {
-        return std::unexpected(SiteConfigError{path, pos.line, utf16_column(source, pos.line, pos.column),
-                                               std::string(message)});
-    };
-
-    try
+    const auto& root = file.root;
+    static constexpr std::string_view sections[]{"site", "build", "server", "author", "license", "navigation", "theme"};
+    for (const auto& [key, node] : root)
     {
-        const auto root = toml::parse(source);
-        static constexpr std::string_view sections[]{"site", "build", "server", "author", "license", "navigation", "theme"};
-        for (const auto& [key, node] : root)
+        if (!std::ranges::contains(sections, key.str()))
+            return file.error_at(key.source().begin, std::format("unknown configuration field: {}", key.str()));
+    }
+
+    SiteConfig config;
+    if (auto options = read_scalar_sections(root, config, file); !options)
+        return std::unexpected(std::move(options.error()));
+
+    if (const auto* node = root.get("navigation"))
+    {
+        auto navigation = read_navigation(*node, file);
+        if (!navigation)
+            return std::unexpected(std::move(navigation.error()));
+        config.navigation = std::move(*navigation);
+    }
+    if (const auto* node = root.get("license"))
+    {
+        if (const auto* table = node->as_table())
         {
-            if (!std::ranges::contains(sections, key.str()))
-                return error_at(key.source().begin, std::format("unknown configuration field: {}", key.str()));
+            static constexpr std::string_view fields[]{"enabled", "name", "url"};
+            for (const auto& [key, value] : *table)
+                if (!std::ranges::contains(fields, key.str()))
+                    return file.error_at(key.source().begin, std::format("unknown configuration field: license.{}", key.str()));
         }
+        auto license = read_license(*node);
+        if (!license)
+            return file.error_at(license.error().position, license.error().message);
+        config.license = std::move(*license);
+    }
 
-        SiteConfig config;
-        if (auto options = read_scalar_sections(root, config, error_at); !options)
-            return std::unexpected(std::move(options.error()));
-
-        if (const auto* node = root.get("navigation"))
-        {
-            auto navigation = read_navigation(*node, error_at);
-            if (!navigation)
-                return std::unexpected(std::move(navigation.error()));
-            config.navigation = std::move(*navigation);
-        }
-        if (const auto* node = root.get("license"))
-        {
-            if (const auto* table = node->as_table())
-            {
-                static constexpr std::string_view fields[]{"enabled", "name", "url"};
-                for (const auto& [key, value] : *table)
-                    if (!std::ranges::contains(fields, key.str()))
-                        return error_at(key.source().begin, std::format("unknown configuration field: license.{}", key.str()));
-            }
-            auto license = read_license(*node);
-            if (!license)
-                return error_at(license.error().position, license.error().message);
-            config.license = std::move(*license);
-        }
-
-        const auto* site = root.get("site");
-        if (!site)
-            return config;
-        if (!site->is_table())
-            return error_at(site->source().begin, "site must be a table");
-
-        static constexpr std::string_view string_fields[]{"title", "language", "url", "description", "share_image"};
-        for (const auto& [key, value] : *site->as_table())
-        {
-            const auto name = key.str();
-            if (name == "page_size")
-            {
-                const auto size = positive_integer<std::int32_t>(value);
-                if (!size)
-                    return error_at(value.source().begin, "site.page_size must be an integer between 1 and 2147483647");
-                config.page_size = *size;
-                continue;
-            }
-            if (!std::ranges::contains(string_fields, name))
-                return error_at(key.source().begin, std::format("unknown configuration field: site.{}", name));
-
-            const auto text = trimmed_toml_string(value);
-            if (!text)
-                return error_at(value.source().begin, std::format("site.{} must be a string", name));
-            if (name == "description")
-            {
-                if (!text->empty())
-                    config.description = *text;
-            }
-            else if (name == "share_image")
-            {
-                if (text->empty())
-                    continue;
-                config.share_image = normalize_share_image(*text);
-                if (!config.share_image)
-                    return error_at(value.source().begin,
-                                    "site.share_image must be a site-relative path or HTTP(S) URL without credentials or a fragment");
-            }
-            else if (text->empty())
-                return error_at(value.source().begin, std::format("site.{} must not be empty", name));
-            else if (name == "title")
-                config.title = *text;
-            else if (name == "language")
-                config.language = *text;
-            else
-            {
-                auto url = normalize_http_url(*text);
-                if (!url || text->find_first_of("?#") != text->npos)
-                    return error_at(value.source().begin,
-                                    "site.url must be an absolute HTTP(S) URL without credentials, query or fragment");
-                if (!url->ends_with('/'))
-                    url->push_back('/');
-                config.url = std::move(url);
-            }
-        }
+    const auto* site = root.get("site");
+    if (!site)
         return config;
-    }
-    catch (const toml::parse_error& error)
+    if (!site->is_table())
+        return file.error_at(site->source().begin, "site must be a table");
+
+    static constexpr std::string_view string_fields[]{"title", "language", "url", "description", "share_image"};
+    for (const auto& [key, value] : *site->as_table())
     {
-        return error_at(error.source().begin, error.description());
+        const auto name = key.str();
+        if (name == "page_size")
+        {
+            const auto size = positive_integer<std::int32_t>(value);
+            if (!size)
+                return file.error_at(value.source().begin, "site.page_size must be an integer between 1 and 2147483647");
+            config.page_size = *size;
+            continue;
+        }
+        if (!std::ranges::contains(string_fields, name))
+            return file.error_at(key.source().begin, std::format("unknown configuration field: site.{}", name));
+
+        const auto text = trimmed_toml_string(value);
+        if (!text)
+            return file.error_at(value.source().begin, std::format("site.{} must be a string", name));
+        if (name == "description")
+        {
+            if (!text->empty())
+                config.description = *text;
+        }
+        else if (name == "share_image")
+        {
+            if (text->empty())
+                continue;
+            config.share_image = normalize_share_image(*text);
+            if (!config.share_image)
+                return file.error_at(value.source().begin,
+                                "site.share_image must be a site-relative path or HTTP(S) URL without credentials or a fragment");
+        }
+        else if (text->empty())
+            return file.error_at(value.source().begin, std::format("site.{} must not be empty", name));
+        else if (name == "title")
+            config.title = *text;
+        else if (name == "language")
+            config.language = *text;
+        else
+        {
+            auto url = normalize_http_url(*text);
+            if (!url || text->find_first_of("?#") != text->npos)
+                return file.error_at(value.source().begin,
+                                "site.url must be an absolute HTTP(S) URL without credentials, query or fragment");
+            if (!url->ends_with('/'))
+                url->push_back('/');
+            config.url = std::move(url);
+        }
     }
+    return config;
 }
 } // namespace
 
 std::expected<SiteConfig, SiteConfigError> load_site_config(const std::filesystem::path& site_directory)
 {
-    const auto path = site_directory / "folio.toml";
-    std::error_code ec;
-    const auto status = std::filesystem::status(path, ec);
-    if (status.type() == std::filesystem::file_type::not_found && (!ec || ec == std::errc::no_such_file_or_directory))
-        return SiteConfig{};
-    if (ec)
-        return std::unexpected(SiteConfigError{path, 1, 1, ec.message()});
-    if (!std::filesystem::is_regular_file(status))
-        return std::unexpected(SiteConfigError{path, 1, 1, "expected a regular configuration file"});
-
-    std::ifstream file(path, std::ios::binary);
+    auto file = read_config_file(site_directory / "folio.toml");
     if (!file)
-        return std::unexpected(SiteConfigError{path, 1, 1, "could not open configuration file"});
-    std::string source;
-    std::array<char, 8192> buffer;
-    do
-    {
-        file.read(buffer.data(), buffer.size());
-        source.append(buffer.data(), static_cast<std::size_t>(file.gcount()));
-    } while (file);
-    if (file.bad() || !file.eof())
-        return std::unexpected(SiteConfigError{path, 1, 1, "could not read configuration file"});
-    return parse_config(path, source);
+        return std::unexpected(std::move(file.error()));
+    auto config = read_site_fields(*file);
+    if (!config)
+        return config;
+
+    auto theme = load_theme_config(site_directory / "theme.toml");
+    if (!theme)
+        return std::unexpected(std::move(theme.error()));
+    config->theme = std::move(*theme);
+    return config;
 }
 } // namespace formlight::folio

@@ -23,6 +23,7 @@ struct ConfigDirectory
     {
         std::error_code ec;
         fs::remove(path / "folio.toml", ec);
+        fs::remove(path / "theme.toml", ec);
         fs::remove(path, ec);
     }
 };
@@ -33,11 +34,11 @@ void require(bool condition, std::string_view message)
         throw std::runtime_error(std::string(message));
 }
 
-void write_config(const fs::path& directory, std::string_view source)
+void write_config(const fs::path& directory, std::string_view source, const char* filename = "folio.toml")
 {
     std::ofstream file;
     file.exceptions(std::ios::badbit | std::ios::failbit);
-    file.open(directory / "folio.toml", std::ios::binary);
+    file.open(directory / filename, std::ios::binary);
     file << source;
     file.close();
 }
@@ -56,13 +57,13 @@ void check_defaults(const fs::path& directory)
 }
 
 void error_at(const fs::path& directory, std::string_view source, std::size_t line, std::size_t column,
-              std::string_view detail)
+              std::string_view detail, const char* filename = "folio.toml")
 {
-    write_config(directory, source);
+    write_config(directory, source, filename);
     const auto config = load_site_config(directory);
     require(!config, std::format("expected an error for [{}]", source));
     const auto& error = config.error();
-    require(error.source_path == directory / "folio.toml" && error.line == line && error.column == column &&
+    require(error.source_path == directory / filename && error.line == line && error.column == column &&
             !error.message.empty() && error.message.contains(detail),
             std::format("for [{}] got {}:{}: {}", source, error.line, error.column, error.message));
 }
@@ -239,6 +240,42 @@ void site_author(const fs::path& directory)
     error_at(directory, "author = { name = '\U0001f4d6', alias = 'x' }", 1, 25, "author.alias");
 }
 
+void theme_brand()
+{
+    const ConfigDirectory directory;
+    const auto& path = directory.path;
+    const auto missing = load_site_config(path);
+    require(missing && !missing->theme.brand.text && !missing->theme.brand.image, "expected absent brand by default");
+
+    write_config(path, "\xef\xbb\xbf[brand]\r\ntext = '\u3000Folio \U0001f4d6 '\r\n"
+                       "image = '/logos/\u661f mark.svg?v=2#icon'", "theme.toml");
+    const auto local = load_site_config(path);
+    require(local && local->theme.brand.text == "Folio \U0001f4d6", "expected a trimmed brand without folio.toml");
+    require(local->theme.brand.image == "logos/%E6%98%9F%20mark.svg?v=2#icon", "expected a site-relative SVG reference");
+
+    write_config(path, "[site]\ntitle = 'Custom site'");
+    write_config(path, "brand.image = 'HTTPS://CDN.Example:443/old/../logo.svg#mark'", "theme.toml");
+    const auto remote = load_site_config(path);
+    require(remote && remote->title == "Custom site" && !remote->theme.brand.text, "expected absent brand text");
+    require(remote->theme.brand.image == "https://cdn.example/logo.svg#mark", "expected a normalized external image");
+
+    for (auto source : {"", "[brand]", "[brand]\ntext = '\u3000'\nimage = ''"})
+    {
+        write_config(path, source, "theme.toml");
+        const auto empty = load_site_config(path);
+        require(empty && !empty->theme.brand.text && !empty->theme.brand.image, "expected an empty brand");
+    }
+
+    error_at(path, "[brnad]", 1, 2, "brnad", "theme.toml");
+    error_at(path, "brand = false", 1, 9, "brand must be a table", "theme.toml");
+    error_at(path, "[brand]\r\n logo = 'logo.png'", 2, 2, "brand.logo", "theme.toml");
+    error_at(path, "[brand]\ntext = false", 2, 8, "brand.text", "theme.toml");
+    error_at(path, "brand = { text = '\U0001f4d6', image = 42 }", 1, 32, "brand.image", "theme.toml");
+    error_at(path, "[brand]\nimage = ]", 2, 9, "", "theme.toml");
+    for (auto image : {"../logo.svg", "icons/%2e%2e/logo.svg", "//cdn.example/logo.png", "https://user@cdn.example/logo.svg"})
+        error_at(path, std::format("[brand]\r\nimage = '{}'", image), 2, 9, "brand.image", "theme.toml");
+}
+
 void invalid_config(const fs::path& directory)
 {
     error_at(directory, "site = false", 1, 8, "site must be a table");
@@ -280,6 +317,7 @@ int main()
         invalid_navigation(directory.path);
         build_and_server_options(directory.path);
         site_author(directory.path);
+        theme_brand();
         invalid_config(directory.path);
     }
     catch (const std::exception& error)

@@ -1,6 +1,7 @@
 export module formlight.folio.site_config;
 
 export import formlight.folio.license;
+export import formlight.folio.config_error;
 import std;
 
 namespace formlight::folio
@@ -9,6 +10,17 @@ export struct NavigationItem
 {
     std::string text;
     std::string link;
+};
+
+export struct BrandConfig
+{
+    std::optional<std::string> text;
+    std::optional<std::string> image;
+};
+
+export struct ThemeConfig
+{
+    BrandConfig brand;
 };
 
 export struct SiteConfig
@@ -24,16 +36,11 @@ export struct SiteConfig
     std::vector<NavigationItem> navigation;
     bool strict_links = false;
     std::uint16_t port = 8080;
+    ThemeConfig theme;
 };
 
-export struct SiteConfigError
-{
-    std::filesystem::path source_path;
-    std::size_t line;
-    std::size_t column; // One-based UTF-16 code units.
-    std::string message;
-};
+std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesystem::path& path);
 
-// Load folio.toml from the site directory. A missing file selects the defaults.
+// Load folio.toml and theme.toml from the site directory. Missing files select their defaults.
 export std::expected<SiteConfig, SiteConfigError> load_site_config(const std::filesystem::path& site_directory);
 } // namespace formlight::folio
