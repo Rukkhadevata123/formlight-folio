@@ -20,18 +20,20 @@ export ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string
 // Decoded, site-relative file paths in the current build.
 export using PublishedFiles = std::set<std::string, std::less<>>;
 
-export struct MissingLinkTarget
+export struct LinkTargetDiagnostic
 {
     std::string source_path;
     MarkdownReference reference;
     std::string output_path;
+    // Empty for a missing target; otherwise the actual case-sensitive paths in the build.
+    std::vector<std::string> published_spellings;
 
     std::string format() const;
 };
 
 // The deployment path is a decoded absolute directory URL path (e.g. "/" or "/blog/").
 // Diagnostics retain the order of the supplied references.
-export std::vector<MissingLinkTarget> find_missing_link_targets(const ArticleRoutes& routes,
+export std::vector<LinkTargetDiagnostic> check_link_targets(const ArticleRoutes& routes,
     const PublishedFiles& published_files, std::string_view source_page,
     std::span<const MarkdownReference> references, std::string_view deployment_path = "/");
 }

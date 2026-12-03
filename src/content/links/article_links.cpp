@@ -1,3 +1,6 @@
+module;
+#include "md4c.h"
+
 module formlight.folio.article_links;
 import formlight.folio.content_urls;
 import std;
@@ -83,6 +86,14 @@ std::string relative_href(std::string_view from_page, std::string_view to_page)
     return href;
 }
 
+bool same_path_ignoring_case(std::string_view left, std::string_view right)
+{
+    if (!std::in_range<MD_SIZE>(left.size()) || !std::in_range<MD_SIZE>(right.size()))
+        return false;
+    return md_equal_caseless(left.data(), static_cast<MD_SIZE>(left.size()),
+                             right.data(), static_cast<MD_SIZE>(right.size())) != 0;
+}
+
 bool is_markdown_path(std::string_view path)
 {
     if (path.size() < 3)
@@ -125,14 +136,21 @@ ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string_view s
     return {std::move(href), std::move(output)};
 }
 
-std::string MissingLinkTarget::format() const
+std::string LinkTargetDiagnostic::format() const
 {
     const auto kind = reference.kind == ReferenceKind::image ? "image" : "link";
-    return std::format("{}({},{}): warning: {} target '{}' is not published (output '{}')",
-                       source_path, reference.line, reference.column, kind, reference.target, output_path);
+    auto message = std::format("{}({},{}): warning: {} target '{}' ", source_path, reference.line,
+                               reference.column, kind, reference.target);
+    if (published_spellings.empty())
+        return message + std::format("is not published (output '{}')", output_path);
+
+    auto paths = published_spellings | std::views::join_with(std::string_view("', '"));
+    return message + std::format("differs in case from published {} '{}'",
+                                 published_spellings.size() == 1 ? "path" : "paths",
+                                 paths | std::ranges::to<std::string>());
 }
 
-std::vector<MissingLinkTarget> find_missing_link_targets(const ArticleRoutes& routes,
+std::vector<LinkTargetDiagnostic> check_link_targets(const ArticleRoutes& routes,
     const PublishedFiles& published_files, std::string_view source_page,
     std::span<const MarkdownReference> references, std::string_view deployment_path)
 {
@@ -143,7 +161,7 @@ std::vector<MissingLinkTarget> find_missing_link_targets(const ArticleRoutes& ro
     if (from == routes.end() || source_page.empty())
         throw std::invalid_argument("Referring article has no output route: " + std::string(source_page));
 
-    std::vector<MissingLinkTarget> missing;
+    std::vector<LinkTargetDiagnostic> diagnostics;
     for (const auto& reference : references)
     {
         auto output = resolve_article_link(routes, source_page, reference).output_path;
@@ -156,9 +174,15 @@ std::vector<MissingLinkTarget> find_missing_link_targets(const ArticleRoutes& ro
         if (!index.empty() && !index.ends_with('/'))
             index += '/';
         index += "index.html";
-        if (!published_files.contains(index))
-            missing.push_back({std::string(source_page), reference, std::move(*output)});
+        if (published_files.contains(index))
+            continue;
+
+        LinkTargetDiagnostic issue{std::string(source_page), reference, std::move(*output), {}};
+        for (const auto& file : published_files)
+            if (same_path_ignoring_case(file, issue.output_path) || same_path_ignoring_case(file, index))
+                issue.published_spellings.push_back(file);
+        diagnostics.push_back(std::move(issue));
     }
-    return missing;
+    return diagnostics;
 }
 }

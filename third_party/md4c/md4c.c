@@ -1004,6 +1004,47 @@ struct MD_UNICODE_FOLD_INFO_tag {
 #endif
 
 
+#ifdef MD4C_USE_UTF8
+static SZ
+md_utf8_width(unsigned codepoint)
+{
+    if(codepoint <= 0x7f) return 1;
+    if(codepoint <= 0x7ff) return 2;
+    if(codepoint <= 0xffff) return 3;
+    return 4;
+}
+#endif
+
+int
+md_equal_caseless(const MD_CHAR* a, MD_SIZE a_size, const MD_CHAR* b, MD_SIZE b_size)
+{
+    OFF ai = 0, bi = 0;
+    while(ai < a_size && bi < b_size) {
+        SZ aw, bw;
+        unsigned ac = md_decode_unicode(a, ai, a_size, &aw);
+        unsigned bc = md_decode_unicode(b, bi, b_size, &bw);
+        if(ac == bc && aw != bw)
+            return 0;
+        if(ac != bc) {
+            MD_UNICODE_FOLD_INFO af, bf;
+#ifdef MD4C_USE_UTF8
+            /* Percent-decoded URLs may contain malformed bytes. Only fold real letters. */
+            if(aw != md_utf8_width(ac) || bw != md_utf8_width(bc))
+                return 0;
+#endif
+            md_get_unicode_fold_info(ac, &af);
+            md_get_unicode_fold_info(bc, &bf);
+            if(af.n_codepoints != bf.n_codepoints ||
+               memcmp(af.codepoints, bf.codepoints, af.n_codepoints * sizeof(unsigned)) != 0)
+                return 0;
+        }
+        ai += aw;
+        bi += bw;
+    }
+    return ai == a_size && bi == b_size;
+}
+
+
 /*************************************
  ***  Helper string manipulations  ***
  *************************************/

@@ -22,14 +22,14 @@ bool check_use_sites(std::string_view newline)
                                {"notes/draft.md", "preview/later.html"}};
     PublishedFiles published{metadata->output_path, "manual/setup.html", "notes/exists.png"};
     const auto refs = read_markdown_references(source, metadata->body_offset);
-    const auto issues = find_missing_link_targets(routes, published, page, refs);
+    const auto issues = check_link_targets(routes, published, page, refs);
     if (issues.size() != 3)
     {
         std::cerr << "Expected two draft references and one missing image, got " << issues.size() << '\n';
         return false;
     }
 
-    const auto matches = [&](const MissingLinkTarget& issue, ReferenceKind kind, std::string_view marker,
+    const auto matches = [&](const LinkTargetDiagnostic& issue, ReferenceKind kind, std::string_view marker,
                              std::string_view target, std::string_view output, std::size_t line, std::size_t column) {
         const auto& ref = issue.reference;
         if (issue.source_path == page && issue.output_path == output && ref.kind == kind && ref.target == target &&
@@ -52,7 +52,7 @@ bool check_use_sites(std::string_view newline)
 
     published.insert("preview/later.html");
     published.insert("notes/img 1.png");
-    return find_missing_link_targets(routes, published, page, refs).empty();
+    return check_link_targets(routes, published, page, refs).empty();
 }
 
 bool check_published_paths()
@@ -67,16 +67,55 @@ bool check_published_paths()
         "[absent](/blog/unlisted/) [other site](/blogger/out.html) [hash](#here) [query](?p=1)\n"
         "[remote](https://example.org/page) [cdn](//cdn.example/p.png) [mail](mailto:a@example.org)\n"
         "[invalid](%ZZ) [escape](..%5Cbad.md)");
-    const auto issues = find_missing_link_targets(routes, files, page, refs, "/blog/");
+    const auto issues = check_link_targets(routes, files, page, refs, "/blog/");
     if (issues.size() == 2 && issues[0].output_path == "other.html" && issues[1].output_path == "unlisted/")
         return true;
     for (const auto& issue : issues)
         std::cerr << issue.reference.target << " -> " << issue.output_path << '\n';
     return false;
 }
+
+bool check_published_spelling()
+{
+    constexpr std::string_view page = "start.md";
+    const ArticleRoutes routes{{std::string(page), "start.html"}};
+    const PublishedFiles files{"start.html", "setup.html", "Docs/index.html", "DOCS", "Logo.svg", "logo.svg",
+                               "图片/Été 1.png", "straße.txt"};
+    const auto refs = read_markdown_references(
+        "[guide](Setup.html?q=1#install)\n"
+        "[manual](/blog/docs/)\n"
+        "![photo](图片/%C3%A9t%C3%A9%201.PNG)\n"
+        "[icon](LOGO.svg)\n"
+        "[missing](elsewhere.html) [space](图片/Été%20%201.png) [letters](strasse.txt)\n"
+        "[exact](Docs) [exact](logo.svg) [exact](setup.html) [overlong](%C1%93etup.html)\n");
+    const auto issues = check_link_targets(routes, files, page, refs, "/blog/");
+    if (issues.size() != 8)
+    {
+        std::cerr << "Expected four case mismatches and four missing paths, got " << issues.size() << '\n';
+        return false;
+    }
+
+    const std::vector<std::vector<std::string>> expected{
+        {"setup.html"}, {"Docs/index.html"}, {"图片/Été 1.png"}, {"Logo.svg", "logo.svg"}, {}, {}, {}, {}};
+    for (std::size_t i = 0; i < issues.size(); ++i)
+        if (issues[i].published_spellings != expected[i])
+        {
+            std::cerr << "Unexpected published spellings: " << issues[i].format() << '\n';
+            return false;
+        }
+
+    const auto guide = issues[0].format();
+    const auto icon = issues[3].format();
+    if (guide == "start.md(1,1): warning: link target 'Setup.html?q=1#install' differs in case from published path 'setup.html'" &&
+        icon == "start.md(4,1): warning: link target 'LOGO.svg' differs in case from published paths 'Logo.svg', 'logo.svg'")
+        return true;
+    std::cerr << guide << '\n' << icon << '\n';
+    return false;
+}
 } // namespace
 
 int main()
 {
-    return check_use_sites("\n") && check_use_sites("\r\n") && check_published_paths() ? 0 : 1;
+    return check_use_sites("\n") && check_use_sites("\r\n") && check_published_paths() && check_published_spelling()
+        ? 0 : 1;
 }

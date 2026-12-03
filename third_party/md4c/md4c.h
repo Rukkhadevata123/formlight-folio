@@ -506,6 +506,9 @@ typedef MD_PARSER MD_RENDERER;
  */
 int md_parse(const MD_CHAR* text, MD_SIZE size, const MD_PARSER* parser, void* userdata);
 
+/* Folio extension: compare codepoints by case, preserving whitespace and character boundaries. */
+int md_equal_caseless(const MD_CHAR* a, MD_SIZE a_size, const MD_CHAR* b, MD_SIZE b_size);
+
 
 #ifdef __cplusplus
     }  /* extern "C" { */

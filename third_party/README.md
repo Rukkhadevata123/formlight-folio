@@ -8,6 +8,8 @@
 
 The local MD4C patch exposes `opener_offset` in link and image span callbacks.
 Both detail structs share the same prefix. Recheck the `markdown_references` test when updating the parser.
+`md_equal_caseless` reuses the Unicode case tables for published path diagnostics.
+It compares one codepoint at a time and preserves whitespace. Recheck `link_diagnostics` on parser upgrades.
 The entity lookup declaration in `entity.h` uses C linkage for C++ callers.
 Heading callbacks expose the first inline content offset to recognize the article title after reference definitions.
 Recheck ATX, Setext and container headings with `markdown_headings` and `markdown_html`.
