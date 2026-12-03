@@ -20,13 +20,24 @@ export ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string
 // Decoded, site-relative file paths in the current build.
 export using PublishedFiles = std::set<std::string, std::less<>>;
 
+export struct UnpublishedTarget
+{
+    std::string output_path;
+    // Empty for a missing target; otherwise the actual case-sensitive paths in the build.
+    std::vector<std::string> published_spellings;
+};
+
+export struct OutsideDeployment
+{
+    std::string host_path;
+    std::string deployment_path;
+};
+
 export struct LinkTargetDiagnostic
 {
     std::string source_path;
     MarkdownReference reference;
-    std::string output_path;
-    // Empty for a missing target; otherwise the actual case-sensitive paths in the build.
-    std::vector<std::string> published_spellings;
+    std::variant<UnpublishedTarget, OutsideDeployment> target;
 
     std::string format() const;
 };

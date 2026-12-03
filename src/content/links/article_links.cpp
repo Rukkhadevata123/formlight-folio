@@ -16,10 +16,6 @@ auto segments(std::string_view path)
 
 std::optional<std::string> source_target(std::string_view page, std::string_view path)
 {
-    // Browser paths clamp at the host root. Source-relative paths may only resolve inside content/.
-    const bool from_host = page.starts_with('/');
-    if (from_host)
-        page.remove_prefix(1);
     auto parts = segments(page) | std::ranges::to<std::vector>();
     if (!parts.empty())
         parts.pop_back();
@@ -29,10 +25,9 @@ std::optional<std::string> source_target(std::string_view page, std::string_view
             continue;
         if (segment == "..")
         {
-            if (!parts.empty())
-                parts.pop_back();
-            else if (!from_host)
+            if (parts.empty())
                 return std::nullopt;
+            parts.pop_back();
         }
         else
             parts.push_back(segment);
@@ -43,28 +38,6 @@ std::optional<std::string> source_target(std::string_view page, std::string_view
     if (!target.empty() && (last_segment.empty() || last_segment == "." || last_segment == ".."))
         target += '/';
     return target;
-}
-
-// If the renderer kept a local URL verbatim, the browser resolves it from the published page.
-std::optional<std::string> unchanged_output_path(std::string_view target, std::string_view deployment_path,
-                                                 std::string_view published_page)
-{
-    const auto path = target.substr(0, target.find_first_of("?#"));
-    if (path.empty() || path.starts_with("//") || path.substr(0, path.find('/')).contains(':'))
-        return std::nullopt;
-
-    const bool absolute = path.starts_with('/');
-    const auto decoded = decode_url_path(absolute ? path.substr(1) : path);
-    if (!decoded || decoded->starts_with('/'))
-        return std::nullopt;
-    const auto base = absolute ? std::string("/") : std::string(deployment_path).append(published_page);
-    const auto normalized = source_target(base, *decoded);
-    const auto prefix = deployment_path.substr(1);
-    if (normalized->starts_with(prefix))
-        return normalized->substr(prefix.size());
-    if (!prefix.empty() && *normalized == prefix.substr(0, prefix.size() - 1))
-        return std::string{};
-    return std::nullopt;
 }
 
 std::string relative_href(std::string_view from_page, std::string_view to_page)
@@ -141,6 +114,11 @@ std::string LinkTargetDiagnostic::format() const
     const auto kind = reference.kind == ReferenceKind::image ? "image" : "link";
     auto message = std::format("{}({},{}): warning: {} target '{}' ", source_path, reference.line,
                                reference.column, kind, reference.target);
+    if (const auto* outside = std::get_if<OutsideDeployment>(&target))
+        return message + std::format("resolves to '{}' outside deployment path '{}'",
+                                     outside->host_path, outside->deployment_path);
+
+    const auto& [output_path, published_spellings] = std::get<UnpublishedTarget>(target);
     if (published_spellings.empty())
         return message + std::format("is not published (output '{}')", output_path);
 
@@ -161,13 +139,34 @@ std::vector<LinkTargetDiagnostic> check_link_targets(const ArticleRoutes& routes
     if (from == routes.end() || source_page.empty())
         throw std::invalid_argument("Referring article has no output route: " + std::string(source_page));
 
+    std::string mount;
+    append_url_path(mount, deployment_path);
+    auto page_directory = mount;
+    const std::string_view published_page = from->second;
+    append_url_path(page_directory, published_page.substr(0, published_page.find_last_of('/') + 1));
+
     std::vector<LinkTargetDiagnostic> diagnostics;
     for (const auto& reference : references)
     {
         auto output = resolve_article_link(routes, source_page, reference).output_path;
         if (!output)
-            output = unchanged_output_path(reference.target, deployment_path, from->second);
-        if (!output || published_files.contains(*output))
+        {
+            auto host = local_host_path(reference.target, page_directory);
+            if (!host)
+                continue;
+
+            if (*host == std::string_view(mount).substr(0, mount.size() - 1))
+                output.emplace(); // The bare mount URL serves the site index.
+            else if (host->starts_with(mount))
+                output = decode_url_path(std::string_view(*host).substr(mount.size())).value();
+            else
+            {
+                diagnostics.push_back({std::string(source_page), reference,
+                                       OutsideDeployment{std::move(*host), std::string(deployment_path)}});
+                continue;
+            }
+        }
+        if (published_files.contains(*output))
             continue;
 
         auto index = *output;
@@ -177,11 +176,11 @@ std::vector<LinkTargetDiagnostic> check_link_targets(const ArticleRoutes& routes
         if (published_files.contains(index))
             continue;
 
-        LinkTargetDiagnostic issue{std::string(source_page), reference, std::move(*output), {}};
+        UnpublishedTarget issue{std::move(*output), {}};
         for (const auto& file : published_files)
             if (same_path_ignoring_case(file, issue.output_path) || same_path_ignoring_case(file, index))
                 issue.published_spellings.push_back(file);
-        diagnostics.push_back(std::move(issue));
+        diagnostics.push_back({std::string(source_page), reference, std::move(issue)});
     }
     return diagnostics;
 }

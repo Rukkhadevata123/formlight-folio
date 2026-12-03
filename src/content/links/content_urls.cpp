@@ -178,6 +178,38 @@ void append_url_path(std::string& href, std::string_view path)
     }
 }
 
+std::optional<std::string> local_host_path(std::string_view target, std::string_view page_directory)
+{
+    auto path = target.substr(0, target.find_first_of("?#"));
+    if (path.empty() || path.starts_with("//") || path.substr(0, path.find('/')).contains(':'))
+        return std::nullopt;
+
+    std::string encoded;
+    if (path.starts_with('/'))
+        path.remove_prefix(1);
+    else
+        encoded = page_directory.substr(1);
+
+    if (escaped_byte(path) == '/')
+        return std::nullopt;
+
+    // Canonicalize each segment separately so an escaped slash cannot change the deployment boundary.
+    while (!path.empty())
+    {
+        const auto slash = path.find('/');
+        const auto segment = decode_url_path(path.substr(0, slash));
+        if (!segment)
+            return std::nullopt;
+        for (unsigned char byte : *segment)
+            append_component_byte(encoded, byte);
+        if (slash == path.npos)
+            break;
+        encoded += '/';
+        path.remove_prefix(slash + 1);
+    }
+    return http_path(encoded);
+}
+
 std::string fragment_href(std::string_view id)
 {
     std::string href = "#";

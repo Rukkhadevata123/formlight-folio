@@ -6,6 +6,8 @@ namespace formlight::folio
 {
 export std::optional<std::string> decode_url_path(std::string_view path);
 export void append_url_path(std::string& href, std::string_view path);
+// Resolve an unchanged local reference against an encoded, host-absolute page directory.
+export std::optional<std::string> local_host_path(std::string_view target, std::string_view page_directory);
 // Build a same-document link from a raw UTF-8 element ID.
 export std::string fragment_href(std::string_view id);
 export bool contains_url_control(std::string_view text);

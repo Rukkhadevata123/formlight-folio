@@ -32,11 +32,12 @@ bool check_use_sites(std::string_view newline)
     const auto matches = [&](const LinkTargetDiagnostic& issue, ReferenceKind kind, std::string_view marker,
                              std::string_view target, std::string_view output, std::size_t line, std::size_t column) {
         const auto& ref = issue.reference;
-        if (issue.source_path == page && issue.output_path == output && ref.kind == kind && ref.target == target &&
+        const auto* file = std::get_if<UnpublishedTarget>(&issue.target);
+        if (file && file->published_spellings.empty() && file->output_path == output && issue.source_path == page &&
+            ref.kind == kind && ref.target == target &&
             ref.byte_offset == source.find(marker) && ref.line == line && ref.column == column)
             return true;
-        std::cerr << "Unexpected target " << issue.output_path << " at " << issue.source_path
-                  << '(' << ref.line << ',' << ref.column << "): " << ref.target << '\n';
+        std::cerr << issue.format() << '\n';
         return false;
     };
     if (!matches(issues[0], ReferenceKind::link, "[one]", "draft.md?print=1#section", "preview/later.html", 5, 4) ||
@@ -68,10 +69,17 @@ bool check_published_paths()
         "[remote](https://example.org/page) [cdn](//cdn.example/p.png) [mail](mailto:a@example.org)\n"
         "[invalid](%ZZ) [escape](..%5Cbad.md)");
     const auto issues = check_link_targets(routes, files, page, refs, "/blog/");
-    if (issues.size() == 2 && issues[0].output_path == "other.html" && issues[1].output_path == "unlisted/")
-        return true;
+    if (issues.size() == 3)
+    {
+        const auto* article = std::get_if<UnpublishedTarget>(&issues[0].target);
+        const auto* directory = std::get_if<UnpublishedTarget>(&issues[1].target);
+        const auto* outside = std::get_if<OutsideDeployment>(&issues[2].target);
+        if (article && article->output_path == "other.html" && directory && directory->output_path == "unlisted/" &&
+            outside && outside->host_path == "/blogger/out.html")
+            return true;
+    }
     for (const auto& issue : issues)
-        std::cerr << issue.reference.target << " -> " << issue.output_path << '\n';
+        std::cerr << issue.format() << '\n';
     return false;
 }
 
@@ -98,11 +106,14 @@ bool check_published_spelling()
     const std::vector<std::vector<std::string>> expected{
         {"setup.html"}, {"Docs/index.html"}, {"图片/Été 1.png"}, {"Logo.svg", "logo.svg"}, {}, {}, {}, {}};
     for (std::size_t i = 0; i < issues.size(); ++i)
-        if (issues[i].published_spellings != expected[i])
+    {
+        const auto* file = std::get_if<UnpublishedTarget>(&issues[i].target);
+        if (!file || file->published_spellings != expected[i])
         {
             std::cerr << "Unexpected published spellings: " << issues[i].format() << '\n';
             return false;
         }
+    }
 
     const auto guide = issues[0].format();
     const auto icon = issues[3].format();
@@ -112,10 +123,51 @@ bool check_published_spelling()
     std::cerr << guide << '\n' << icon << '\n';
     return false;
 }
+bool check_deployment_boundary()
+{
+    constexpr std::string_view page = "start.md";
+    const ArticleRoutes routes{{std::string(page), "guides/deep/start.html"}};
+    const PublishedFiles files{"index.html", "docs/index.html", "shared.png"};
+    const auto refs = read_markdown_references(
+        "[bare](/blog) [index](/blog/) [dir](/blog/docs/) [inside](../../docs/)\n"
+        "[empty segment](/blog//../docs/) [return](/other/../blog/docs) [encoded](/bl%6Fg/docs/)\n"
+        "[prefix](/blogger/docs/?q=1#part)\n"
+        "![image](../../../shared.png?v=2#plot)\n"
+        "[parent](/blog/%2e%2E/shared.png) [case](/BLOG/docs/) [root](/)\n"
+        "[slash](/blog%2Fdocs/) [external](//cdn.example/img) [skip](%2Fbad)\n");
+    const auto issues = check_link_targets(routes, files, page, refs, "/blog/");
+    constexpr std::string_view expected[]{"/blogger/docs/", "/shared.png", "/shared.png", "/BLOG/docs/",
+                                          "/", "/blog%2Fdocs/"};
+    if (issues.size() != std::size(expected))
+    {
+        std::cerr << "Expected six out-of-deployment warnings, got " << issues.size() << '\n';
+        return false;
+    }
+    for (std::size_t i = 0; i < issues.size(); ++i)
+    {
+        const auto* outside = std::get_if<OutsideDeployment>(&issues[i].target);
+        if (!outside || outside->host_path != expected[i] || outside->deployment_path != "/blog/")
+        {
+            std::cerr << issues[i].format() << '\n';
+            return false;
+        }
+    }
+    const auto image = issues[1].format();
+    if (image != "start.md(4,1): warning: image target '../../../shared.png?v=2#plot' "
+                 "resolves to '/shared.png' outside deployment path '/blog/'")
+    {
+        std::cerr << image << '\n';
+        return false;
+    }
+
+    const auto root_refs = read_markdown_references("[root](/) [clamp](../../../../shared.png)");
+    return check_link_targets(routes, files, page, root_refs, "/").empty();
+}
 } // namespace
 
 int main()
 {
-    return check_use_sites("\n") && check_use_sites("\r\n") && check_published_paths() && check_published_spelling()
+    return check_use_sites("\n") && check_use_sites("\r\n") && check_published_paths() &&
+           check_published_spelling() && check_deployment_boundary()
         ? 0 : 1;
 }
