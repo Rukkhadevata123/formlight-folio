@@ -1,4 +1,5 @@
 export module formlight.folio.markdown_content;
+export import formlight.folio.html_writer;
 import std;
 
 namespace formlight::folio
@@ -36,6 +37,9 @@ export struct MarkdownContent
 export std::expected<MarkdownContent, HeadingIdError>
 read_markdown_content(std::string_view source_path, std::string_view source, std::size_t body_offset = 0);
 export std::vector<TocEntry> make_table_of_contents(std::span<const MarkdownHeading> headings);
+
+// Render author-provided Markdown, including embedded HTML, as a fragment for the article template.
+export HtmlFragment render_markdown_body(std::string_view source, std::size_t body_offset = 0);
 
 // Both implementation units borrow marker slices from the original source until ID assignment finishes.
 struct ExplicitHeadingMarker

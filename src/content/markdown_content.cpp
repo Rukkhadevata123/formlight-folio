@@ -234,12 +234,10 @@ int collect_text(MD_TEXTTYPE type, const MD_CHAR* data, MD_SIZE size, void* user
 std::expected<MarkdownContent, HeadingIdError>
 read_markdown_content(std::string_view source_path, std::string_view source, std::size_t body_offset)
 {
-    auto body = source.substr(body_offset);
-    if (body_offset == 0 && body.starts_with("\xef\xbb\xbf"))
-        body.remove_prefix(3);
+    const auto body = markdown_body(source, body_offset);
 
     MD_PARSER parser{};
-    parser.flags = MD_FLAG_LATEXMATHSPANS;
+    parser.flags = article_markdown_flags;
     parser.enter_block = enter_block;
     parser.leave_block = leave_block;
     parser.enter_span = [](MD_SPANTYPE type, void* detail, void* userdata) {

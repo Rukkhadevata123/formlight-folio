@@ -7,6 +7,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_subdirectory(third_party)
 
+add_library(formlight_html STATIC src/render/html_writer.cpp)
+target_sources(formlight_html PUBLIC FILE_SET CXX_MODULES FILES src/render/html_writer.cppm)
+
 add_library(formlight_markdown STATIC
     src/content/headings/markdown_headings.cpp
     src/content/links/article_links.cpp
@@ -17,6 +20,7 @@ add_library(formlight_markdown STATIC
     src/content/source_text.cpp
     src/content/markdown_parser.cpp
     src/content/markdown_content.cpp
+    src/content/markdown_html.cpp
     src/site/config_file.cpp
     src/site/navigation_toml.cpp
     src/site/site_config.cpp
@@ -41,7 +45,7 @@ target_sources(formlight_markdown PRIVATE FILE_SET internal_modules TYPE CXX_MOD
     src/site/config_file.cppm
     src/site/navigation_toml.cppm
 )
-target_link_libraries(formlight_markdown PRIVATE md4c tomlplusplus)
+target_link_libraries(formlight_markdown PUBLIC formlight_html PRIVATE md4c tomlplusplus)
 if(WIN32)
     target_link_libraries(formlight_markdown PRIVATE ws2_32)
 endif()
@@ -72,11 +76,9 @@ set(sidebar_source "${CMAKE_CURRENT_BINARY_DIR}/sidebar.generated.cpp")
 generate_post_template(src/theme/default/sidebar.html.tmpl "${sidebar_source}" --partial sidebar)
 set(layout_source "${CMAKE_CURRENT_BINARY_DIR}/layout.generated.cpp")
 generate_post_template(src/theme/default/layout.html.tmpl "${layout_source}" --layout)
-add_library(formlight_theme STATIC src/render/html_writer.cpp "${post_source}" "${sidebar_source}" "${layout_source}")
-target_sources(formlight_theme PUBLIC FILE_SET CXX_MODULES FILES
-    src/render/html_writer.cppm
-    src/theme/post.cppm
-)
+add_library(formlight_theme STATIC "${post_source}" "${sidebar_source}" "${layout_source}")
+target_sources(formlight_theme PUBLIC FILE_SET CXX_MODULES FILES src/theme/post.cppm)
+target_link_libraries(formlight_theme PUBLIC formlight_html)
 
 include(CTest)
 if(BUILD_TESTING)

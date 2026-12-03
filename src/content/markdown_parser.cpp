@@ -6,12 +6,25 @@ import std;
 
 namespace formlight::folio
 {
+std::string_view markdown_body(std::string_view source, std::size_t body_offset)
+{
+    auto body = source.substr(body_offset);
+    if (body_offset == 0 && body.starts_with("\xef\xbb\xbf"))
+        body.remove_prefix(3);
+    return body;
+}
+
+MD_SIZE checked_markdown_size(std::string_view body)
+{
+    if (body.size() >= std::numeric_limits<MD_SIZE>::max())
+        throw std::length_error("Markdown body exceeds the MD4C offset range");
+    return static_cast<MD_SIZE>(body.size());
+}
+
 void parse_markdown(std::string_view body, MD_PARSER parser, void* userdata, const std::exception_ptr& callback_error)
 {
     if (body.empty())
         return;
-    if (body.size() >= std::numeric_limits<MD_SIZE>::max())
-        throw std::length_error("Markdown body exceeds the MD4C offset range");
 
     parser.flags |= MD_DIALECT_GITHUB;
     const auto ignore_block = [](MD_BLOCKTYPE, void*, void*) { return 0; };
@@ -27,7 +40,7 @@ void parse_markdown(std::string_view body, MD_PARSER parser, void* userdata, con
     if (!parser.text)
         parser.text = [](MD_TEXTTYPE, const MD_CHAR*, MD_SIZE, void*) { return 0; };
 
-    const int result = md_parse(body.data(), static_cast<MD_SIZE>(body.size()), &parser, userdata);
+    const int result = md_parse(body.data(), checked_markdown_size(body), &parser, userdata);
     if (callback_error)
         std::rethrow_exception(callback_error);
     if (result != 0)
