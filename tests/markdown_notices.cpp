@@ -35,6 +35,23 @@ bool check_positions()
     std::cerr << "Expected only the body links at 5:4 and 7:1\n";
     return false;
 }
+
+bool check_details()
+{
+    if (!matches("::: details\n:::\n\n::::details A &amp; B <C> *literal* `code`\n"
+                 ":::warning\nInner **body**.\n:::\nAfter.\n::::",
+                 "<details class=\"custom-container details\">\n<summary>\u8be6\u60c5</summary>\n</details>\n"
+                 "<details class=\"custom-container details\">\n<summary>A &amp; B &lt;C&gt; *literal* `code`</summary>\n"
+                 "<aside class=\"custom-container warning\">\n<p class=\"custom-container-title\">\u6ce8\u610f</p>\n"
+                 "<p>Inner <strong>body</strong>.</p>\n</aside>\n<p>After.</p>\n</details>\n", "Inner body. After."))
+        return false;
+    return matches("::::tip Outer\n:::details Summary\n~~~md\n:::\n~~~\n:::\nAfter\n::::",
+                   "<aside class=\"custom-container tip\">\n<p class=\"custom-container-title\">Outer</p>\n"
+                   "<details class=\"custom-container details\">\n<summary>Summary</summary>\n"
+                   "<div class=\"code-block\" data-language=\"md\">\n<div class=\"code-toolbar\"><span class=\"code-language\">"
+                   "md</span></div>\n<pre><code class=\"language-md\">:::\n</code></pre>\n</div>\n"
+                   "</details>\n<p>After</p>\n</aside>\n", "::: After");
+}
 } // namespace
 
 int main()
@@ -65,5 +82,5 @@ int main()
                  "</span></div>\n<pre><code class=\"language-md\">:::warning\n:::\n</code></pre>\n</div>\n"
                  "<p><code>::: tip</code></p>\n</aside>\n", ":::warning ::: ::: tip"))
         return 1;
-    return check_positions() ? 0 : 1;
+    return check_details() && check_positions() ? 0 : 1;
 }

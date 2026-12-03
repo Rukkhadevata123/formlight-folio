@@ -6772,7 +6772,8 @@ md_colon_fence(MD_CTX* ctx, OFF beg, MD_CONTAINER* notice)
     while(off < ctx->size && !ISBLANK(off) && !ISNEWLINE(off))
         off++;
     if((off-kind == 3 && memcmp(STR(kind), _T("tip"), 3 * sizeof(CHAR)) == 0) ||
-       (off-kind == 7 && memcmp(STR(kind), _T("warning"), 7 * sizeof(CHAR)) == 0)) {
+       (off-kind == 7 && memcmp(STR(kind), _T("warning"), 7 * sizeof(CHAR)) == 0) ||
+       (off-kind == 7 && memcmp(STR(kind), _T("details"), 7 * sizeof(CHAR)) == 0)) {
         notice->ch = _T(':');
         notice->start = kind;
         return MD_BLOCK_CONTAINER_OPENER;

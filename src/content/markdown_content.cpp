@@ -176,7 +176,7 @@ int enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
         if (type == MD_BLOCK_COLON_FENCE)
         {
             const auto& fence = *static_cast<const MD_BLOCK_COLON_FENCE_DETAIL*>(detail);
-            append_notice_open(collector.html, {fence.kind, fence.kind_size}, decode_attribute(fence.title));
+            append_container_open(collector.html, {fence.kind, fence.kind_size}, decode_attribute(fence.title));
             return 0;
         }
         if (type == MD_BLOCK_CODE)
@@ -243,7 +243,8 @@ int leave_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
             return 0;
         if (type == MD_BLOCK_COLON_FENCE)
         {
-            collector.html.append("</aside>\n");
+            const auto& fence = *static_cast<const MD_BLOCK_COLON_FENCE_DETAIL*>(detail);
+            collector.html.append(std::string_view(fence.kind, fence.kind_size) == "details" ? "</details>\n" : "</aside>\n");
             return 0;
         }
         if (type == MD_BLOCK_CODE)

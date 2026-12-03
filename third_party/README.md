@@ -20,6 +20,6 @@ A standalone pair of dollar signs opens a verbatim block using the existing fenc
 Its code-block callback carries `fence_char == '$'` and preserves the TeX indentation.
 Run `markdown_math` when updating the parser.
 
-`MD_FLAG_FOLIOCONTAINERS` recognizes colon-fenced `tip` and `warning` containers during block
+`MD_FLAG_FOLIOCONTAINERS` recognizes colon-fenced `tip`, `warning` and `details` containers during block
 parsing. The callbacks expose the original kind and a Markdown attribute for the plain-text title.
 Child blocks and link offsets still refer to the original input. Recheck `markdown_notices` on upgrades.
