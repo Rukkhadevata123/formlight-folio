@@ -13,6 +13,7 @@ target_sources(formlight_html PUBLIC FILE_SET CXX_MODULES FILES src/render/html_
 add_library(formlight_markdown STATIC
     src/content/headings/markdown_headings.cpp
     src/content/links/article_links.cpp
+    src/content/links/article_routes.cpp
     src/content/links/content_urls.cpp
     src/content/links/markdown_references.cpp
     src/content/metadata/frontmatter.cpp
@@ -29,6 +30,7 @@ add_library(formlight_markdown STATIC
 target_sources(formlight_markdown PUBLIC FILE_SET CXX_MODULES FILES
     src/content/markdown_content.cppm
     src/content/links/article_links.cppm
+    src/content/links/article_routes.cppm
     src/content/links/markdown_references.cppm
     src/content/metadata/frontmatter.cppm
     src/content/metadata/license.cppm

@@ -25,8 +25,8 @@ bool article_routes_and_positions(std::string_view newline)
     if (references.size() != 1 || references[0].line != 6 || references[0].column != 4 ||
         references[0].byte_offset != start + 5)
         return false;
-    const ArticleRoutes routes{{std::string(page), article->output_path}, {"notes/next.md", next->output_path}};
-    return resolve_article_link(routes, page, references[0]).href == "../manual/next.html#section";
+    const auto routes = make_article_routes({{std::string(page), *article}, {"notes/next.md", *next}});
+    return routes && resolve_article_link(*routes, page, references[0]).href == "../manual/next.html#section";
 }
 
 bool defaults(std::string_view source, std::size_t expected_offset)
