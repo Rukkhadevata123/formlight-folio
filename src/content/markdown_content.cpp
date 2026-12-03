@@ -173,6 +173,12 @@ int enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
         const bool first = collector.first_block;
         if (type != MD_BLOCK_DOC && type != MD_BLOCK_BLANK)
             collector.first_block = false;
+        if (type == MD_BLOCK_COLON_FENCE)
+        {
+            const auto& fence = *static_cast<const MD_BLOCK_COLON_FENCE_DETAIL*>(detail);
+            append_notice_open(collector.html, {fence.kind, fence.kind_size}, decode_attribute(fence.title));
+            return 0;
+        }
         if (type == MD_BLOCK_CODE)
         {
             const auto& code = *static_cast<const MD_BLOCK_CODE_DETAIL*>(detail);
@@ -235,6 +241,11 @@ int leave_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
         collector.target = TextTarget::body;
         if (type == MD_BLOCK_H)
             return 0;
+        if (type == MD_BLOCK_COLON_FENCE)
+        {
+            collector.html.append("</aside>\n");
+            return 0;
+        }
         if (type == MD_BLOCK_CODE)
         {
             collector.exclude_block_from_reading = false;

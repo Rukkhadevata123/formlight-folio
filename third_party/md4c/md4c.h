@@ -123,7 +123,10 @@ typedef enum MD_BLOCKTYPE {
     /* A run of blank lines separating two blocks. Has no contents.
      * Detail: Structure MD_BLOCK_BLANK_DETAIL.
      * Note: Emitted only when MD_FLAG_PRESERVEBLANKLINES is enabled. */
-    MD_BLOCK_BLANK
+    MD_BLOCK_BLANK,
+
+    /* Folio colon-fenced tip or warning. Detail: MD_BLOCK_COLON_FENCE_DETAIL. */
+    MD_BLOCK_COLON_FENCE
 } MD_BLOCKTYPE;
 
 /* Span represents an in-line piece of a document which should be rendered with
@@ -383,6 +386,12 @@ typedef struct MD_BLOCK_BLANK_DETAIL {
     unsigned line_count;        /* Count of blank lines forming the block separation */
 } MD_BLOCK_BLANK_DETAIL;
 
+typedef struct MD_BLOCK_COLON_FENCE_DETAIL {
+    const MD_CHAR* kind;
+    MD_SIZE kind_size;
+    MD_ATTRIBUTE title;
+} MD_BLOCK_COLON_FENCE_DETAIL;
+
 /* Flags specifying extensions/deviations from CommonMark specification.
  *
  * By default (when MD_PARSER::flags == 0), we follow CommonMark specification.
@@ -412,6 +421,7 @@ typedef struct MD_BLOCK_BLANK_DETAIL {
 #define MD_FLAG_PRESERVEBLANKLINES          0x400000 /* Report blank line runs as MD_BLOCK_BLANK. */
 #define MD_FLAG_INSERT                      0x800000 /* Enable insert extension. */
 #define MD_FLAG_FOLIOMATH                 0x1000000 /* Single-line TeX spans and standalone $$ fences. */
+#define MD_FLAG_FOLIOCONTAINERS              0x2000000 /* Colon-fenced tip and warning containers. */
 
 #define MD_FLAG_PERMISSIVEAUTOLINKS         (MD_FLAG_PERMISSIVEEMAILAUTOLINKS | MD_FLAG_PERMISSIVEURLAUTOLINKS | MD_FLAG_PERMISSIVEWWWAUTOLINKS)
 #define MD_FLAG_NOHTML                      (MD_FLAG_NOHTMLBLOCKS | MD_FLAG_NOHTMLSPANS)

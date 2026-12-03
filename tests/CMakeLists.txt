@@ -50,6 +50,10 @@ add_executable(markdown_math_test markdown_math.cpp)
 target_link_libraries(markdown_math_test PRIVATE formlight_markdown)
 add_test(NAME markdown_math COMMAND markdown_math_test)
 
+add_executable(markdown_notices_test markdown_notices.cpp)
+target_link_libraries(markdown_notices_test PRIVATE formlight_markdown)
+add_test(NAME markdown_notices COMMAND markdown_notices_test)
+
 function(add_template_diagnostic test_name fixture line detail)
     set(source "${CMAKE_CURRENT_BINARY_DIR}/${fixture}.generated.cpp")
     generate_post_template("tests/templates/${fixture}.html.tmpl" "${source}" ${ARGN})

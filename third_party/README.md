@@ -19,3 +19,7 @@ for the duration of a parse. Recheck heading markup and title placement with `ma
 A standalone pair of dollar signs opens a verbatim block using the existing fence/container logic.
 Its code-block callback carries `fence_char == '$'` and preserves the TeX indentation.
 Run `markdown_math` when updating the parser.
+
+`MD_FLAG_FOLIOCONTAINERS` recognizes colon-fenced `tip` and `warning` containers during block
+parsing. The callbacks expose the original kind and a Markdown attribute for the plain-text title.
+Child blocks and link offsets still refer to the original input. Recheck `markdown_notices` on upgrades.

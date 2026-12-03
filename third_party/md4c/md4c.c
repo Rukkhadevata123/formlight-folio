@@ -5452,6 +5452,7 @@ struct MD_BLOCK_tag {
     /* Leaf blocks:     Count of lines (MD_LINE or MD_VERBATIMLINE) on the block.
      * MD_BLOCK_LI:     Task mark offset in the input doc.
      * MD_BLOCK_OL:     Start item number.
+     * MD_BLOCK_COLON_FENCE: Source offset of the notice kind.
      */
     MD_SIZE n_lines;
 };
@@ -5467,6 +5468,7 @@ struct MD_CONTAINER_tag {
     unsigned contents_indent;
     OFF block_byte_off;
     OFF task_mark_off;
+    SZ colon_fence_length;
 };
 
 
@@ -5710,6 +5712,38 @@ abort:
 static const MD_CHAR* MD_ADMONITION_TAGS[] = { _T("note"), _T("tip"), _T("important"), _T("warning"), _T("caution") };
 
 static int
+md_emit_colon_fence(MD_CTX* ctx, const MD_BLOCK* block)
+{
+    OFF beg = block->n_lines;
+    MD_BLOCK_COLON_FENCE_DETAIL det = { 0 };
+    MD_ATTRIBUTE_BUILD title = { 0 };
+    int ret = 0;
+
+    det.kind = STR(beg);
+    while(beg < ctx->size && !ISBLANK(beg) && !ISNEWLINE(beg))
+        beg++;
+    det.kind_size = beg - block->n_lines;
+    if(block->flags & MD_BLOCK_CONTAINER_OPENER) {
+        OFF end;
+        while(beg < ctx->size && ISBLANK(beg))
+            beg++;
+        end = beg;
+        while(end < ctx->size && !ISNEWLINE(end))
+            end++;
+        while(end > beg && ISBLANK(end-1))
+            end--;
+        MD_CHECK(md_build_attribute(ctx, STR(beg), end - beg, 0, &det.title, &title));
+        MD_ENTER_BLOCK(MD_BLOCK_COLON_FENCE, &det);
+    } else {
+        MD_LEAVE_BLOCK(MD_BLOCK_COLON_FENCE, &det);
+    }
+
+abort:
+    md_free_attribute(ctx, &title);
+    return ret;
+}
+
+static int
 md_process_all_blocks(MD_CTX* ctx)
 {
     MD_TEXTTYPE adm_substr_types[1] = { MD_TEXT_NORMAL };
@@ -5732,6 +5766,12 @@ md_process_all_blocks(MD_CTX* ctx)
             MD_BLOCK_ADMONITION_DETAIL adm;
         } det;
 
+        /* A notice inherits the surrounding list's paragraph wrapping. */
+        if(block->type == MD_BLOCK_COLON_FENCE) {
+            MD_CHECK(md_emit_colon_fence(ctx, block));
+            byte_off += sizeof(MD_BLOCK);
+            continue;
+        }
         switch(block->type) {
             case MD_BLOCK_UL:
                 det.ul.is_tight = (block->flags & MD_BLOCK_LOOSE_LIST) ? false : true;
@@ -6588,6 +6628,9 @@ md_enter_child_containers(MD_CTX* ctx, int n_children)
                                 MD_BLOCK_CONTAINER_OPENER));
                 break;
 
+            case _T(':'):
+                MD_CHECK(md_push_container_bytes(ctx, MD_BLOCK_COLON_FENCE, c->start, 0, MD_BLOCK_CONTAINER_OPENER));
+                break;
             case _T('>'):
                 MD_CHECK(md_push_container_bytes(ctx,
                                 (c->is_admonition ? MD_BLOCK_ADMONITION : MD_BLOCK_QUOTE),
@@ -6630,6 +6673,9 @@ md_leave_child_containers(MD_CTX* ctx, int n_keep)
                                 c->ch, MD_BLOCK_CONTAINER_CLOSER));
                 break;
 
+            case _T(':'):
+                MD_CHECK(md_push_container_bytes(ctx, MD_BLOCK_COLON_FENCE, c->start, 0, MD_BLOCK_CONTAINER_CLOSER));
+                break;
             case _T('>'):
                 MD_CHECK(md_push_container_bytes(ctx,
                                 (c->is_admonition ? MD_BLOCK_ADMONITION : MD_BLOCK_QUOTE),
@@ -6704,6 +6750,34 @@ md_is_container_mark(MD_CTX* ctx, unsigned indent, OFF beg, OFF* p_end, MD_CONTA
     }
 
     return false;
+}
+
+/* A notice line has at least three colons followed by a case-sensitive kind,
+ * or only blanks for a closing fence. Keep offsets in the original input. */
+static unsigned
+md_colon_fence(MD_CTX* ctx, OFF beg, MD_CONTAINER* notice)
+{
+    OFF off = beg;
+    OFF kind;
+    while(off < ctx->size && CH(off) == _T(':'))
+        off++;
+    notice->colon_fence_length = off - beg;
+    if(notice->colon_fence_length < 3)
+        return 0;
+    while(off < ctx->size && ISBLANK(off))
+        off++;
+    if(off == ctx->size || ISNEWLINE(off))
+        return MD_BLOCK_CONTAINER_CLOSER;
+    kind = off;
+    while(off < ctx->size && !ISBLANK(off) && !ISNEWLINE(off))
+        off++;
+    if((off-kind == 3 && memcmp(STR(kind), _T("tip"), 3 * sizeof(CHAR)) == 0) ||
+       (off-kind == 7 && memcmp(STR(kind), _T("warning"), 7 * sizeof(CHAR)) == 0)) {
+        notice->ch = _T(':');
+        notice->start = kind;
+        return MD_BLOCK_CONTAINER_OPENER;
+    }
+    return 0;
 }
 
 static unsigned
@@ -6870,7 +6944,7 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
                 ctx->consecutive_blank_lines++;
                 ctx->last_line_has_list_loosening_effect = (n_parents > 0  &&
                         n_brothers + n_children == 0  &&
-                        ctx->containers[n_parents-1].ch != _T('>'));
+                        !ISANYOF2_(ctx->containers[n_parents-1].ch, _T('>'), _T(':')));
             }
             break;
         } else {
@@ -6879,7 +6953,7 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
              * (See https://github.com/mity/md4c/issues/6) */
             if(ctx->consecutive_blank_lines >= 2) {
                 if(n_parents > 0  &&  n_parents == ctx->n_containers  &&
-                   ctx->containers[n_parents-1].ch != _T('>')  &&
+                   !ISANYOF2_(ctx->containers[n_parents-1].ch, _T('>'), _T(':'))  &&
                    n_brothers + n_children == 0  &&  ctx->current_block == NULL  &&
                    ctx->n_block_bytes > (int) sizeof(MD_BLOCK))
                 {
@@ -7007,6 +7081,35 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
                 n_children++;
                 MD_CHECK(md_push_container(ctx, &container));
                 continue;
+            }
+        }
+
+        /* Verbatim continuations have already been handled; notices can contain
+         * ordinary Markdown and do not require a prefix on their content lines. */
+        if((ctx->parser.flags & MD_FLAG_FOLIOCONTAINERS) && line->indent < ctx->code_indent_offset &&
+                off < ctx->size && CH(off) == _T(':')) {
+            MD_CONTAINER notice = { 0 };
+            unsigned fence = md_colon_fence(ctx, off, &notice);
+            if(fence == MD_BLOCK_CONTAINER_OPENER) {
+                if(n_children == 0)
+                    MD_CHECK(md_leave_child_containers(ctx, n_parents + n_brothers));
+                MD_CHECK(md_push_container(ctx, &notice));
+                n_children++;
+                line->type = MD_LINE_BLANK;
+                break;
+            }
+            if(fence == MD_BLOCK_CONTAINER_CLOSER && n_children + n_brothers == 0) {
+                int keep = n_parents;
+                int i;
+                for(i = n_parents-1; i >= 0 && ctx->containers[i].ch == _T(':'); i--) {
+                    if(notice.colon_fence_length >= ctx->containers[i].colon_fence_length)
+                        keep = i;
+                }
+                if(keep < n_parents) {
+                    n_parents = keep;
+                    line->type = MD_LINE_BLANK;
+                    break;
+                }
             }
         }
 
@@ -7152,7 +7255,7 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
     /* If we belong to a list after seeing a blank line, the list is loose. */
     if(prev_line_has_list_loosening_effect  &&  line->type != MD_LINE_BLANK  &&  n_parents + n_brothers > 0) {
         MD_CONTAINER* c = &ctx->containers[n_parents + n_brothers - 1];
-        if(c->ch != _T('>')) {
+        if(!ISANYOF2_(c->ch, _T('>'), _T(':'))) {
             MD_BLOCK* block = (MD_BLOCK*) (((char*)ctx->block_bytes) + c->block_byte_off);
             block->flags |= MD_BLOCK_LOOSE_LIST;
         }
