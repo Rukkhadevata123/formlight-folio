@@ -91,7 +91,7 @@ int enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
         const auto& heading = *static_cast<const MD_BLOCK_H_DETAIL*>(detail);
         const auto last_line = collector.body.substr(heading.last_line_beg, heading.last_line_end - heading.last_line_beg);
         collector.candidate = heading_id_marker(last_line);
-        collector.headings.push_back({heading.level, {}});
+        collector.headings.push_back({heading.level, {}, {}});
         collector.span_depth = 0;
         collector.previous_break = false;
         collector.in_heading = true;
@@ -161,6 +161,35 @@ int collect_text(MD_TEXTTYPE type, const MD_CHAR* data, MD_SIZE size, void* user
         return 1;
     }
 }
+
+void assign_automatic_heading_ids(std::span<MarkdownHeading> headings)
+{
+    // Every occupied ID can itself be the base of a later heading.
+    std::unordered_map<std::string, std::size_t> next_suffix;
+    for (const auto& heading : headings)
+        if (!heading.id.empty())
+            next_suffix.try_emplace(heading.id, 2);
+
+    for (auto& heading : headings)
+    {
+        if (!heading.id.empty())
+            continue;
+        auto base = automatic_id_base(heading.text);
+        const auto [entry, available] = next_suffix.try_emplace(base, 2);
+        if (available)
+        {
+            heading.id = std::move(base);
+            continue;
+        }
+
+        // References to map elements remain valid when an insertion rehashes.
+        auto& suffix = entry->second;
+        do
+        {
+            heading.id = std::format("{}-{}", base, suffix++);
+        } while (!next_suffix.try_emplace(heading.id, 2).second);
+    }
+}
 } // namespace
 
 std::expected<std::vector<MarkdownHeading>, HeadingIdError>
@@ -207,8 +236,9 @@ read_markdown_headings(std::string_view source_path, std::string_view source, st
         if (!inserted)
             return error(std::format("Duplicate heading ID '{}' (first defined at line {}, column {})",
                                      id, first->second.line, first->second.column));
-        collector.headings[index].explicit_id = std::string(id);
+        collector.headings[index].id = id;
     }
+    assign_automatic_heading_ids(collector.headings);
     return std::move(collector.headings);
 }
 } // namespace formlight::folio

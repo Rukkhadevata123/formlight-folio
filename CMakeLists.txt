@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_subdirectory(third_party)
 
 add_library(formlight_markdown STATIC
+    src/content/headings/heading_id.cpp
     src/content/headings/markdown_headings.cpp
     src/content/links/article_links.cpp
     src/content/links/content_urls.cpp

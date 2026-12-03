@@ -7,7 +7,7 @@ export struct MarkdownHeading
 {
     unsigned level;
     std::string text;
-    std::optional<std::string> explicit_id{};
+    std::string id; // Unique within the document, stored as unescaped UTF-8.
 };
 
 export struct HeadingIdError
