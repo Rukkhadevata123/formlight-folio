@@ -3,7 +3,6 @@ module;
 #include <entity.h>
 
 module formlight.folio.markdown_content;
-import formlight.folio.heading_id;
 import formlight.folio.markdown_parser;
 import formlight.folio.source_text;
 import std;
@@ -18,12 +17,7 @@ struct ContentCollector
 {
     std::string_view body;
     MarkdownContent content;
-    struct ExplicitMarker
-    {
-        std::size_t heading_index;
-        std::string_view raw;
-    };
-    std::vector<ExplicitMarker> markers;
+    std::vector<ExplicitHeadingMarker> markers;
     std::string_view candidate;
     unsigned span_depth = 0;
     TextTarget target = TextTarget::body;
@@ -210,28 +204,11 @@ read_markdown_content(std::string_view source_path, std::string_view source, std
     ContentCollector collector{body};
     parse_markdown(body, parser, &collector, collector.error);
 
-    // Footnote bodies can be emitted late. Diagnose the second definition in source order.
-    std::ranges::sort(collector.markers, {}, [](const auto& marker) { return marker.raw.data(); });
-    SourceCursor cursor(source);
-    std::unordered_map<std::string_view, SourcePosition> definitions;
-    for (const auto& [index, raw] : collector.markers)
-    {
-        const auto id = raw.substr(2, raw.size() - 3);
-        const auto position = cursor.advance_to(static_cast<std::size_t>(raw.data() - source.data()));
-        const auto error = [&](std::string message) {
-            return std::unexpected(HeadingIdError{std::string(source_path), position.line, position.column, std::move(message)});
-        };
-        if (!valid_heading_id(id))
-            return error(std::format("Invalid heading ID '{}'", id));
-        const auto [first, inserted] = definitions.emplace(id, position);
-        if (!inserted)
-            return error(std::format("Duplicate heading ID '{}' (first defined at line {}, column {})",
-                                     id, first->second.line, first->second.column));
-        collector.content.headings[index].id = id;
-    }
-    assign_automatic_heading_ids(collector.content.headings);
-    collapse_unicode_space(collector.content.search_text);
-    return std::move(collector.content);
+    auto& content = collector.content;
+    if (auto ids = assign_heading_ids(source_path, source, content.headings, collector.markers); !ids)
+        return std::unexpected(std::move(ids.error()));
+    collapse_unicode_space(content.search_text);
+    return std::move(content);
 }
 
 } // namespace formlight::folio

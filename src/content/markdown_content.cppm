@@ -1,9 +1,30 @@
 export module formlight.folio.markdown_content;
-export import formlight.folio.markdown_headings;
 import std;
 
 namespace formlight::folio
 {
+export struct MarkdownHeading
+{
+    unsigned level;
+    std::string text;
+    std::string id; // Unique within the document, stored as unescaped UTF-8.
+};
+
+export struct HeadingIdError
+{
+    std::string source_path;
+    std::size_t line;
+    std::size_t column; // One-based UTF-16 column of the opening brace.
+    std::string message;
+};
+
+export struct TocEntry
+{
+    unsigned level;
+    std::string text;
+    std::string href;
+};
+
 export struct MarkdownContent
 {
     std::vector<MarkdownHeading> headings;
@@ -13,4 +34,17 @@ export struct MarkdownContent
 // Parse the body once. Diagnostics refer to the full source, including frontmatter.
 export std::expected<MarkdownContent, HeadingIdError>
 read_markdown_content(std::string_view source_path, std::string_view source, std::size_t body_offset = 0);
+export std::vector<TocEntry> make_table_of_contents(std::span<const MarkdownHeading> headings);
+
+// Both implementation units borrow marker slices from the original source until ID assignment finishes.
+struct ExplicitHeadingMarker
+{
+    std::size_t heading_index;
+    std::string_view raw;
+};
+
+std::string_view heading_id_marker(std::string_view last_line);
+std::expected<void, HeadingIdError> assign_heading_ids(std::string_view source_path, std::string_view source,
+                                                      std::span<MarkdownHeading> headings,
+                                                      std::span<ExplicitHeadingMarker> markers);
 } // namespace formlight::folio
