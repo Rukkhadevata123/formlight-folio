@@ -29,6 +29,18 @@ namespace
         "\u0085", "\u00a0", "\u1680", "\u2000", "\u2001", "\u2002", "\u2003", "\u2004", "\u2005", "\u2006",
         "\u2007", "\u2008", "\u2009", "\u200a", "\u2028", "\u2029", "\u202f", "\u205f", "\u3000"
     };
+
+    std::size_t leading_space_size(std::string_view text)
+    {
+        const auto byte = static_cast<unsigned char>(text.front());
+        if (byte < 0x80)
+            return std::string_view(" \t\r\n\f\v").contains(text.front()) ? 1 : 0;
+        if ((byte & 0xc0) == 0xc0)
+            for (auto space : non_ascii_spaces)
+                if (text.starts_with(space))
+                    return space.size();
+        return 0;
+    }
 }
 
 std::string_view trim_end_unicode_space(std::string_view text)
@@ -53,14 +65,35 @@ std::string_view trim_unicode_space(std::string_view text)
     text = trim_end_unicode_space(text);
     while (!text.empty())
     {
-        const auto first = text.find_first_not_of(" \t\r\n\f\v");
-        text.remove_prefix(first);
-        const auto space = std::ranges::find_if(non_ascii_spaces, [&](auto s) { return text.starts_with(s); });
-        if (space == std::end(non_ascii_spaces))
+        const auto width = leading_space_size(text);
+        if (width == 0)
             break;
-        text.remove_prefix(space->size());
+        text.remove_prefix(width);
     }
     return text;
+}
+
+void collapse_unicode_space(std::string& text)
+{
+    std::string_view remaining(text);
+    std::size_t written = 0;
+    bool pending_space = false;
+    while (!remaining.empty())
+    {
+        const auto width = leading_space_size(remaining);
+        if (width != 0)
+        {
+            pending_space = written != 0;
+            remaining.remove_prefix(width);
+            continue;
+        }
+        if (pending_space)
+            text[written++] = ' ';
+        text[written++] = remaining.front();
+        remaining.remove_prefix(1);
+        pending_space = false;
+    }
+    text.resize(written);
 }
 
 SourceCursor::SourceCursor(std::string_view source)

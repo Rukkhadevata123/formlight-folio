@@ -8,6 +8,7 @@ export std::string_view next_line(std::string_view source, std::size_t& offset);
 export std::string_view trim_ascii_space(std::string_view text);
 export std::string_view trim_unicode_space(std::string_view text);
 export std::string_view trim_end_unicode_space(std::string_view text);
+export void collapse_unicode_space(std::string& text);
 export struct SourcePosition
 {
     std::size_t line = 1;

@@ -1,5 +1,5 @@
 import std;
-import formlight.folio.markdown_headings;
+import formlight.folio.markdown_content;
 
 namespace
 {
@@ -7,13 +7,13 @@ using namespace formlight::folio;
 
 bool matches(std::string_view source, std::size_t offset, std::initializer_list<MarkdownHeading> expected)
 {
-    const auto result = read_markdown_headings("guide.md", source, offset);
+    const auto result = read_markdown_content("guide.md", source, offset);
     if (!result)
     {
         std::cerr << result.error().message << '\n';
         return false;
     }
-    const auto& headings = *result;
+    const auto& headings = result->headings;
     if (headings.size() != expected.size())
     {
         std::cerr << "Expected " << expected.size() << " headings, got " << headings.size() << '\n';
@@ -35,7 +35,7 @@ bool matches(std::string_view source, std::size_t offset, std::initializer_list<
 bool check_error(std::string_view source, std::size_t offset, std::size_t line, std::size_t column,
                  std::string_view message)
 {
-    const auto result = read_markdown_headings("notes/guide.md", source, offset);
+    const auto result = read_markdown_content("notes/guide.md", source, offset);
     if (result)
     {
         std::cerr << "Missing diagnostic: " << message << '\n';

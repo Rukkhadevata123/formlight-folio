@@ -98,4 +98,33 @@ bool valid_heading_id(std::string_view id)
     }
     return true;
 }
+
+void assign_automatic_heading_ids(std::span<MarkdownHeading> headings)
+{
+    // Every occupied ID can itself be the base of a later heading.
+    std::unordered_map<std::string, std::size_t> next_suffix;
+    for (const auto& heading : headings)
+        if (!heading.id.empty())
+            next_suffix.try_emplace(heading.id, 2);
+
+    for (auto& heading : headings)
+    {
+        if (!heading.id.empty())
+            continue;
+        auto base = automatic_id_base(heading.text);
+        const auto [entry, available] = next_suffix.try_emplace(base, 2);
+        if (available)
+        {
+            heading.id = std::move(base);
+            continue;
+        }
+
+        // References to map elements remain valid when an insertion rehashes.
+        auto& suffix = entry->second;
+        do
+        {
+            heading.id = std::format("{}-{}", base, suffix++);
+        } while (!next_suffix.try_emplace(heading.id, 2).second);
+    }
+}
 } // namespace formlight::folio

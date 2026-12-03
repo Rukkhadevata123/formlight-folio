@@ -17,12 +17,14 @@ add_library(formlight_markdown STATIC
     src/content/metadata/license_toml.cpp
     src/content/source_text.cpp
     src/content/markdown_parser.cpp
+    src/content/markdown_content.cpp
     src/site/config_file.cpp
     src/site/navigation_toml.cpp
     src/site/site_config.cpp
     src/site/theme_config.cpp
 )
 target_sources(formlight_markdown PUBLIC FILE_SET CXX_MODULES FILES
+    src/content/markdown_content.cppm
     src/content/headings/markdown_headings.cppm
     src/content/links/article_links.cppm
     src/content/links/markdown_references.cppm

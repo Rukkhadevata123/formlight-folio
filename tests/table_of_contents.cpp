@@ -1,5 +1,5 @@
 import std;
-import formlight.folio.markdown_headings;
+import formlight.folio.markdown_content;
 
 namespace
 {
@@ -7,13 +7,13 @@ using namespace formlight::folio;
 
 bool matches(std::string_view markdown, std::initializer_list<TocEntry> expected)
 {
-    const auto headings = read_markdown_headings("guide.md", markdown);
-    if (!headings)
+    const auto content = read_markdown_content("guide.md", markdown);
+    if (!content)
     {
-        std::cerr << headings.error().message << '\n';
+        std::cerr << content.error().message << '\n';
         return false;
     }
-    const auto entries = make_table_of_contents(*headings);
+    const auto entries = make_table_of_contents(content->headings);
     if (entries.size() != expected.size())
     {
         std::cerr << "Expected " << expected.size() << " TOC entries, got " << entries.size() << '\n';
