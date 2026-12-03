@@ -619,7 +619,17 @@ md_html(const MD_CHAR* input, MD_SIZE input_size,
         void (*process_output)(const MD_CHAR*, MD_SIZE, void*),
         void* userdata, unsigned parser_flags, unsigned renderer_flags)
 {
+    return md_html_with_callbacks(input, input_size, process_output, userdata, parser_flags, renderer_flags, NULL);
+}
+
+int
+md_html_with_callbacks(const MD_CHAR* input, MD_SIZE input_size,
+                       void (*process_output)(const MD_CHAR*, MD_SIZE, void*),
+                       void* userdata, unsigned parser_flags, unsigned renderer_flags,
+                       MD_HTML_SETUP setup)
+{
     MD_HTML render = { process_output, userdata, renderer_flags, 0, { 0 } };
+    void* parser_data = &render;
     int i;
 
     MD_PARSER parser = {
@@ -654,5 +664,7 @@ md_html(const MD_CHAR* input, MD_SIZE input_size,
         }
     }
 
-    return md_parse(input, input_size, &parser, (void*) &render);
+    if(setup != NULL)
+        setup(&parser, &parser_data, userdata);
+    return md_parse(input, input_size, &parser, parser_data);
 }

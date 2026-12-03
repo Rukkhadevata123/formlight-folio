@@ -1,5 +1,10 @@
 <article class="post">
+    @if (!post.title_html.empty())
+    @raw(post.title_html)
+    @endif
+    @if (post.title_html.empty())
     <h1>@(post.title)</h1>
+    @endif
     @include(sidebar, post)
     @if (!post.tags.empty())
     <ul class="article-tags">

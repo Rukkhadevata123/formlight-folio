@@ -11,6 +11,7 @@ export struct Post
     HtmlFragment html_content{};
     bool show_sidebar = false;
     std::vector<std::string> tags{};
+    HtmlFragment title_html{};
 };
 
 export void render_post(HtmlWriter& out, const Post& post);

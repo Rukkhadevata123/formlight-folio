@@ -31,6 +31,8 @@ export struct MarkdownContent
     std::vector<MarkdownHeading> headings;
     std::string search_text;
     std::uint64_t reading_minutes = 1;
+    HtmlFragment title_html{};
+    HtmlFragment body_html{};
 };
 
 // Parse the body once. Diagnostics refer to the full source, including frontmatter.
@@ -38,8 +40,15 @@ export std::expected<MarkdownContent, HeadingIdError>
 read_markdown_content(std::string_view source_path, std::string_view source, std::size_t body_offset = 0);
 export std::vector<TocEntry> make_table_of_contents(std::span<const MarkdownHeading> headings);
 
-// Render author-provided Markdown, including embedded HTML, as a fragment for the article template.
-export HtmlFragment render_markdown_body(std::string_view source, std::size_t body_offset = 0);
+// Offsets bound the already-rendered inline content of each heading, in event order.
+struct HeadingHtmlRange
+{
+    std::size_t begin;
+    std::size_t end;
+};
+
+void finish_markdown_html(MarkdownContent& content, std::string html,
+                          std::span<const HeadingHtmlRange> ranges, bool has_title);
 
 // Both implementation units borrow marker slices from the original source until ID assignment finishes.
 struct ExplicitHeadingMarker

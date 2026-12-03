@@ -23,6 +23,7 @@ export class HtmlFragment
 {
   public:
     explicit HtmlFragment(std::string trusted_html = {}) : html_(std::move(trusted_html)) {}
+    [[nodiscard]] bool empty() const noexcept { return html_.empty(); }
 
   private:
     friend class HtmlWriter;

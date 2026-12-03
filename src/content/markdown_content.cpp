@@ -1,5 +1,5 @@
 module;
-#include <md4c.h>
+#include <md4c-html.h>
 #include <entity.h>
 
 module formlight.folio.markdown_content;
@@ -11,7 +11,7 @@ namespace formlight::folio
 {
 namespace
 {
-enum class TextTarget { body, heading, skip };
+enum class TextTarget { body, heading, raw_html, heading_suffix };
 
 struct ReadingTime
 {
@@ -66,8 +66,30 @@ struct ContentCollector
     bool in_mermaid = false;
     TextTarget target = TextTarget::body;
     bool previous_break = false;
+    MD_PARSER html_renderer{};
+    void* html_context{};
+    std::string html;
+    std::vector<HeadingHtmlRange> heading_ranges;
+    HeadingHtmlRange last_break{};
+    bool first_block = true;
+    bool has_title = false;
     std::exception_ptr error;
 };
+
+void append_html(const MD_CHAR* data, MD_SIZE size, void* userdata) noexcept
+{
+    auto& collector = *static_cast<ContentCollector*>(userdata);
+    if (collector.error)
+        return;
+    try
+    {
+        collector.html.append(data, size);
+    }
+    catch (...)
+    {
+        collector.error = std::current_exception();
+    }
+}
 
 void append_codepoint(std::string& text, unsigned codepoint)
 {
@@ -132,10 +154,22 @@ int enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
         if (type == MD_BLOCK_CODE)
             collector.in_mermaid = mermaid_fence(*static_cast<const MD_BLOCK_CODE_DETAIL*>(detail));
         if (type == MD_BLOCK_HTML)
-            collector.target = TextTarget::skip;
+            collector.target = TextTarget::raw_html;
+        const bool first = collector.first_block;
+        if (type != MD_BLOCK_DOC && type != MD_BLOCK_BLANK)
+            collector.first_block = false;
         if (type != MD_BLOCK_H)
-            return 0;
+            return collector.html_renderer.enter_block(type, detail, collector.html_context);
         const auto& heading = *static_cast<const MD_BLOCK_H_DETAIL*>(detail);
+        if (first && heading.level == 1)
+        {
+            // Reference definitions count as earlier blocks but emit no MD4C block callback.
+            const auto prefix = collector.body.substr(0, heading.first_line_beg);
+            const auto newline = prefix.find_last_of("\r\n");
+            collector.has_title = newline == prefix.npos ||
+                prefix.substr(0, newline).find_first_not_of(" \t\r\n") == prefix.npos;
+        }
+        collector.heading_ranges.push_back({collector.html.size(), collector.html.size()});
         const auto last_line = collector.body.substr(heading.last_line_beg, heading.last_line_end - heading.last_line_beg);
         collector.candidate = heading_id_marker(last_line);
         collector.content.headings.push_back({heading.level, {}, {}});
@@ -151,20 +185,23 @@ int enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
     }
 }
 
-int leave_block(MD_BLOCKTYPE type, void*, void* userdata) noexcept
+int leave_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
 {
     auto& collector = *static_cast<ContentCollector*>(userdata);
     try
     {
         auto& text = collector.content.search_text;
         if (type == MD_BLOCK_H)
+        {
             text.append(collector.content.headings.back().text);
+            collector.heading_ranges.back().end = collector.html.size();
+        }
         text.push_back(' ');
         collector.reading.inside_word = false;
         if (type == MD_BLOCK_CODE)
             collector.in_mermaid = false;
         collector.target = TextTarget::body;
-        return 0;
+        return type == MD_BLOCK_H ? 0 : collector.html_renderer.leave_block(type, detail, collector.html_context);
     }
     catch (...)
     {
@@ -176,8 +213,10 @@ int leave_block(MD_BLOCKTYPE type, void*, void* userdata) noexcept
 int collect_text(MD_TEXTTYPE type, const MD_CHAR* data, MD_SIZE size, void* userdata) noexcept
 {
     auto& collector = *static_cast<ContentCollector*>(userdata);
-    if (collector.target == TextTarget::skip || type == MD_TEXT_HTML)
+    if (collector.target == TextTarget::heading_suffix)
         return 0;
+    if (collector.target == TextTarget::raw_html || type == MD_TEXT_HTML)
+        return collector.html_renderer.text(type, data, size, collector.html_context);
     try
     {
         const bool heading = collector.target == TextTarget::heading;
@@ -193,12 +232,16 @@ int collect_text(MD_TEXTTYPE type, const MD_CHAR* data, MD_SIZE size, void* user
             {
                 const auto prefix = trim_end_unicode_space(chunk.substr(0, opener));
                 if (collector.previous_break && prefix.empty())
+                {
                     text.pop_back();
+                    const auto range = collector.last_break;
+                    collector.html.erase(range.begin, range.end - range.begin);
+                }
                 text.append(prefix);
                 collector.reading.count(prefix);
                 collector.markers.push_back({collector.content.headings.size() - 1, marker});
-                collector.target = TextTarget::skip;
-                return 0;
+                collector.target = TextTarget::heading_suffix;
+                return collector.html_renderer.text(type, data, static_cast<MD_SIZE>(prefix.size()), collector.html_context);
             }
         }
         collector.previous_break = type == MD_TEXT_BR || type == MD_TEXT_SOFTBR;
@@ -220,7 +263,11 @@ int collect_text(MD_TEXTTYPE type, const MD_CHAR* data, MD_SIZE size, void* user
         }
         if (!collector.in_mermaid && collector.excluded_reading_spans == 0)
             collector.reading.count(std::string_view(text).substr(begin));
-        return 0;
+        const auto html_begin = collector.html.size();
+        const int result = collector.html_renderer.text(type, data, size, collector.html_context);
+        if (heading && collector.previous_break)
+            collector.last_break = {html_begin, collector.html.size()};
+        return result;
     }
     catch (...)
     {
@@ -229,15 +276,14 @@ int collect_text(MD_TEXTTYPE type, const MD_CHAR* data, MD_SIZE size, void* user
     }
 }
 
-} // namespace
-
-std::expected<MarkdownContent, HeadingIdError>
-read_markdown_content(std::string_view source_path, std::string_view source, std::size_t body_offset)
+void setup_callbacks(MD_PARSER* callbacks, void** context, void* userdata) noexcept
 {
-    const auto body = markdown_body(source, body_offset);
-
-    MD_PARSER parser{};
-    parser.flags = article_markdown_flags;
+    auto& state = *static_cast<ContentCollector*>(userdata);
+    auto& parser = *callbacks;
+    state.html_renderer = parser;
+    state.html_context = *context;
+    *context = userdata;
+    parser.debug_log = nullptr;
     parser.enter_block = enter_block;
     parser.leave_block = leave_block;
     parser.enter_span = [](MD_SPANTYPE type, void* detail, void* userdata) {
@@ -246,7 +292,8 @@ read_markdown_content(std::string_view source_path, std::string_view source, std
             ++collector.excluded_reading_spans;
         if (collector.target == TextTarget::heading)
             ++collector.span_depth;
-        return 0;
+        return collector.target == TextTarget::heading_suffix ? 0 :
+            collector.html_renderer.enter_span(type, detail, collector.html_context);
     };
     parser.leave_span = [](MD_SPANTYPE type, void* detail, void* userdata) {
         auto& collector = *static_cast<ContentCollector*>(userdata);
@@ -254,15 +301,31 @@ read_markdown_content(std::string_view source_path, std::string_view source, std
             --collector.excluded_reading_spans;
         if (collector.target == TextTarget::heading)
             --collector.span_depth;
-        return 0;
+        return collector.target == TextTarget::heading_suffix ? 0 :
+            collector.html_renderer.leave_span(type, detail, collector.html_context);
     };
     parser.text = collect_text;
+}
+} // namespace
+
+std::expected<MarkdownContent, HeadingIdError>
+read_markdown_content(std::string_view source_path, std::string_view source, std::size_t body_offset)
+{
+    const auto body = markdown_body(source, body_offset);
+    if (body.empty())
+        return MarkdownContent{};
     ContentCollector collector{body};
-    parse_markdown(body, parser, &collector, collector.error);
+    const int result = md_html_with_callbacks(body.data(), checked_markdown_size(body), append_html, &collector,
+                                              article_markdown_flags, MD_HTML_FLAG_XHTML, setup_callbacks);
+    if (collector.error)
+        std::rethrow_exception(collector.error);
+    if (result != 0)
+        throw std::runtime_error("MD4C could not parse the Markdown body");
 
     auto& content = collector.content;
     if (auto ids = assign_heading_ids(source_path, source, content.headings, collector.markers); !ids)
         return std::unexpected(std::move(ids.error()));
+    finish_markdown_html(content, std::move(collector.html), collector.heading_ranges, collector.has_title);
     collapse_unicode_space(content.search_text);
     content.reading_minutes = collector.reading.minutes();
     return std::move(content);

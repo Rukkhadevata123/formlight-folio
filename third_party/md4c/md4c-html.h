@@ -60,6 +60,14 @@ int md_html(const MD_CHAR* input, MD_SIZE input_size,
             void (*process_output)(const MD_CHAR*, MD_SIZE, void*),
             void* userdata, unsigned parser_flags, unsigned renderer_flags);
 
+/* Folio extension: wrap the initialized HTML callbacks before parsing. The
+ * original callbacks and their context are valid only during this call. */
+typedef void (*MD_HTML_SETUP)(MD_PARSER* parser, void** parser_data, void* userdata);
+int md_html_with_callbacks(const MD_CHAR* input, MD_SIZE input_size,
+                           void (*process_output)(const MD_CHAR*, MD_SIZE, void*),
+                           void* userdata, unsigned parser_flags, unsigned renderer_flags,
+                           MD_HTML_SETUP setup);
+
 
 #ifdef __cplusplus
     }  /* extern "C" { */

@@ -1,50 +1,47 @@
-module;
-#include <md4c-html.h>
-
 module formlight.folio.markdown_content;
-import formlight.folio.markdown_parser;
+import formlight.folio.content_urls;
 import std;
 
 namespace formlight::folio
 {
-namespace
+void finish_markdown_html(MarkdownContent& content, std::string html,
+                          std::span<const HeadingHtmlRange> ranges, bool has_title)
 {
-struct HtmlOutput
-{
-    std::string html;
-    std::exception_ptr error;
-};
-
-void append_output(const MD_CHAR* data, MD_SIZE size, void* userdata) noexcept
-{
-    auto& output = *static_cast<HtmlOutput*>(userdata);
-    // MD4C's output callback cannot cancel rendering. Preserve the first error for the caller.
-    if (output.error)
+    if (ranges.empty())
+    {
+        content.body_html = HtmlFragment{std::move(html)};
         return;
-    try
-    {
-        output.html.append(data, size);
     }
-    catch (...)
+
+    // IDs are final only after all explicit IDs have been reserved. The recorded
+    // ranges let us wrap inline HTML without interpreting author-supplied tags.
+    const std::string_view rendered(html);
+    std::string body;
+    body.reserve(rendered.size());
+    std::size_t cursor = 0;
+    for (std::size_t i = 0; i < ranges.size(); ++i)
     {
-        output.error = std::current_exception();
+        const auto [begin, end] = ranges[i];
+        const auto& heading = content.headings[i];
+        body.append(rendered.substr(cursor, begin - cursor));
+        cursor = end;
+
+        std::string title;
+        const bool is_title = has_title && i == 0;
+        auto& out = is_title ? title : body;
+        // Both explicit and automatic IDs have passed the heading ID character rules.
+        std::format_to(std::back_inserter(out), "<h{} id=\"{}\">", heading.level, heading.id);
+        out.append(rendered.substr(begin, end - begin));
+        if (heading.level >= 2)
+            std::format_to(std::back_inserter(out), " <a class=\"heading-anchor\" href=\"{}\" aria-label=\"\u94fe\u63a5\u5230\u672c\u8282\">#</a>",
+                           fragment_href(heading.id));
+        std::format_to(std::back_inserter(out), "</h{}>", heading.level);
+        if (is_title)
+            content.title_html = HtmlFragment{std::move(title)};
+        else
+            body.push_back('\n');
     }
-}
-} // namespace
-
-HtmlFragment render_markdown_body(std::string_view source, std::size_t body_offset)
-{
-    const auto body = markdown_body(source, body_offset);
-    if (body.empty())
-        return HtmlFragment{};
-
-    HtmlOutput output;
-    const int result = md_html(body.data(), checked_markdown_size(body), append_output, &output,
-                               article_markdown_flags, MD_HTML_FLAG_XHTML);
-    if (output.error)
-        std::rethrow_exception(output.error);
-    if (result != 0)
-        throw std::runtime_error("MD4C could not render the Markdown body");
-    return HtmlFragment{std::move(output.html)};
+    body.append(rendered.substr(cursor));
+    content.body_html = HtmlFragment{std::move(body)};
 }
 } // namespace formlight::folio
