@@ -23,6 +23,9 @@ export using PublishedFiles = std::set<std::string, std::less<>>;
 // Decoded element IDs by published file. An absent page has no anchor inventory.
 export using PageAnchors = std::map<std::string, std::set<std::string, std::less<>>, std::less<>>;
 
+// Collect fragment targets from the final static page, after layout and partial rendering.
+export std::set<std::string, std::less<>> read_html_anchors(std::string_view html);
+
 export struct MissingAnchor
 {
     std::string output_path;

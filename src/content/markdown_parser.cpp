@@ -1,8 +1,8 @@
 module;
 #include <md4c.h>
-#include <entity.h>
 
 module formlight.folio.markdown_parser;
+import formlight.folio.html_entities;
 import std;
 
 namespace formlight::folio
@@ -47,61 +47,6 @@ void parse_markdown(std::string_view body, MD_PARSER parser, void* userdata, con
     if (result != 0)
         throw std::runtime_error("MD4C could not parse the Markdown body");
 }
-
-namespace
-{
-void append_codepoint(std::string& text, unsigned codepoint)
-{
-    if (codepoint == 0 || codepoint > 0x10ffff || (codepoint >= 0xd800 && codepoint <= 0xdfff))
-        codepoint = 0xfffd;
-    if (codepoint < 0x80)
-    {
-        text.push_back(static_cast<char>(codepoint));
-        return;
-    }
-
-    unsigned prefix = 0xc0;
-    unsigned shift = 6;
-    if (codepoint >= 0x10000)
-    {
-        prefix = 0xf0;
-        shift = 18;
-    }
-    else if (codepoint >= 0x800)
-    {
-        prefix = 0xe0;
-        shift = 12;
-    }
-    text.push_back(static_cast<char>(prefix | (codepoint >> shift)));
-    while (shift != 0)
-    {
-        shift -= 6;
-        text.push_back(static_cast<char>(0x80 | ((codepoint >> shift) & 0x3f)));
-    }
-}
-
-void append_entity(std::string& text, std::string_view entity)
-{
-    if (entity.starts_with("&#"))
-    {
-        auto digits = entity.substr(2, entity.size() - 3);
-        const bool hexadecimal = digits.starts_with('x') || digits.starts_with('X');
-        if (hexadecimal)
-            digits.remove_prefix(1);
-        unsigned codepoint{};
-        const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), codepoint, hexadecimal ? 16 : 10);
-        append_codepoint(text, error == std::errc{} && end == digits.data() + digits.size() ? codepoint : 0xfffd);
-    }
-    else if (const auto* named = entity_lookup(entity.data(), entity.size()))
-    {
-        append_codepoint(text, named->codepoints[0]);
-        if (named->codepoints[1])
-            append_codepoint(text, named->codepoints[1]);
-    }
-    else
-        text.append(entity);
-}
-} // namespace
 
 void append_markdown_text(std::string& text, MD_TEXTTYPE type, std::string_view chunk)
 {

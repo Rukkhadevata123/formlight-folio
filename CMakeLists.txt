@@ -15,6 +15,8 @@ add_library(formlight_markdown STATIC
     src/content/links/article_links.cpp
     src/content/links/article_routes.cpp
     src/content/links/content_urls.cpp
+    src/content/links/html_anchors.cpp
+    src/content/html_entities.cpp
     src/content/links/markdown_references.cpp
     src/content/metadata/frontmatter.cpp
     src/content/metadata/license_toml.cpp
@@ -39,6 +41,7 @@ target_sources(formlight_markdown PUBLIC FILE_SET CXX_MODULES FILES
     src/site/site_config.cppm
 )
 target_sources(formlight_markdown PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES
+    src/content/html_entities.cppm
     src/content/markdown_parser.cppm
     src/content/links/content_urls.cppm
     src/content/metadata/license_toml.cppm
