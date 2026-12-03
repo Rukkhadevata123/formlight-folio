@@ -14,14 +14,9 @@ std::string repeat(std::string_view text, std::size_t count)
 bool check(std::string_view name, std::string_view source, std::uint64_t expected, std::size_t body_offset = 0)
 {
     const auto content = formlight::folio::read_markdown_content("article.md", source, body_offset);
-    if (!content)
-    {
-        std::cerr << name << ": " << content.error().message << '\n';
-        return false;
-    }
-    if (content->reading_minutes == expected)
+    if (content.reading_minutes == expected)
         return true;
-    std::cerr << name << ": expected " << expected << " minutes, got " << content->reading_minutes << '\n';
+    std::cerr << name << ": expected " << expected << " minutes, got " << content.reading_minutes << '\n';
     return false;
 }
 } // namespace
@@ -52,7 +47,7 @@ int main()
         return 1;
 
     const auto header = "+++\ntitle = '" + page + "'\n+++\n";
-    const auto heading = "# " + page + " {#" + page + "}\n";
-    return check("frontmatter and explicit ID", header + heading, 1, header.size()) &&
+    const auto heading = "# " + page + "\n";
+    return check("frontmatter excluded", header + heading, 1, header.size()) &&
            check("heading text counted once", heading + "\nx", 2) ? 0 : 1;
 }

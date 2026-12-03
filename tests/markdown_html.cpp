@@ -10,13 +10,8 @@ bool matches_body(std::string_view source, std::size_t offset, std::string_view 
                   std::string_view title = "<h1>Article</h1>")
 {
     auto content = read_markdown_content("article.md", source, offset);
-    if (!content)
-    {
-        std::cerr << content.error().message << '\n';
-        return false;
-    }
-    Post post{"Article", std::move(content->body_html)};
-    post.title_html = std::move(content->title_html);
+    Post post{"Article", std::move(content.body_html)};
+    post.title_html = std::move(content.title_html);
     HtmlWriter page;
     render_post(page, post);
 
@@ -33,7 +28,7 @@ bool matches_body(std::string_view source, std::size_t offset, std::string_view 
             return false;
         }
         const auto body = page.view().substr(start + opening.size());
-        for (const auto& entry : make_table_of_contents(content->headings))
+        for (const auto& entry : make_table_of_contents(content.headings))
         {
             if (!body.contains(std::format("class=\"heading-anchor\" href=\"{}\"", entry.href)))
             {
@@ -106,18 +101,18 @@ int main()
     if (!matches_body("\xef\xbb\xbf*one*\r\n\r\n<strong>two</strong>", 0, "<p><em>one</em></p>\n<p><strong>two</strong></p>\n"))
         return 1;
     constexpr std::string_view headings =
-        "# A *Guide* &amp; `CLI` {#Book}\n\n## \u5b89\u88c5 *Git*\n###### \u5b89\u88c5 **Git**\n"
-        "# Appendix {#\u5b89\u88c5-git}\n#### API &amp; CLI {#API_v1.0:\u8282}\n##### {#empty}\n";
+        "# A *Guide* &amp; `CLI`\n\n## \u5b89\u88c5 *Git*\n###### \u5b89\u88c5 **Git**\n"
+        "# Appendix\n#### API &amp; CLI\n#####\n";
     const auto sections =
-        section(2, "\u5b89\u88c5-git-2", "\u5b89\u88c5 <em>Git</em>", "#%E5%AE%89%E8%A3%85-git-2") +
-        section(6, "\u5b89\u88c5-git-3", "\u5b89\u88c5 <strong>Git</strong>", "#%E5%AE%89%E8%A3%85-git-3") +
-        "<h1 id=\"\u5b89\u88c5-git\">Appendix</h1>\n" +
-        section(4, "API_v1.0:\u8282", "API &amp; CLI", "#API_v1.0%3A%E8%8A%82") + section(5, "empty", "", "#empty");
+        section(2, "\u5b89\u88c5-git", "\u5b89\u88c5 <em>Git</em>", "#%E5%AE%89%E8%A3%85-git") +
+        section(6, "\u5b89\u88c5-git-2", "\u5b89\u88c5 <strong>Git</strong>", "#%E5%AE%89%E8%A3%85-git-2") +
+        "<h1 id=\"appendix\">Appendix</h1>\n" +
+        section(4, "api-cli", "API &amp; CLI", "#api-cli") + section(5, "section", "", "#section");
     if (!matches_body(std::string(header) + std::string(headings), header.size(), sections,
-                      "<h1 id=\"Book\">A <em>Guide</em> &amp; <code>CLI</code></h1>"))
+                      "<h1 id=\"a-guide-cli\">A <em>Guide</em> &amp; <code>CLI</code></h1>"))
         return 1;
-    if (!matches_body("\nA *Guide*\n===\n\n> Next\n> {#_id_}\n> ---", 0,
-                      "<blockquote>\n" + section(2, "_id_", "Next", "#_id_") + "</blockquote>\n",
+    if (!matches_body("\nA *Guide*\n===\n\n> Next\n> line\n> ---", 0,
+                      "<blockquote>\n" + section(2, "next-line", "Next\nline", "#next-line") + "</blockquote>\n",
                       "<h1 id=\"a-guide\">A <em>Guide</em></h1>"))
         return 1;
     if (!matches_body("> # Quoted\n\n# Later", 0,
@@ -126,12 +121,12 @@ int main()
         !matches_body("<h1>Literal</h1>\n\n# Later", 0, "<h1>Literal</h1>\n<h1 id=\"later\">Later</h1>\n"))
         return 1;
     if (!matches_body("Intro\n\n### `{#code}` \\{#literal\\} {#real}", 0,
-                      "<p>Intro</p>\n" + section(3, "real", "<code>{#code}</code> {#literal}", "#real")))
+                      "<p>Intro</p>\n" + section(3, "code-literal-real", "<code>{#code}</code> {#literal} {#real}", "#code-literal-real")))
         return 1;
     if (!matches_body("#", 0, "", "<h1 id=\"section\"></h1>") ||
         !matches_body("[ref]: /demo\n\nGuide\n===\n", 0, "<h1 id=\"guide\">Guide</h1>\n") ||
-        !matches_body("## [Guide](#end) <i>Part</i> {#end}", 0,
-                      section(2, "end", "<a href=\"#end\">Guide</a> <i>Part</i>", "#end")))
+        !matches_body("## [Guide](#end) <i>Part</i>", 0,
+                      section(2, "guide-part", "<a href=\"#end\">Guide</a> <i>Part</i>", "#guide-part")))
         return 1;
     return matches_body({}, 0, "") && matches_body(header, header.size(), "") ? 0 : 1;
 }

@@ -6,14 +6,9 @@ namespace
 bool matches(std::string_view source, std::size_t body_offset, std::string_view expected)
 {
     const auto content = formlight::folio::read_markdown_content("sample.md", source, body_offset);
-    if (!content)
-    {
-        std::cerr << content.error().message << '\n';
-        return false;
-    }
-    if (content->search_text == expected)
+    if (content.search_text == expected)
         return true;
-    std::cerr << "Expected [" << expected << "], got [" << content->search_text << "]\n";
+    std::cerr << "Expected [" << expected << "], got [" << content.search_text << "]\n";
     return false;
 }
 } // namespace
@@ -33,7 +28,7 @@ int main()
         "~~~mermaid\ngraph TD\nA --> B\n~~~\n\n"
         "## Literal \\{#keep\\}\n\n";
     constexpr std::string_view expected =
-        "Guide One Searcha label and \u56fe A. See https://example.org/visible and inline & &amp;. "
+        "Guide One {#guide} Searcha label and \u56fe A. See https://example.org/visible and inline & &amp;. "
         "Soft break. A B C. item 1 nested item 2 Left Right A B Inline x+y. "
         "u + v int x; next(); graph TD A --> B Literal {#keep}";
     constexpr std::string_view header = "\xef\xbb\xbf+++\r\ntitle = 'metadata'\r\n+++\r\n";

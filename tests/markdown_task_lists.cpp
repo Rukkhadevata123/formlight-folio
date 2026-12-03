@@ -8,16 +8,11 @@ using namespace formlight::folio;
 bool matches(std::string_view source, std::string_view expected, std::string_view expected_text)
 {
     const auto content = read_markdown_content("tasks.md", source);
-    if (!content)
-    {
-        std::cerr << content.error().message << '\n';
-        return false;
-    }
     HtmlWriter html;
-    html.append_raw(content->body_html);
-    if (html.view() == expected && content->search_text == expected_text)
+    html.append_raw(content.body_html);
+    if (html.view() == expected && content.search_text == expected_text)
         return true;
-    std::cerr << source << "\nRendered:\n" << html.view() << "\nSearch text: " << content->search_text << '\n';
+    std::cerr << source << "\nRendered:\n" << html.view() << "\nSearch text: " << content.search_text << '\n';
     return false;
 }
 } // namespace

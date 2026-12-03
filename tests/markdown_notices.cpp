@@ -9,16 +9,11 @@ using namespace formlight::folio;
 bool matches(std::string_view source, std::string_view expected_html, std::string_view expected_text)
 {
     const auto content = read_markdown_content("notices.md", source);
-    if (!content)
-    {
-        std::cerr << content.error().message << '\n';
-        return false;
-    }
     HtmlWriter html;
-    html.append_raw(content->body_html);
-    if (html.view() == expected_html && content->search_text == expected_text)
+    html.append_raw(content.body_html);
+    if (html.view() == expected_html && content.search_text == expected_text)
         return true;
-    std::cerr << "Unexpected HTML or search text:\n" << html.view() << "\n[" << content->search_text << "]\n";
+    std::cerr << "Unexpected HTML or search text:\n" << html.view() << "\n[" << content.search_text << "]\n";
     return false;
 }
 

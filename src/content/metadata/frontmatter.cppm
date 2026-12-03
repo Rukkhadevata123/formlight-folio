@@ -17,7 +17,6 @@ export struct ArticleFrontmatter
     bool article = true;
     bool draft = false;
     bool star = false;
-    std::vector<std::string> aliases{};
     std::optional<std::string> description;
     std::optional<std::string> share_image;
     License license{};

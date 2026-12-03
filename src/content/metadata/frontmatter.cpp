@@ -56,18 +56,18 @@ FrontmatterError field_error(std::string_view path, std::string_view header, tom
 }
 
 std::expected<std::string, FrontmatterError>
-read_output_path(const toml::node& node, std::string_view key, std::string_view source_path, std::string_view header)
+read_output_path(const toml::node& node, std::string_view source_path, std::string_view header)
 {
     const auto* text = node.as_string();
     if (!text)
         return std::unexpected(field_error(source_path, header, node.source().begin,
-                                           std::format("expected a string path in {}", key)));
+                                           "expected a string path in url"));
     auto path = trim_ascii_space(text->get());
     if (path.starts_with('/'))
         path.remove_prefix(1);
     if (!valid_output_path(path))
         return std::unexpected(field_error(source_path, header, node.source().begin,
-            std::format("expected a site-relative .html path with portable, unescaped filename segments in {}", key)));
+            "expected a site-relative .html path with portable, unescaped filename segments in url"));
     return std::string(path);
 }
 
@@ -159,27 +159,11 @@ std::expected<ArticleFrontmatter, FrontmatterError> read_frontmatter(std::string
         }
         if (const auto* url = table.get("url"))
         {
-            auto path = read_output_path(*url, "url", source_path, header);
+            auto path = read_output_path(*url, source_path, header);
             if (!path)
                 return std::unexpected(std::move(path.error()));
             result.output_path = std::move(*path);
         }
-        if (const auto* aliases = table.get("aliases"))
-        {
-            const auto* array = aliases->as_array();
-            if (!array)
-                return std::unexpected(field_error(source_path, header, aliases->source().begin,
-                                                   "aliases must be an array of paths"));
-            for (const auto& item : *array)
-            {
-                auto path = read_output_path(item, "aliases", source_path, header);
-                if (!path)
-                    return std::unexpected(std::move(path.error()));
-                if (!std::ranges::contains(result.aliases, *path))
-                    result.aliases.push_back(std::move(*path));
-            }
-        }
-
         for (auto [name, field] : {std::pair{"date", &result.date}, {"updated", &result.updated}})
         {
             const auto* node = table.get(name);

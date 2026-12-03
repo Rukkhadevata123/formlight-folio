@@ -81,7 +81,7 @@ namespace
     }
 }
 
-std::string_view trim_end_unicode_space(std::string_view text)
+static std::string_view trim_end_unicode_space(std::string_view text)
 {
     for (;;)
     {

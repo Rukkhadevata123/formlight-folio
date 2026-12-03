@@ -131,28 +131,6 @@ bool article_flags()
            error_at("+++\nstar = []\n+++", 2, 8, "star");
 }
 
-bool article_aliases()
-{
-    const auto missing = read_frontmatter(page, "# Title\n");
-    const auto empty = read_frontmatter(page, "+++\naliases = []\n+++");
-    const auto alias_only = read_frontmatter(page, "+++\naliases = ['/previous.html']\n+++");
-    const auto multiple = read_frontmatter(page,
-        "+++\nurl = '/guides/new.html'\naliases = [\n"
-        "  '  /old.html  ', 'old.html', '/Older/\u7b14\u8bb0.HTML', 'Old.html'\n]\n+++");
-    const std::vector<std::string> expected{"old.html", "Older/\u7b14\u8bb0.HTML", "Old.html"};
-    if (!missing || !missing->aliases.empty() || !empty || !empty->aliases.empty() ||
-        !alias_only || alias_only->output_path != "notes/getting.started.html" ||
-        alias_only->aliases != std::vector<std::string>{"previous.html"} ||
-        !multiple || multiple->output_path != "guides/new.html" || multiple->aliases != expected)
-    {
-        std::cerr << "Unexpected canonical path or normalized alias list\n";
-        return false;
-    }
-    return error_at("+++\naliases = '/old.html'\n+++", 2, 11, "aliases") &&
-           error_at("+++\r\naliases = [\r\n  'first.html',\r\n  42\r\n]\r\n+++", 4, 3, "aliases") &&
-           error_at("+++\naliases = ['\U0001f600.html', '../old.html']\n+++", 2, 23, "aliases");
-}
-
 bool sharing_metadata()
 {
     const auto missing = read_frontmatter(page, "# Title");
@@ -222,7 +200,7 @@ bool article_licenses()
 
 int main()
 {
-    if (!article_dates() || !article_names() || !article_flags() || !article_aliases() ||
+    if (!article_dates() || !article_names() || !article_flags() ||
         !sharing_metadata() || !article_licenses())
         return 1;
     for (auto newline : {"\n", "\r\n", "\r"})
@@ -252,8 +230,7 @@ int main()
     for (std::string_view url : {"", "../a.html", "//host/a.html", "a//b.html", "a/./b.html", "a.md",
                                  "file.html#fragment", "a?q.html", "a%20b.html", "a\\b.html", "C:/a.html",
                                  "dir./a.html", "dir /a.html", "NUL.html", "lpt\u00b2/file.html"})
-        if (!error_at(std::format("+++\nurl = '{}'\n+++", url), 2, 7, "url") ||
-            !error_at(std::format("+++\naliases = ['{}']\n+++", url), 2, 12, "aliases"))
+        if (!error_at(std::format("+++\nurl = '{}'\n+++", url), 2, 7, "url"))
             return 1;
     return 0;
 }

@@ -8,13 +8,8 @@ using namespace formlight::folio;
 bool matches(std::string_view markdown, std::string_view expected)
 {
     const auto content = read_markdown_content("table.md", markdown);
-    if (!content)
-    {
-        std::cerr << content.error().message << '\n';
-        return false;
-    }
     HtmlWriter html;
-    html.append_raw(content->body_html);
+    html.append_raw(content.body_html);
     if (html.view() == expected)
         return true;
     std::cerr << "Expected:\n" << expected << "Got:\n" << html.view();

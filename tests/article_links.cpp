@@ -33,14 +33,12 @@ bool check_rendered_links()
         "[dest]: ../guides/A&amp;B.md?x=1&amp;y=2#%E8%8A%82 \"About &amp; more\"\n"
         "[^n]: [guide][dest]\n";
     const auto content = read_markdown_content(page, source, header.size(), &routes);
-    if (!content)
-        return false;
 
     constexpr std::string_view link = "<a href=\"../../manual/%E5%85%A5%E9%97%A8%20guide.html?x=1&amp;y=2#%E8%8A%82\""
                                       " title=\"About &amp; more\">";
     HtmlWriter title, body;
-    title.append_raw(content->title_html);
-    body.append_raw(content->body_html);
+    title.append_raw(content.title_html);
+    body.append_raw(content.body_html);
     const auto expected = std::format("<p>{}<strong>Read</strong></a> <a href=\"../../notes/draft.html#later\">draft</a> "
                                       "<a href=\"#part\">here</a> <a href=\"https://example.org/page.md\">outside</a> "
                                       "{}<img src=\"../../notes/cover.png\" alt=\"cover\" /></a></p>\n", link, link);
@@ -71,10 +69,8 @@ bool check_rendered_images()
         "![remote](https://example.org/img.png) ![root](/shared.png) ![empty]()\n\n"
         "[chart]: ../media/\u56fe%201&amp;2.png?size=2&amp;theme=light#plot \"A &amp; B\"\n";
     const auto content = read_markdown_content(page, source, 0, &routes);
-    if (!content)
-        return false;
     HtmlWriter body;
-    body.append_raw(content->body_html);
+    body.append_raw(content.body_html);
     constexpr std::string_view expected =
         "<p><img src=\"../posts/media/%E5%9B%BE%201%262.png?size=2&amp;theme=light#plot\" "
         "alt=\"A plot &amp; detail\" title=\"A &amp; B\" /></p>\n"

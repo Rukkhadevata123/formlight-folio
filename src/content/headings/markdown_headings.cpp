@@ -7,22 +7,6 @@ namespace formlight::folio
 {
 namespace
 {
-// Inspect raw spelling so escaped braces and entity expansions stay literal.
-std::string_view heading_id_marker(std::string_view last_line)
-{
-    const auto line = trim_end_unicode_space(last_line);
-    if (!line.ends_with('}'))
-        return {};
-    const auto start = line.rfind("{#");
-    if (start == line.npos)
-        return {};
-    const auto prefix = line.substr(0, start);
-    const auto marker = line.substr(start);
-    if ((!prefix.empty() && trim_end_unicode_space(prefix).size() == prefix.size()) || marker.contains('\\'))
-        return {};
-    return marker;
-}
-
 std::string automatic_id_base(std::string_view text)
 {
     std::string base;
@@ -51,129 +35,51 @@ std::string automatic_id_base(std::string_view text)
     return base;
 }
 
-bool valid_heading_id(std::string_view id)
-{
-    if (id.empty())
-        return false;
-    while (!id.empty())
-    {
-        const auto width = std::string_view("-_.:").contains(id.front()) ? 1 : word_character_size(id);
-        if (width == 0)
-            return false;
-        id.remove_prefix(width);
-    }
-    return true;
-}
-
-void assign_automatic_heading_ids(std::span<MarkdownHeading> headings)
-{
-    // Every occupied ID can itself be the base of a later heading.
-    std::unordered_map<std::string, std::size_t> next_suffix;
-    for (const auto& heading : headings)
-        if (!heading.id.empty())
-            next_suffix.try_emplace(heading.id, 2);
-
-    for (auto& heading : headings)
-    {
-        if (!heading.id.empty())
-            continue;
-        auto base = automatic_id_base(heading.text);
-        const auto [entry, available] = next_suffix.try_emplace(base, 2);
-        if (available)
-        {
-            heading.id = std::move(base);
-            continue;
-        }
-
-        // References to map elements remain valid when an insertion rehashes.
-        auto& suffix = entry->second;
-        do
-        {
-            heading.id = std::format("{}-{}", base, suffix++);
-        } while (!next_suffix.try_emplace(heading.id, 2).second);
-    }
-}
-
 } // namespace
 
-void HeadingCapture::begin(unsigned level, std::string_view prefix, std::string_view last_line,
-                          bool first, std::size_t html_size)
+void HeadingCapture::begin(unsigned level, std::string_view prefix, bool first, std::size_t html_size)
 {
-    if (first && level == 1)
+    current_ = {level, {}, {}};
+    inline_begin_ = html_size;
+    is_title_ = first && level == 1;
+    if (is_title_)
     {
         // A preceding reference definition counts as a block but has no MD4C callback.
         const auto newline = prefix.find_last_of("\r\n");
-        has_title_ = newline == prefix.npos || prefix.substr(0, newline).find_first_not_of(" \t\r\n") == prefix.npos;
+        is_title_ = newline == prefix.npos || prefix.substr(0, newline).find_first_not_of(" \t\r\n") == prefix.npos;
     }
-    headings_.push_back({level, {}, {}});
-    ranges_.push_back({html_size, html_size});
-    candidate_ = heading_id_marker(last_line);
-    span_depth_ = 0;
-    last_break_.reset();
 }
 
-void HeadingCapture::rendered_text(bool is_break, HeadingHtmlRange range)
+void HeadingCapture::end(MarkdownContent& content, std::string& html)
 {
-    if (is_break)
-        last_break_ = range;
+    auto base = automatic_id_base(current_.text);
+    const auto [entry, available] = next_suffix_.try_emplace(base, 2);
+    if (available)
+        current_.id = std::move(base);
     else
-        last_break_.reset();
-}
-
-std::optional<std::string_view> HeadingCapture::take_marker(std::string_view chunk, std::string& html)
-{
-    if (candidate_.empty() || span_depth_ != 0)
-        return std::nullopt;
-
-    // Match the original opener, even when earlier text has the same spelling.
-    const auto opener = chunk.rfind("{#");
-    if (opener == chunk.npos || chunk.data() + opener != candidate_.data())
-        return std::nullopt;
-
-    const auto prefix = trim_end_unicode_space(chunk.substr(0, opener));
-    if (last_break_ && prefix.empty())
     {
-        text().pop_back();
-        html.erase(last_break_->begin, last_break_->end - last_break_->begin);
+        // A generated suffix may already be occupied by a heading such as "Part 2".
+        auto& suffix = entry->second;
+        do
+            current_.id = std::format("{}-{}", base, suffix++);
+        while (!next_suffix_.try_emplace(current_.id, 2).second);
     }
-    markers_.push_back({headings_.size() - 1, candidate_});
-    return prefix;
-}
 
-void HeadingCapture::end(std::string& search_text, std::string& html)
-{
-    search_text.append(text());
-    ranges_.back().end = html.size();
-    html.push_back('\n');
-}
+    const auto level = current_.level;
+    auto heading = std::format("<h{} id=\"{}\">", level, current_.id);
+    heading.append(html, inline_begin_, std::string::npos);
+    if (level >= 2)
+        std::format_to(std::back_inserter(heading), " <a class=\"heading-anchor\" href=\"{}\" aria-label=\"\u94fe\u63a5\u5230\u672c\u8282\">#</a>",
+                       fragment_href(current_.id));
+    std::format_to(std::back_inserter(heading), "</h{}>", level);
 
-std::expected<void, HeadingIdError> HeadingCapture::finish(std::string_view path, std::string_view source,
-                                                           MarkdownContent& content, std::string html, const FootnoteHtml& footnotes)
-{
-    // Footnote bodies can be emitted late. Diagnose the second definition in source order.
-    std::ranges::sort(markers_, {}, [](const auto& marker) { return marker.raw.data(); });
-    SourceCursor cursor(source);
-    std::unordered_map<std::string_view, SourcePosition> definitions;
-    for (const auto& [index, raw] : markers_)
-    {
-        const auto id = raw.substr(2, raw.size() - 3);
-        const auto position = cursor.advance_to(static_cast<std::size_t>(raw.data() - source.data()));
-        const auto error = [&](std::string message) {
-            return std::unexpected(HeadingIdError{std::string(path), position.line, position.column, std::move(message)});
-        };
-        if (!valid_heading_id(id))
-            return error(std::format("Invalid heading ID '{}'", id));
-        const auto [first, inserted] = definitions.emplace(id, position);
-        if (!inserted)
-            return error(std::format("Duplicate heading ID '{}' (first defined at line {}, column {})",
-                                     id, first->second.line, first->second.column));
-        headings_[index].id = id;
-    }
-    assign_automatic_heading_ids(headings_);
-    content.headings = std::move(headings_);
-    footnotes.resolve(html, ranges_);
-    finish_markdown_html(content, std::move(html), ranges_, has_title_);
-    return {};
+    html.resize(inline_begin_);
+    if (is_title_)
+        content.title_html = HtmlFragment{std::move(heading)};
+    else
+        html.append(heading).push_back('\n');
+    content.search_text.append(current_.text);
+    content.headings.push_back(std::move(current_));
 }
 
 std::vector<TocEntry> make_table_of_contents(std::span<const MarkdownHeading> headings)

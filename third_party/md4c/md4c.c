@@ -5684,8 +5684,6 @@ md_process_leaf_block(MD_CTX* ctx, MD_BLOCK* block)
             const MD_LINE* lines = (const MD_LINE*)(block + 1);
             det.header.level = block->data;
             det.header.first_line_beg = lines[0].beg;
-            det.header.last_line_beg = lines[block->n_lines-1].beg;
-            det.header.last_line_end = lines[block->n_lines-1].end;
             break;
         }
 

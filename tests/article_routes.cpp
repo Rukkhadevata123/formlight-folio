@@ -52,10 +52,8 @@ bool rendered_routes()
     }
 
     const auto page = read_markdown_content("pages/start.md", source, pages.at("pages/start.md").body_offset, &*routes);
-    if (!page)
-        return false;
     HtmlWriter html;
-    html.append_raw(page->body_html);
+    html.append_raw(page.body_html);
     if (html.view() == "<p><a href=\"../manual/setup.html#install\">Guide</a></p>\n")
         return true;
     std::cerr << "Unexpected article link: " << html.view();

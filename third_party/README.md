@@ -9,8 +9,7 @@
 The local MD4C patch exposes `opener_offset` in link and image span callbacks.
 Both detail structs share the same prefix. Recheck the `markdown_references` test when updating the parser.
 The entity lookup declaration in `entity.h` uses C linkage for C++ callers.
-Heading callbacks expose the first inline content offset and the final content line's byte range.
-These locate the article title after reference definitions and explicit IDs in the original source.
+Heading callbacks expose the first inline content offset to recognize the article title after reference definitions.
 Recheck ATX, Setext and container headings with `markdown_headings` and `markdown_html`.
 The local `md_html_with_callbacks` entry point lets Folio wrap the HTML renderer's event handlers
 for the duration of a parse. Recheck heading markup and title placement with `markdown_html`.

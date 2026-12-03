@@ -11,7 +11,7 @@ namespace formlight::folio
 {
 namespace
 {
-enum class TextTarget { body, heading, raw_html, heading_suffix };
+enum class TextTarget { body, heading, raw_html };
 
 struct ReadingTime
 {
@@ -72,6 +72,44 @@ std::string_view table_cell_alignment(MD_ALIGN align)
     }
 }
 
+struct FootnoteSection
+{
+    struct Note
+    {
+        std::string body;
+        unsigned references = 0;
+    };
+    std::vector<Note> notes;
+    std::string article_html;
+
+    void reference(std::string& html, const MD_SPAN_FOOTNOTE_REF_DETAIL& ref)
+    {
+        if (notes.size() < ref.id)
+            notes.resize(ref.id);
+        notes[ref.id - 1].references = ref.ref_id;
+        std::format_to(std::back_inserter(html),
+                       "<a id=\"fnref:{0}-{1}\" href=\"#fn:{0}\" class=\"footnote-ref\"><sup>{0}</sup></a>",
+                       ref.id, ref.ref_id);
+    }
+
+    void finish(std::string& html)
+    {
+        // A later definition may cite an earlier one. Emit the list once all references are known.
+        html = std::move(article_html);
+        html.append("<div class=\"footnotes\">\n<hr />\n<ol>\n");
+        for (std::size_t i = 0; i < notes.size(); ++i)
+        {
+            const auto& note = notes[i];
+            std::format_to(std::back_inserter(html), "<li id=\"fn:{}\">\n<p>", i + 1);
+            html.append(note.body);
+            for (unsigned j = 0; j < note.references; ++j)
+                std::format_to(std::back_inserter(html), "<a href=\"#fnref:{}-{}\" class=\"footnote-back-ref\">&#8617;</a>", i + 1, j + 1);
+            html.append("</p>\n</li>\n");
+        }
+        html.append("</ol>\n</div>\n");
+    }
+};
+
 struct HtmlRenderer
 {
     std::string_view source_page;
@@ -79,7 +117,7 @@ struct HtmlRenderer
     MD_PARSER callbacks{};
     void* context{};
     std::string output;
-    FootnoteHtml footnotes;
+    FootnoteSection footnotes;
     std::string_view paragraph_checkbox;
 
     void open_code(bool math, std::string_view language)
@@ -136,15 +174,11 @@ struct HtmlRenderer
         }
         if (type == MD_BLOCK_FOOTNOTE_DEF_SECTION)
         {
-            output.append("<div class=\"footnotes\">\n<hr />\n<ol>\n");
+            output.swap(footnotes.article_html);
             return 0;
         }
         if (type == MD_BLOCK_FOOTNOTE_DEF)
-        {
-            const auto id = static_cast<const MD_BLOCK_FOOTNOTE_DEF_DETAIL*>(detail)->id;
-            std::format_to(std::back_inserter(output), "<li id=\"fn:{}\">\n<p>", id);
-            return 0;
-        }
+            return 0; // The list item is written with its complete backlinks at section end.
         if (type == MD_BLOCK_COLON_FENCE)
         {
             const auto& fence = *static_cast<const MD_BLOCK_COLON_FENCE_DETAIL*>(detail);
@@ -168,13 +202,13 @@ struct HtmlRenderer
     {
         if (type == MD_BLOCK_FOOTNOTE_DEF_SECTION)
         {
-            output.append("</ol>\n</div>\n");
+            footnotes.finish(output);
             return 0;
         }
         if (type == MD_BLOCK_FOOTNOTE_DEF)
         {
-            footnotes.backlinks(output, static_cast<const MD_BLOCK_FOOTNOTE_DEF_DETAIL*>(detail)->id);
-            output.append("</p>\n</li>\n");
+            const auto id = static_cast<const MD_BLOCK_FOOTNOTE_DEF_DETAIL*>(detail)->id;
+            output.swap(footnotes.notes[id - 1].body);
             return 0;
         }
         if (type == MD_BLOCK_COLON_FENCE)
@@ -229,7 +263,7 @@ struct HtmlRenderer
         if (type == MD_SPAN_FOOTNOTE_REF)
         {
             if (entering)
-                footnotes.reference(output, static_cast<const MD_SPAN_FOOTNOTE_REF_DETAIL*>(detail)->id);
+                footnotes.reference(output, *static_cast<const MD_SPAN_FOOTNOTE_REF_DETAIL*>(detail));
             return 0;
         }
         if (type == MD_SPAN_LATEXMATH)
@@ -255,7 +289,7 @@ struct ContentCollector
     HeadingCapture headings;
     HtmlRenderer html;
     ReadingTime reading;
-    std::string search_text;
+    MarkdownContent content;
     TextTarget target = TextTarget::body;
     unsigned nonreading_label_depth = 0;
     bool first_block = true;
@@ -283,7 +317,7 @@ int enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
     try
     {
         // A nested tight list may start immediately after its parent item's text.
-        state.search_text.push_back(' ');
+        state.content.search_text.push_back(' ');
         const bool first = state.first_block;
         if (type != MD_BLOCK_DOC && type != MD_BLOCK_BLANK)
             state.first_block = false;
@@ -301,9 +335,7 @@ int enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
         if (type == MD_BLOCK_H)
         {
             const auto& h = *static_cast<const MD_BLOCK_H_DETAIL*>(detail);
-            state.headings.begin(h.level, state.body.substr(0, h.first_line_beg),
-                                 state.body.substr(h.last_line_beg, h.last_line_end - h.last_line_beg),
-                                 first, state.html.output.size());
+            state.headings.begin(h.level, state.body.substr(0, h.first_line_beg), first, state.html.output.size());
             state.target = TextTarget::heading;
             return 0;
         }
@@ -324,8 +356,8 @@ int leave_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
     try
     {
         if (type == MD_BLOCK_H)
-            state.headings.end(state.search_text, state.html.output);
-        state.search_text.push_back(' ');
+            state.headings.end(state.content, state.html.output);
+        state.content.search_text.push_back(' ');
         state.reading.block_boundary();
         state.target = TextTarget::body;
         return type == MD_BLOCK_H ? 0 : state.html.leave_block(type, detail);
@@ -342,32 +374,18 @@ int collect_text(MD_TEXTTYPE type, const MD_CHAR* data, MD_SIZE size, void* user
     auto& state = *static_cast<ContentCollector*>(userdata);
     try
     {
-        if (state.target == TextTarget::heading_suffix)
-            return 0;
-        std::string_view chunk(data, size);
+        const std::string_view chunk(data, size);
         if (state.target == TextTarget::raw_html || type == MD_TEXT_HTML)
             return state.html.text(type, chunk);
 
         const bool heading = state.target == TextTarget::heading;
-        if (heading && type == MD_TEXT_NORMAL)
-        {
-            if (const auto prefix = state.headings.take_marker(chunk, state.html.output))
-            {
-                chunk = chunk.substr(0, prefix->size());
-                state.target = TextTarget::heading_suffix;
-            }
-        }
-        auto& text = heading ? state.headings.text() : state.search_text;
+        auto& text = heading ? state.headings.text() : state.content.search_text;
         const auto begin = text.size();
         append_markdown_text(text, type, chunk);
         if (state.nonreading_label_depth == 0 && type != MD_TEXT_LATEXMATH)
             state.reading.count(std::string_view(text).substr(begin));
 
-        const auto html_begin = state.html.output.size();
-        const int result = state.html.text(type, chunk);
-        if (heading)
-            state.headings.rendered_text(type == MD_TEXT_BR || type == MD_TEXT_SOFTBR, {html_begin, state.html.output.size()});
-        return result;
+        return state.html.text(type, chunk);
     }
     catch (...)
     {
@@ -382,24 +400,13 @@ int span_event(MD_SPANTYPE type, void* detail, void* userdata, bool entering) no
     try
     {
         const bool in_label = state.nonreading_label_depth != 0;
-        if (entering)
+        if (is_nonreading_label(type, detail))
         {
-            if (is_nonreading_label(type, detail))
+            if (entering)
                 ++state.nonreading_label_depth;
-            if (state.target == TextTarget::heading)
-                state.headings.enter_span();
-        }
-        else
-        {
-            if (is_nonreading_label(type, detail))
+            else
                 --state.nonreading_label_depth;
-            if (state.target == TextTarget::heading)
-                state.headings.leave_span();
         }
-        if (state.target == TextTarget::heading_suffix)
-            return 0;
-        if (entering && type == MD_SPAN_FOOTNOTE_REF && state.target == TextTarget::heading)
-            state.headings.rendered_text(false, {});
         return state.html.span(type, detail, entering, in_label);
     }
     catch (...)
@@ -424,9 +431,8 @@ void setup_callbacks(MD_PARSER* callbacks, void** context, void* userdata) noexc
 }
 } // namespace
 
-std::expected<MarkdownContent, HeadingIdError>
-read_markdown_content(std::string_view source_path, std::string_view source, std::size_t body_offset,
-                      const ArticleRoutes* routes)
+MarkdownContent read_markdown_content(std::string_view source_path, std::string_view source,
+                                      std::size_t body_offset, const ArticleRoutes* routes)
 {
     const auto body = markdown_body(source, body_offset);
     if (body.empty())
@@ -439,12 +445,9 @@ read_markdown_content(std::string_view source_path, std::string_view source, std
     if (result != 0)
         throw std::runtime_error("MD4C could not parse the Markdown body");
 
-    MarkdownContent content;
-    if (auto ids = collector.headings.finish(source_path, source, content, std::move(collector.html.output), collector.html.footnotes); !ids)
-        return std::unexpected(std::move(ids.error()));
-    content.search_text = std::move(collector.search_text);
-    collapse_unicode_space(content.search_text);
-    content.reading_minutes = collector.reading.minutes();
-    return content;
+    collector.content.body_html = HtmlFragment{std::move(collector.html.output)};
+    collapse_unicode_space(collector.content.search_text);
+    collector.content.reading_minutes = collector.reading.minutes();
+    return std::move(collector.content);
 }
 } // namespace formlight::folio
