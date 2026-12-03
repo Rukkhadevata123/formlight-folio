@@ -26,7 +26,7 @@ void parse_markdown(std::string_view body, MD_PARSER parser, void* userdata, con
     if (body.empty())
         return;
 
-    parser.flags |= MD_DIALECT_GITHUB;
+    parser.flags |= article_markdown_flags;
     const auto ignore_block = [](MD_BLOCKTYPE, void*, void*) { return 0; };
     const auto ignore_span = [](MD_SPANTYPE, void*, void*) { return 0; };
     if (!parser.enter_block)

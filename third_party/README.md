@@ -14,3 +14,8 @@ These locate the article title after reference definitions and explicit IDs in t
 Recheck ATX, Setext and container headings with `markdown_headings` and `markdown_html`.
 The local `md_html_with_callbacks` entry point lets Folio wrap the HTML renderer's event handlers
 for the duration of a parse. Recheck heading markup and title placement with `markdown_html`.
+
+`MD_FLAG_FOLIOMATH` resolves TeX spans on a single line before Markdown links and table separators.
+A standalone pair of dollar signs opens a verbatim block using the existing fence/container logic.
+Its code-block callback carries `fence_char == '$'` and preserves the TeX indentation.
+Run `markdown_math` when updating the parser.

@@ -2993,7 +2993,7 @@ md_build_mark_char_map(MD_CTX* ctx)
     if(ctx->parser.flags & MD_FLAG_SUPERSCRIPTS)
         ctx->mark_char_map['^'] = 1;
 
-    if(ctx->parser.flags & MD_FLAG_LATEXMATHSPANS)
+    if(ctx->parser.flags & (MD_FLAG_LATEXMATHSPANS | MD_FLAG_FOLIOMATH))
         ctx->mark_char_map['$'] = 1;
 
     if(ctx->parser.flags & MD_FLAG_HIGHLIGHT)
@@ -3252,6 +3252,51 @@ md_is_autolink(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end, int* p_missing_mai
     return false;
 }
 
+/* Resolve TeX before interpreting anything inside it as Markdown (including
+ * table pipes and backslash escapes). Cache the next possible closing run for
+ * each delimiter width so unmatched dollars only scan the line linearly. */
+static int
+md_is_folio_math_span(MD_CTX* ctx, const MD_LINE* line, OFF beg, OFF run_end,
+                      OFF next_close[2], OFF* p_content_beg, OFF* p_content_end, OFF* p_end)
+{
+    SZ width = MIN(run_end - beg, 2);
+    OFF start = beg + width;
+    OFF close = next_close[width-1];
+    OFF end;
+
+    if(beg > line->beg && !ISUNICODEWHITESPACEBEFORE(beg) && !ISUNICODEPUNCTBEFORE(beg))
+        return false;
+    if(close < start) {
+        close = start;
+        while(close < line->end) {
+            if(CH(close) == _T('$') && CH(close-1) != _T('\\') &&
+                    (width == 1 || (close+1 < line->end && CH(close+1) == _T('$'))))
+                break;
+            close++;
+        }
+        next_close[width-1] = close;
+    }
+    if(close == line->end)
+        return false;
+    end = close + width;
+    while(end < line->end && CH(end) == _T('$'))
+        end++;
+    if(end < line->end && !ISUNICODEWHITESPACE(end) && !ISUNICODEPUNCT(end))
+        return false;
+    if(ISUNICODEWHITESPACE(start) != ISUNICODEWHITESPACEBEFORE(close))
+        return false;
+    while(start < close && ISBLANK(start))
+        start++;
+    if(start == close && beg + width != close)
+        return false;
+    *p_content_beg = start;
+    *p_content_end = end - width;
+    while(*p_content_end > start && ISBLANK(*p_content_end - 1))
+        (*p_content_end)--;
+    *p_end = end;
+    return true;
+}
+
 static int
 md_collect_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table_mode)
 {
@@ -3264,6 +3309,7 @@ md_collect_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table_m
     for(line_index = 0; line_index < n_lines; line_index++) {
         const MD_LINE* line = &lines[line_index];
         OFF off = line->beg;
+        OFF next_math_close[2] = { 0, 0 };
 
         while(true) {
             CHAR ch;
@@ -3676,6 +3722,19 @@ md_collect_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table_m
 
                 while(tmp < line->end && CH(tmp) == _T('$'))
                     tmp++;
+
+                if(ctx->parser.flags & MD_FLAG_FOLIOMATH) {
+                    OFF content_beg, content_end, end;
+                    if(md_is_folio_math_span(ctx, line, off, tmp, next_math_close, &content_beg, &content_end, &end)) {
+                        ADD_MARK(ch, off, content_beg, 0);
+                        ADD_MARK(ch, content_end, end, 0);
+                        md_resolve_range(ctx, ctx->n_marks-2, ctx->n_marks-1);
+                        off = end;
+                    } else {
+                        off = tmp;
+                    }
+                    continue;
+                }
 
                 if(tmp - off <= 2) {
                     unsigned flags = MD_MARK_POTENTIAL_OPENER | MD_MARK_POTENTIAL_CLOSER;
@@ -4997,15 +5056,18 @@ md_process_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)
                     }
                     break;
 
-                case '$':
+                case '$': {
+                    MD_SPANTYPE span_type = ((ctx->parser.flags & MD_FLAG_FOLIOMATH) || (mark->end - off) % 2)
+                                            ? MD_SPAN_LATEXMATH : MD_SPAN_LATEXMATH_DISPLAY;
                     if(mark->flags & MD_MARK_OPENER) {
-                        MD_ENTER_SPAN((mark->end - off) % 2 ? MD_SPAN_LATEXMATH : MD_SPAN_LATEXMATH_DISPLAY, NULL);
+                        MD_ENTER_SPAN(span_type, NULL);
                         text_type = MD_TEXT_LATEXMATH;
                     } else {
-                        MD_LEAVE_SPAN((mark->end - off) % 2 ? MD_SPAN_LATEXMATH : MD_SPAN_LATEXMATH_DISPLAY, NULL);
+                        MD_LEAVE_SPAN(span_type, NULL);
                         text_type = MD_TEXT_NORMAL;
                     }
                     break;
+                }
 
                 case '[':       /* Footnote reference, link, wiki link, or image. */
                 case '!':
@@ -6185,7 +6247,18 @@ md_is_opening_code_fence(MD_CTX* ctx, OFF beg, OFF* p_end)
     while(off < ctx->size && CH(off) == CH(beg))
         off++;
 
-    /* Fence must have at least three characters. */
+    /* TeX fences have exactly two dollars, with no language or info string. */
+    if(CH(beg) == _T('$')) {
+        if(off - beg != 2)
+            return false;
+        while(off < ctx->size && ISBLANK(off))
+            off++;
+        if(off < ctx->size && !ISNEWLINE(off))
+            return false;
+        ctx->code_fence_length = 2;
+        *p_end = off;
+        return true;
+    }
     if(off - beg < 3)
         return false;
 
@@ -6730,10 +6803,23 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
 
             /* Change indentation accordingly to the initial code fence. */
             if(n_parents == ctx->n_containers) {
-                if(line->indent > pivot_line->indent)
-                    line->indent -= pivot_line->indent;
-                else
-                    line->indent = 0;
+                if(CH(pivot_line->beg) == _T('$')) {
+                    /* Keep TeX indentation byte-for-byte after any quote/list prefix.
+                     * If the prefix ends inside a tab, emit its remaining columns. */
+                    unsigned prefix_columns = total_indent - line->indent;
+                    unsigned column = 0;
+                    OFF pos = beg;
+                    while(column < prefix_columns && pos < line->beg) {
+                        column = (CH(pos) == _T('\t') ? (column + 4) & ~3u : column + 1);
+                        pos++;
+                    }
+                    if(column >= prefix_columns) {
+                        line->beg = pos;
+                        line->indent = column - prefix_columns;
+                    }
+                } else {
+                    line->indent -= MIN(line->indent, pivot_line->indent);
+                }
 
                 line->type = MD_LINE_FENCEDCODE;
                 break;
@@ -6945,7 +7031,8 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
 
         /* Check whether we are starting code fence. */
         if(line->indent < ctx->code_indent_offset  &&
-                off < ctx->size  &&  ISANYOF2(off, _T('`'), _T('~')))
+                off < ctx->size  &&  (ISANYOF2(off, _T('`'), _T('~')) ||
+                    ((ctx->parser.flags & MD_FLAG_FOLIOMATH) && CH(off) == _T('$'))))
         {
             if(md_is_opening_code_fence(ctx, off, &off)) {
                 line->type = MD_LINE_FENCEDCODE;

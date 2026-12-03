@@ -46,9 +46,9 @@ bool is_mermaid(std::string_view language)
     return std::ranges::equal(language, std::string_view("mermaid"), {}, lower);
 }
 
-bool excluded_reading_span(MD_SPANTYPE type, const void* detail)
+bool is_nonreading_label(MD_SPANTYPE type, const void* detail)
 {
-    return type == MD_SPAN_IMG || type == MD_SPAN_LATEXMATH || type == MD_SPAN_LATEXMATH_DISPLAY ||
+    return type == MD_SPAN_IMG ||
            (type == MD_SPAN_A && static_cast<const MD_SPAN_A_DETAIL*>(detail)->is_autolink);
 }
 
@@ -60,8 +60,8 @@ struct ContentCollector
     std::string_view candidate;
     unsigned span_depth = 0;
     ReadingTime reading;
-    unsigned excluded_reading_spans = 0;
-    bool in_mermaid = false;
+    unsigned nonreading_label_depth = 0;
+    bool exclude_block_from_reading = false;
     TextTarget target = TextTarget::body;
     bool previous_break = false;
     MD_PARSER html_renderer{};
@@ -175,9 +175,20 @@ int enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
             collector.first_block = false;
         if (type == MD_BLOCK_CODE)
         {
-            const auto language = decode_attribute(static_cast<const MD_BLOCK_CODE_DETAIL*>(detail)->lang);
-            collector.in_mermaid = is_mermaid(language);
-            append_code_block_open(collector.html, language);
+            const auto& code = *static_cast<const MD_BLOCK_CODE_DETAIL*>(detail);
+            if (code.fence_char == '$')
+            {
+                collector.exclude_block_from_reading = true;
+                if (!collector.html.empty() && collector.html.back() != '\n')
+                    collector.html.push_back('\n');
+                collector.html.append("<div class=\"math\">\n\\[\n");
+            }
+            else
+            {
+                const auto language = decode_attribute(code.lang);
+                collector.exclude_block_from_reading = is_mermaid(language);
+                append_code_block_open(collector.html, language);
+            }
             return 0;
         }
         if (type != MD_BLOCK_H)
@@ -224,12 +235,18 @@ int leave_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
         collector.target = TextTarget::body;
         if (type == MD_BLOCK_H)
             return 0;
-        const int result = collector.html_renderer.leave_block(type, detail, collector.html_context);
         if (type == MD_BLOCK_CODE)
         {
-            collector.in_mermaid = false;
-            collector.html.append("</div>\n");
+            collector.exclude_block_from_reading = false;
+            if (static_cast<const MD_BLOCK_CODE_DETAIL*>(detail)->fence_char == '$')
+            {
+                collector.html.append("\\]</div>\n");
+                return 0;
+            }
         }
+        const int result = collector.html_renderer.leave_block(type, detail, collector.html_context);
+        if (type == MD_BLOCK_CODE)
+            collector.html.append("</div>\n");
         return result;
     }
     catch (...)
@@ -290,7 +307,7 @@ int collect_text(MD_TEXTTYPE type, const MD_CHAR* data, MD_SIZE size, void* user
         default:
             text.append(data, size);
         }
-        if (!collector.in_mermaid && collector.excluded_reading_spans == 0)
+        if (!collector.exclude_block_from_reading && collector.nonreading_label_depth == 0 && type != MD_TEXT_LATEXMATH)
             collector.reading.count(std::string_view(text).substr(begin));
         const auto html_begin = collector.html.size();
         const int result = collector.html_renderer.text(type, data, size, collector.html_context);
@@ -317,19 +334,38 @@ void setup_callbacks(MD_PARSER* callbacks, void** context, void* userdata) noexc
     parser.leave_block = leave_block;
     parser.enter_span = [](MD_SPANTYPE type, void* detail, void* userdata) {
         auto& collector = *static_cast<ContentCollector*>(userdata);
-        if (excluded_reading_span(type, detail))
-            ++collector.excluded_reading_spans;
+        if (is_nonreading_label(type, detail))
+            ++collector.nonreading_label_depth;
         if (collector.target == TextTarget::heading)
             ++collector.span_depth;
+        if (type == MD_SPAN_LATEXMATH)
+        {
+            // Image labels carry text in an HTML attribute and cannot contain tags.
+            if (collector.target != TextTarget::heading_suffix && collector.nonreading_label_depth == 0)
+            {
+                constexpr std::string_view open = "<span class=\"math\">\\(";
+                append_html(open.data(), static_cast<MD_SIZE>(open.size()), userdata);
+            }
+            return 0;
+        }
         return collector.target == TextTarget::heading_suffix ? 0 :
             collector.html_renderer.enter_span(type, detail, collector.html_context);
     };
     parser.leave_span = [](MD_SPANTYPE type, void* detail, void* userdata) {
         auto& collector = *static_cast<ContentCollector*>(userdata);
-        if (excluded_reading_span(type, detail))
-            --collector.excluded_reading_spans;
+        if (is_nonreading_label(type, detail))
+            --collector.nonreading_label_depth;
         if (collector.target == TextTarget::heading)
             --collector.span_depth;
+        if (type == MD_SPAN_LATEXMATH)
+        {
+            if (collector.target != TextTarget::heading_suffix && collector.nonreading_label_depth == 0)
+            {
+                constexpr std::string_view close = "\\)</span>";
+                append_html(close.data(), static_cast<MD_SIZE>(close.size()), userdata);
+            }
+            return 0;
+        }
         return collector.target == TextTarget::heading_suffix ? 0 :
             collector.html_renderer.leave_span(type, detail, collector.html_context);
     };
