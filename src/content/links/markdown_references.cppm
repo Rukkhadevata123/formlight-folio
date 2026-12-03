@@ -15,6 +15,6 @@ export struct MarkdownReference
     std::size_t column;       // One-based UTF-16 code units.
 };
 
-// Parse the unmodified suffix starting at body_offset. Return owned references in source order.
+// Return emitted link and image destinations in source order, located in the unmodified source.
 export std::vector<MarkdownReference> read_markdown_references(std::string_view source, std::size_t body_offset = 0);
 }

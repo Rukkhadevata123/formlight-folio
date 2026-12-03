@@ -13,6 +13,7 @@ namespace
 struct Collector
 {
     std::vector<MarkdownReference> references;
+    unsigned image_depth = 0;
     std::exception_ptr error;
 
     void add(ReferenceKind kind, const MD_ATTRIBUTE& target, MD_OFFSET offset)
@@ -32,9 +33,10 @@ int enter_span(MD_SPANTYPE type, void* detail, void* userdata) noexcept
         if (type == MD_SPAN_IMG)
         {
             const auto& image = *static_cast<const MD_SPAN_IMG_DETAIL*>(detail);
-            collector.add(ReferenceKind::image, image.src, image.opener_offset);
+            if (collector.image_depth++ == 0)
+                collector.add(ReferenceKind::image, image.src, image.opener_offset);
         }
-        else
+        else if (collector.image_depth == 0)
         {
             const auto& link = *static_cast<const MD_SPAN_A_DETAIL*>(detail);
             collector.add(ReferenceKind::link, link.href, link.opener_offset);
@@ -47,6 +49,13 @@ int enter_span(MD_SPANTYPE type, void* detail, void* userdata) noexcept
         collector.error = std::current_exception();
         return 1;
     }
+}
+
+int leave_span(MD_SPANTYPE type, void*, void* userdata) noexcept
+{
+    if (type == MD_SPAN_IMG)
+        --static_cast<Collector*>(userdata)->image_depth;
+    return 0;
 }
 
 void locate_references(std::string_view source, std::size_t body_offset, std::vector<MarkdownReference>& references)
@@ -68,13 +77,14 @@ void locate_references(std::string_view source, std::size_t body_offset, std::ve
 
 std::vector<MarkdownReference> read_markdown_references(std::string_view source, std::size_t body_offset)
 {
-    const auto body = source.substr(body_offset);
+    const auto body = markdown_body(source, body_offset);
     MD_PARSER parser{};
     parser.enter_span = enter_span;
+    parser.leave_span = leave_span;
     Collector collector{};
     parse_markdown(body, parser, &collector, collector.error);
 
-    locate_references(source, body_offset, collector.references);
+    locate_references(source, source.size() - body.size(), collector.references);
     return std::move(collector.references);
 }
 }

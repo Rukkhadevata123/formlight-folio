@@ -13,17 +13,23 @@ auto segments(std::string_view path)
 
 std::optional<std::string> source_target(std::string_view page, std::string_view path)
 {
+    // Browser paths clamp at the host root. Source-relative paths may only resolve inside content/.
+    const bool from_host = page.starts_with('/');
+    if (from_host)
+        page.remove_prefix(1);
     auto parts = segments(page) | std::ranges::to<std::vector>();
-    parts.pop_back(); // The reference starts in the source article's directory.
+    if (!parts.empty())
+        parts.pop_back();
     for (auto segment : segments(path))
     {
         if (segment.empty() || segment == ".")
             continue;
         if (segment == "..")
         {
-            if (parts.empty())
+            if (!parts.empty())
+                parts.pop_back();
+            else if (!from_host)
                 return std::nullopt;
-            parts.pop_back();
         }
         else
             parts.push_back(segment);
@@ -34,6 +40,28 @@ std::optional<std::string> source_target(std::string_view page, std::string_view
     if (!target.empty() && (last_segment.empty() || last_segment == "." || last_segment == ".."))
         target += '/';
     return target;
+}
+
+// If the renderer kept a local URL verbatim, the browser resolves it from the published page.
+std::optional<std::string> unchanged_output_path(std::string_view target, std::string_view deployment_path,
+                                                 std::string_view published_page)
+{
+    const auto path = target.substr(0, target.find_first_of("?#"));
+    if (path.empty() || path.starts_with("//") || path.substr(0, path.find('/')).contains(':'))
+        return std::nullopt;
+
+    const bool absolute = path.starts_with('/');
+    const auto decoded = decode_url_path(absolute ? path.substr(1) : path);
+    if (!decoded || decoded->starts_with('/'))
+        return std::nullopt;
+    const auto base = absolute ? std::string("/") : std::string(deployment_path).append(published_page);
+    const auto normalized = source_target(base, *decoded);
+    const auto prefix = deployment_path.substr(1);
+    if (normalized->starts_with(prefix))
+        return normalized->substr(prefix.size());
+    if (!prefix.empty() && *normalized == prefix.substr(0, prefix.size() - 1))
+        return std::string{};
+    return std::nullopt;
 }
 
 std::string relative_href(std::string_view from_page, std::string_view to_page)
@@ -95,5 +123,42 @@ ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string_view s
     auto href = relative_href(from->second, *output);
     href += target.substr(path.size());
     return {std::move(href), std::move(output)};
+}
+
+std::string MissingLinkTarget::format() const
+{
+    const auto kind = reference.kind == ReferenceKind::image ? "image" : "link";
+    return std::format("{}({},{}): warning: {} target '{}' is not published (output '{}')",
+                       source_path, reference.line, reference.column, kind, reference.target, output_path);
+}
+
+std::vector<MissingLinkTarget> find_missing_link_targets(const ArticleRoutes& routes,
+    const PublishedFiles& published_files, std::string_view source_page,
+    std::span<const MarkdownReference> references, std::string_view deployment_path)
+{
+    if (!deployment_path.starts_with('/') || !deployment_path.ends_with('/'))
+        throw std::invalid_argument("Deployment path must start and end with '/'");
+
+    const auto from = routes.find(source_page);
+    if (from == routes.end() || source_page.empty())
+        throw std::invalid_argument("Referring article has no output route: " + std::string(source_page));
+
+    std::vector<MissingLinkTarget> missing;
+    for (const auto& reference : references)
+    {
+        auto output = resolve_article_link(routes, source_page, reference).output_path;
+        if (!output)
+            output = unchanged_output_path(reference.target, deployment_path, from->second);
+        if (!output || published_files.contains(*output))
+            continue;
+
+        auto index = *output;
+        if (!index.empty() && !index.ends_with('/'))
+            index += '/';
+        index += "index.html";
+        if (!published_files.contains(index))
+            missing.push_back({std::string(source_page), reference, std::move(*output)});
+    }
+    return missing;
 }
 }

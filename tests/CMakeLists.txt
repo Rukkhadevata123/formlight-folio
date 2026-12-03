@@ -34,6 +34,10 @@ add_executable(article_links_test article_links.cpp)
 target_link_libraries(article_links_test PRIVATE formlight_markdown)
 add_test(NAME article_links COMMAND article_links_test)
 
+add_executable(link_diagnostics_test link_diagnostics.cpp)
+target_link_libraries(link_diagnostics_test PRIVATE formlight_markdown)
+add_test(NAME link_diagnostics COMMAND link_diagnostics_test)
+
 add_executable(frontmatter_test frontmatter.cpp)
 target_link_libraries(frontmatter_test PRIVATE formlight_markdown)
 add_test(NAME frontmatter COMMAND frontmatter_test)
