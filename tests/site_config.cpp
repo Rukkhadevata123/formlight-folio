@@ -323,6 +323,53 @@ void theme_hero()
                  1, 38, "hero.full_screen", "theme.toml");
 }
 
+void hero_background()
+{
+    using formlight::folio::HeroBackgroundMode;
+    const ConfigDirectory directory;
+    const auto& path = directory.path;
+    for (auto source : {"[hero]", "[hero.background]", "hero.background.mode = 'none'"})
+    {
+        write_config(path, source, "theme.toml");
+        const auto config = load_site_config(path);
+        require(config && config->theme.hero, "expected a hero with default background");
+        const auto& background = config->theme.hero->background;
+        require(background.mode == HeroBackgroundMode::none && !background.image, "expected no background image by default");
+    }
+
+    write_config(path, "[hero]\nimage = 'emblem.svg'\n[hero.background]\n"
+                       "image = ' /images/\u661f sky.svg?v=2#night '\nmode = 'image'", "theme.toml");
+    const auto local = load_site_config(path);
+    require(local && local->theme.hero && local->theme.hero->image == "emblem.svg", "expected a separate hero emblem");
+    const auto& background = local->theme.hero->background;
+    require(background.mode == HeroBackgroundMode::image && background.image == "images/%E6%98%9F%20sky.svg?v=2#night",
+            "expected a normalized site-relative background");
+
+    write_config(path, "[hero.background]\nmode = 'bing'", "theme.toml");
+    const auto bing = load_site_config(path);
+    require(bing && bing->theme.hero && bing->theme.hero->background.mode == HeroBackgroundMode::bing &&
+            !bing->theme.hero->background.image, "expected bing mode to accept an absent image");
+
+    for (auto mode : {"none", "bing"})
+    {
+        write_config(path, std::format("[hero.background]\nmode = '{}'\nimage = 'HTTPS://CDN.Example:443/sky.jpg'", mode),
+                     "theme.toml");
+        const auto config = load_site_config(path);
+        require(config && config->theme.hero && config->theme.hero->background.image == "https://cdn.example/sky.jpg",
+                std::format("expected a normalized optional image in {} mode", mode));
+    }
+
+    error_at(path, "[hero]\nbackground = false", 2, 14, "hero.background must be a table", "theme.toml");
+    error_at(path, "[hero.background]\n colour = 'blue'", 2, 2, "hero.background.colour", "theme.toml");
+    error_at(path, "[hero.background]\nmode = 1", 2, 8, "hero.background.mode", "theme.toml");
+    for (auto mode : {"", "Bing", " image ", "video"})
+        error_at(path, std::format("[hero.background]\r\nmode = '{}'", mode), 2, 8, "hero.background.mode", "theme.toml");
+    error_at(path, "[hero.background]\nmode = 'image'", 2, 8, "hero.background.image is required", "theme.toml");
+    error_at(path, "[hero.background]\nmode = 'image'\nimage = ' \u3000'", 3, 9, "hero.background.image is required", "theme.toml");
+    error_at(path, "[hero.background]\nmode = 'bing'\nimage = true", 3, 9, "hero.background.image", "theme.toml");
+    error_at(path, "[hero.background]\nmode = 'none'\nimage = '../sky.jpg'", 3, 9, "hero.background.image", "theme.toml");
+}
+
 void invalid_config(const fs::path& directory)
 {
     error_at(directory, "site = false", 1, 8, "site must be a table");
@@ -366,6 +413,7 @@ int main()
         site_author(directory.path);
         theme_brand();
         theme_hero();
+        hero_background();
         invalid_config(directory.path);
     }
     catch (const std::exception& error)

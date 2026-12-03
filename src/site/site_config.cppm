@@ -18,12 +18,21 @@ export struct BrandConfig
     std::optional<std::string> image;
 };
 
+export enum class HeroBackgroundMode { none, image, bing };
+
+export struct HeroBackgroundConfig
+{
+    HeroBackgroundMode mode = HeroBackgroundMode::none;
+    std::optional<std::string> image;
+};
+
 export struct HeroConfig
 {
     std::optional<std::string> title;
     std::optional<std::string> description;
     std::optional<std::string> image;
     bool full_screen = false;
+    HeroBackgroundConfig background;
 };
 
 export struct ThemeConfig

@@ -58,6 +58,45 @@ FieldResult read_brand(const ConfigFile& file, const toml::node& node, BrandConf
     return {};
 }
 
+FieldResult read_hero_background(const ConfigFile& file, const toml::node& node, HeroBackgroundConfig& background)
+{
+    const auto* table = node.as_table();
+    if (!table)
+        return file.error_at(node.source().begin, "hero.background must be a table");
+    for (const auto& [key, value] : *table)
+        if (key != "mode" && key != "image")
+            return file.error_at(key.source().begin, std::format("unknown theme configuration field: hero.background.{}", key.str()));
+
+    const auto* mode = table->get("mode");
+    if (mode)
+    {
+        const auto* text = mode->as_string();
+        if (!text)
+            return file.error_at(mode->source().begin, "hero.background.mode must be a string");
+        if (text->get() == "none")
+            background.mode = HeroBackgroundMode::none;
+        else if (text->get() == "image")
+            background.mode = HeroBackgroundMode::image;
+        else if (text->get() == "bing")
+            background.mode = HeroBackgroundMode::bing;
+        else
+            return file.error_at(mode->source().begin, "hero.background.mode must be none, image or bing");
+    }
+
+    const auto* image = table->get("image");
+    if (image)
+    {
+        if (auto result = read_image(file, *image, "hero.background.image", background.image); !result)
+            return result;
+    }
+    if (background.mode == HeroBackgroundMode::image && !background.image)
+    {
+        const auto position = image ? image->source().begin : mode->source().begin;
+        return file.error_at(position, "hero.background.image is required in image mode");
+    }
+    return {};
+}
+
 FieldResult read_hero(const ConfigFile& file, const toml::node& node, HeroConfig& hero)
 {
     if (!node.is_table())
@@ -78,7 +117,9 @@ FieldResult read_hero(const ConfigFile& file, const toml::node& node, HeroConfig
                 return file.error_at(value.source().begin, "hero.full_screen must be a boolean");
             hero.full_screen = flag->get();
         }
-        else if (key != "background")
+        else if (key == "background")
+            result = read_hero_background(file, value, hero.background);
+        else
             return file.error_at(key.source().begin, std::format("unknown theme configuration field: hero.{}", key.str()));
         if (!result)
             return result;
