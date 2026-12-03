@@ -15,6 +15,9 @@ Recheck ATX, Setext and container headings with `markdown_headings` and `markdow
 The local `md_html_with_callbacks` entry point lets Folio wrap the HTML renderer's event handlers
 for the duration of a parse. Recheck heading markup and title placement with `markdown_html`.
 
+The table parser checks header width against the delimiter row before emitting table events.
+Run `markdown_tables` when updating it, including headers with escaped pipes and inline spans.
+
 `MD_FLAG_FOLIOMATH` resolves TeX spans on a single line before Markdown links and table separators.
 A standalone pair of dollar signs opens a verbatim block using the existing fence/container logic.
 Its code-block callback carries `fence_char == '$'` and preserves the TeX indentation.

@@ -46,6 +46,10 @@ add_executable(markdown_html_test markdown_html.cpp)
 target_link_libraries(markdown_html_test PRIVATE formlight_markdown formlight_theme)
 add_test(NAME markdown_html COMMAND markdown_html_test)
 
+add_executable(markdown_tables_test markdown_tables.cpp)
+target_link_libraries(markdown_tables_test PRIVATE formlight_markdown)
+add_test(NAME markdown_tables COMMAND markdown_tables_test)
+
 add_executable(markdown_math_test markdown_math.cpp)
 target_link_libraries(markdown_math_test PRIVATE formlight_markdown)
 add_test(NAME markdown_math COMMAND markdown_math_test)

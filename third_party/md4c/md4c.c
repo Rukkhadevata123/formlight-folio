@@ -5343,18 +5343,23 @@ abort:
     return ret;
 }
 
+typedef struct MD_TABLE_ROW_tag {
+    OFF* cell_begs;
+    int cell_count;
+} MD_TABLE_ROW;
+
 static int
-md_process_table_row(MD_CTX* ctx, MD_BLOCKTYPE cell_type, OFF beg, OFF end,
-                     const MD_ALIGN* align, int col_count)
+md_split_table_row(MD_CTX* ctx, MD_LINE line, MD_TABLE_ROW* row)
 {
-    MD_LINE line;
     OFF* cell_begs = NULL;
     int i, j, k, n;
     int ret = 0;
     MD_MARK* mark = NULL;
 
-    line.beg = beg;
-    line.end = end;
+    while(line.beg < line.end && ISWHITESPACE(line.beg))
+        line.beg++;
+    while(line.end > line.beg && ISWHITESPACE(line.end-1))
+        line.end--;
 
     /* Break the line into table cells by identifying pipe characters who
      * form the cell boundary. */
@@ -5373,19 +5378,35 @@ md_process_table_row(MD_CTX* ctx, MD_BLOCKTYPE cell_type, OFF beg, OFF end,
 
     /* First cell of the row may or may not be started with '|'. */
     if(ctx->table_cell_boundaries_head < 0  ||
-       ctx->marks[ctx->table_cell_boundaries_head].beg > beg)
-        cell_begs[j++] = beg;
+       ctx->marks[ctx->table_cell_boundaries_head].beg > line.beg)
+        cell_begs[j++] = line.beg;
     for(i = ctx->table_cell_boundaries_head; i >= 0; i = ctx->marks[i].next) {
         mark = &ctx->marks[i];
         for(k = 0; k < (int)(mark->end - mark->beg); k++)
             cell_begs[j++] = mark->beg + k + 1;
     }
-    if(mark == NULL || mark->end < end)
-        cell_begs[j++] = end+1;
+    if(mark == NULL || mark->end < line.end)
+        cell_begs[j++] = line.end+1;
+
+    row->cell_begs = cell_begs;
+    row->cell_count = j-1;
+
+abort:
+    ctx->table_cell_boundaries_head = -1;
+    ctx->table_cell_boundaries_tail = -1;
+    return ret;
+}
+
+static int
+md_process_table_row(MD_CTX* ctx, MD_BLOCKTYPE cell_type, const MD_TABLE_ROW* row,
+                     const MD_ALIGN* align, int col_count)
+{
+    int i, ret = 0;
+    const OFF* cell_begs = row->cell_begs;
 
     /* Process cells. */
     MD_ENTER_BLOCK(MD_BLOCK_TR, NULL);
-    for(i = 0; i < j-1 && i < col_count; i++)
+    for(i = 0; i < row->cell_count && i < col_count; i++)
         MD_CHECK(md_process_table_cell(ctx, cell_type, align[i], cell_begs[i], cell_begs[i+1]-1));
     /* Make sure we report enough table cells even if the current table contains
      * too few of them. */
@@ -5394,17 +5415,14 @@ md_process_table_row(MD_CTX* ctx, MD_BLOCKTYPE cell_type, OFF beg, OFF end,
     MD_LEAVE_BLOCK(MD_BLOCK_TR, NULL);
 
 abort:
-    free(cell_begs);
-
-    ctx->table_cell_boundaries_head = -1;
-    ctx->table_cell_boundaries_tail = -1;
-
     return ret;
 }
 
 static int
-md_process_table_block_contents(MD_CTX* ctx, int col_count, const MD_LINE* lines, MD_SIZE n_lines)
+md_process_table_block_contents(MD_CTX* ctx, int col_count, const MD_LINE* lines, MD_SIZE n_lines,
+                                const MD_TABLE_ROW* header)
 {
+    MD_TABLE_ROW row = { 0 };
     MD_ALIGN* align;
     MD_SIZE line_index;
     int ret = 0;
@@ -5423,20 +5441,22 @@ md_process_table_block_contents(MD_CTX* ctx, int col_count, const MD_LINE* lines
     md_analyze_table_alignment(ctx, lines[1].beg, lines[1].end, align, col_count);
 
     MD_ENTER_BLOCK(MD_BLOCK_THEAD, NULL);
-    MD_CHECK(md_process_table_row(ctx, MD_BLOCK_TH,
-                        lines[0].beg, lines[0].end, align, col_count));
+    MD_CHECK(md_process_table_row(ctx, MD_BLOCK_TH, header, align, col_count));
     MD_LEAVE_BLOCK(MD_BLOCK_THEAD, NULL);
 
     if(n_lines > 2) {
         MD_ENTER_BLOCK(MD_BLOCK_TBODY, NULL);
         for(line_index = 2; line_index < n_lines; line_index++) {
-            MD_CHECK(md_process_table_row(ctx, MD_BLOCK_TD,
-                     lines[line_index].beg, lines[line_index].end, align, col_count));
+            MD_CHECK(md_split_table_row(ctx, lines[line_index], &row));
+            MD_CHECK(md_process_table_row(ctx, MD_BLOCK_TD, &row, align, col_count));
+            free(row.cell_begs);
+            row.cell_begs = NULL;
         }
         MD_LEAVE_BLOCK(MD_BLOCK_TBODY, NULL);
     }
 
 abort:
+    free(row.cell_begs);
     free(align);
     return ret;
 }
@@ -5613,6 +5633,7 @@ md_process_leaf_block(MD_CTX* ctx, MD_BLOCK* block)
     MD_ATTRIBUTE_BUILD info_build = { 0 };
     MD_ATTRIBUTE_BUILD lang_build = { 0 };
     int is_in_tight_list;
+    MD_TABLE_ROW table_header = { 0 };
     int clean_fence_code_detail = false;
     int ret = 0;
 
@@ -5639,6 +5660,15 @@ md_process_leaf_block(MD_CTX* ctx, MD_BLOCK* block)
                 block->type = MD_BLOCK_P;
             }
         }
+    }
+
+    if(block->type == MD_BLOCK_TABLE) {
+        const MD_LINE* lines = (const MD_LINE*)(block + 1);
+        /* Validate the header before emitting table events. Reuse its cell
+         * boundaries when rendering, including those protected by inline syntax. */
+        MD_CHECK(md_split_table_row(ctx, lines[0], &table_header));
+        if(table_header.cell_count != block->data)
+            block->type = MD_BLOCK_P;
     }
 
     memset(&det, 0, sizeof(det));
@@ -5704,7 +5734,7 @@ md_process_leaf_block(MD_CTX* ctx, MD_BLOCK* block)
 
         case MD_BLOCK_TABLE:
             MD_CHECK(md_process_table_block_contents(ctx, block->data,
-                            (const MD_LINE*)(block + 1), block->n_lines));
+                            (const MD_LINE*)(block + 1), block->n_lines, &table_header));
             break;
 
         default:
@@ -5717,6 +5747,7 @@ md_process_leaf_block(MD_CTX* ctx, MD_BLOCK* block)
         MD_LEAVE_BLOCK(block->type, (void*) &det);
 
 abort:
+    free(table_header.cell_begs);
     if(clean_fence_code_detail) {
         md_free_attribute(ctx, &info_build);
         md_free_attribute(ctx, &lang_build);

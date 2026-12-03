@@ -60,6 +60,17 @@ bool is_nonreading_label(MD_SPANTYPE type, const void* detail)
            (type == MD_SPAN_A && static_cast<const MD_SPAN_A_DETAIL*>(detail)->is_autolink);
 }
 
+std::string_view table_cell_alignment(MD_ALIGN align)
+{
+    switch (align)
+    {
+    case MD_ALIGN_LEFT:   return "left";
+    case MD_ALIGN_CENTER: return "center";
+    case MD_ALIGN_RIGHT:  return "right";
+    default:              return {};
+    }
+}
+
 struct HtmlRenderer
 {
     MD_PARSER callbacks{};
@@ -97,6 +108,16 @@ struct HtmlRenderer
             const auto& fence = *static_cast<const MD_BLOCK_COLON_FENCE_DETAIL*>(detail);
             append_container_open(output, {fence.kind, fence.kind_size}, decode_attribute(fence.title));
             return 0;
+        }
+        if (type == MD_BLOCK_TH || type == MD_BLOCK_TD)
+        {
+            const auto align = table_cell_alignment(static_cast<const MD_BLOCK_TD_DETAIL*>(detail)->align);
+            if (!align.empty())
+            {
+                const auto tag = type == MD_BLOCK_TH ? "th" : "td";
+                std::format_to(std::back_inserter(output), "<{} style=\"text-align: {};\">", tag, align);
+                return 0;
+            }
         }
         return callbacks.enter_block(type, detail, context);
     }
