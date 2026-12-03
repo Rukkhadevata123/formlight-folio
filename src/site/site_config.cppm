@@ -21,6 +21,8 @@ export struct SiteConfig
     std::int32_t page_size = 20;
     License license{};
     std::vector<NavigationItem> navigation;
+    bool strict_links = false;
+    std::uint16_t port = 8080;
 };
 
 export struct SiteConfigError

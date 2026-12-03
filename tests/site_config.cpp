@@ -51,6 +51,7 @@ void check_defaults(const fs::path& directory)
             "expected no sharing metadata and 20 entries per page by default");
     require(std::holds_alternative<UnspecifiedLicense>(config->license), "expected an unspecified site license");
     require(config->navigation.empty(), "expected an empty navigation menu");
+    require(!config->strict_links && config->port == 8080, "expected non-strict link checks and port 8080 by default");
 }
 
 void error_at(const fs::path& directory, std::string_view source, std::size_t line, std::size_t column,
@@ -187,6 +188,34 @@ void invalid_navigation(const fs::path& directory)
                  3, 8, "navigation[0].link");
 }
 
+void build_and_server_options(const fs::path& directory)
+{
+    write_config(directory, "[build]\n[server]");
+    check_defaults(directory);
+
+    write_config(directory, "[build]\nstrict_links = true");
+    const auto build = load_site_config(directory);
+    require(build && build->strict_links && build->port == 8080, "expected strict link checks with the default port");
+
+    write_config(directory, "server.port = 1");
+    const auto server = load_site_config(directory);
+    require(server && server->port == 1 && !server->strict_links, "expected port 1 with default link checks");
+
+    write_config(directory, "[site]\ntitle = 'Notes'\n[server]\nport = 65535\n[build]\nstrict_links = false");
+    const auto combined = load_site_config(directory);
+    require(combined && combined->port == 65535 && !combined->strict_links && combined->title == "Notes",
+            "expected the maximum port and explicit non-strict link checks alongside site metadata");
+
+    error_at(directory, "build = false", 1, 9, "build must be a table");
+    error_at(directory, "server = []", 1, 10, "server must be a table");
+    error_at(directory, "[build]\nstrict_links = true\n typo = false", 3, 2, "build.typo");
+    error_at(directory, "[server]\n ports = [8080]", 2, 2, "server.ports");
+    for (auto flag : {"'true'", "1", "[]"})
+        error_at(directory, std::format("[build]\r\nstrict_links = {}", flag), 2, 16, "build.strict_links");
+    for (auto port : {"0", "-1", "65536", "4294967297", "8080.0", "'8080'", "true"})
+        error_at(directory, std::format("[server]\r\nport = {}", port), 2, 8, "server.port");
+}
+
 void invalid_config(const fs::path& directory)
 {
     error_at(directory, "site = false", 1, 8, "site must be a table");
@@ -226,6 +255,7 @@ int main()
         site_licenses(directory.path);
         navigation_items(directory.path);
         invalid_navigation(directory.path);
+        build_and_server_options(directory.path);
         invalid_config(directory.path);
     }
     catch (const std::exception& error)

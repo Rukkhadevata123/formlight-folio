@@ -11,6 +11,22 @@ namespace formlight::folio
 {
 namespace
 {
+// An absent section or field leaves the corresponding option at its default.
+std::expected<const toml::node*, SiteConfigError>
+read_single_field_section(const toml::table& root, std::string_view section, std::string_view field, const auto& error_at)
+{
+    const auto* node = root.get(section);
+    if (!node)
+        return nullptr;
+    const auto* table = node->as_table();
+    if (!table)
+        return error_at(node->source().begin, std::format("{} must be a table", section));
+    for (const auto& [key, value] : *table)
+        if (key.str() != field)
+            return error_at(key.source().begin, std::format("unknown configuration field: {}.{}", section, key.str()));
+    return table->get(field);
+}
+
 std::expected<std::vector<NavigationItem>, SiteConfigError>
 read_navigation(const toml::node& node, const auto& error_at)
 {
@@ -77,6 +93,28 @@ std::expected<SiteConfig, SiteConfigError> parse_config(const std::filesystem::p
         }
 
         SiteConfig config;
+        auto strict_links = read_single_field_section(root, "build", "strict_links", error_at);
+        if (!strict_links)
+            return std::unexpected(std::move(strict_links.error()));
+        if (const auto* node = *strict_links)
+        {
+            const auto* flag = node->as_boolean();
+            if (!flag)
+                return error_at(node->source().begin, "build.strict_links must be a boolean");
+            config.strict_links = flag->get();
+        }
+
+        auto port = read_single_field_section(root, "server", "port", error_at);
+        if (!port)
+            return std::unexpected(std::move(port.error()));
+        if (const auto* node = *port)
+        {
+            const auto* number = node->as_integer();
+            if (!number || number->get() < 1 || !std::in_range<std::uint16_t>(number->get()))
+                return error_at(node->source().begin, "server.port must be an integer between 1 and 65535");
+            config.port = static_cast<std::uint16_t>(number->get());
+        }
+
         if (const auto* node = root.get("navigation"))
         {
             auto navigation = read_navigation(*node, error_at);
