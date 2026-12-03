@@ -59,12 +59,53 @@ std::string relative_href(std::string_view from_page, std::string_view to_page)
     return href;
 }
 
-bool same_path_ignoring_case(std::string_view left, std::string_view right)
+bool equal_ignoring_case(std::string_view left, std::string_view right)
 {
     if (!std::in_range<MD_SIZE>(left.size()) || !std::in_range<MD_SIZE>(right.size()))
         return false;
     return md_equal_caseless(left.data(), static_cast<MD_SIZE>(left.size()),
                              right.data(), static_cast<MD_SIZE>(right.size())) != 0;
+}
+
+// Successful views borrow the path stored in the published file set.
+std::expected<std::string_view, UnpublishedTarget> find_published_file(const PublishedFiles& files, std::string path)
+{
+    if (const auto file = files.find(path); file != files.end())
+        return *file;
+
+    auto index = path;
+    if (!index.empty() && !index.ends_with('/'))
+        index += '/';
+    index += "index.html";
+    if (const auto file = files.find(index); file != files.end())
+        return *file;
+
+    UnpublishedTarget issue{std::move(path), {}};
+    for (const auto& file : files)
+        if (equal_ignoring_case(file, issue.output_path) || equal_ignoring_case(file, index))
+            issue.published_spellings.push_back(file);
+    return std::unexpected(std::move(issue));
+}
+
+std::optional<MissingAnchor> missing_anchor(const PageAnchors& pages, std::string_view page,
+                                            const MarkdownReference& reference)
+{
+    const auto hash = reference.target.find('#');
+    if (reference.kind != ReferenceKind::link || hash == std::string::npos)
+        return std::nullopt;
+    const auto entry = pages.find(page);
+    if (entry == pages.end())
+        return std::nullopt;
+
+    auto fragment = std::string_view(reference.target).substr(hash + 1);
+    // Browsers handle a text directive separately from the element ID.
+    fragment = fragment.substr(0, fragment.find(":~:"));
+    if (fragment.empty())
+        return std::nullopt;
+    auto id = percent_decode(fragment).value(); // The caller validated the URL suffix.
+    if (entry->second.contains(id) || equal_ignoring_case(id, "top"))
+        return std::nullopt;
+    return MissingAnchor{std::string(page), std::move(id)};
 }
 
 bool is_markdown_path(std::string_view path)
@@ -120,6 +161,9 @@ std::string LinkTargetDiagnostic::format() const
         return message + std::format("resolves to '{}' outside deployment path '{}'",
                                      outside->host_path, outside->deployment_path);
 
+    if (const auto* anchor = std::get_if<MissingAnchor>(&target))
+        return message + std::format("has no matching anchor in '{}'", anchor->output_path);
+
     const auto& [output_path, published_spellings] = std::get<UnpublishedTarget>(target);
     if (published_spellings.empty())
         return message + std::format("is not published (output '{}')", output_path);
@@ -132,7 +176,7 @@ std::string LinkTargetDiagnostic::format() const
 
 std::vector<LinkTargetDiagnostic> check_link_targets(const ArticleRoutes& routes,
     const PublishedFiles& published_files, std::string_view source_page,
-    std::span<const MarkdownReference> references, std::string_view deployment_path)
+    std::span<const MarkdownReference> references, std::string_view deployment_path, const PageAnchors& page_anchors)
 {
     if (!deployment_path.starts_with('/') || !deployment_path.ends_with('/'))
         throw std::invalid_argument("Deployment path must start and end with '/'");
@@ -160,7 +204,11 @@ std::vector<LinkTargetDiagnostic> check_link_targets(const ArticleRoutes& routes
             continue;
         }
         if (path.empty())
+        {
+            if (auto anchor = missing_anchor(page_anchors, published_page, reference))
+                diagnostics.push_back({std::string(source_page), reference, std::move(*anchor)});
             continue;
+        }
 
         auto output = resolve_article_link(routes, source_page, reference).output_path;
         if (!output)
@@ -183,21 +231,11 @@ std::vector<LinkTargetDiagnostic> check_link_targets(const ArticleRoutes& routes
                 continue;
             }
         }
-        if (published_files.contains(*output))
-            continue;
-
-        auto index = *output;
-        if (!index.empty() && !index.ends_with('/'))
-            index += '/';
-        index += "index.html";
-        if (published_files.contains(index))
-            continue;
-
-        UnpublishedTarget issue{std::move(*output), {}};
-        for (const auto& file : published_files)
-            if (same_path_ignoring_case(file, issue.output_path) || same_path_ignoring_case(file, index))
-                issue.published_spellings.push_back(file);
-        diagnostics.push_back({std::string(source_page), reference, std::move(issue)});
+        auto file = find_published_file(published_files, std::move(*output));
+        if (!file)
+            diagnostics.push_back({std::string(source_page), reference, std::move(file.error())});
+        else if (auto anchor = missing_anchor(page_anchors, *file, reference))
+            diagnostics.push_back({std::string(source_page), reference, std::move(*anchor)});
     }
     return diagnostics;
 }

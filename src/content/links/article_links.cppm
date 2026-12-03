@@ -20,6 +20,15 @@ export ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string
 // Decoded, site-relative file paths in the current build.
 export using PublishedFiles = std::set<std::string, std::less<>>;
 
+// Decoded element IDs by published file. An absent page has no anchor inventory.
+export using PageAnchors = std::map<std::string, std::set<std::string, std::less<>>, std::less<>>;
+
+export struct MissingAnchor
+{
+    std::string output_path;
+    std::string id;
+};
+
 export struct UnpublishedTarget
 {
     std::string output_path;
@@ -42,7 +51,7 @@ export struct LinkTargetDiagnostic
 {
     std::string source_path;
     MarkdownReference reference;
-    std::variant<UnpublishedTarget, OutsideDeployment, InvalidLocalUrl> target;
+    std::variant<UnpublishedTarget, OutsideDeployment, InvalidLocalUrl, MissingAnchor> target;
 
     std::string format() const;
 };
@@ -51,5 +60,5 @@ export struct LinkTargetDiagnostic
 // Diagnostics retain the order of the supplied references.
 export std::vector<LinkTargetDiagnostic> check_link_targets(const ArticleRoutes& routes,
     const PublishedFiles& published_files, std::string_view source_page,
-    std::span<const MarkdownReference> references, std::string_view deployment_path = "/");
+    std::span<const MarkdownReference> references, std::string_view deployment_path = "/", const PageAnchors& page_anchors = {});
 }

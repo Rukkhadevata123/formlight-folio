@@ -1,6 +1,7 @@
 import std;
 import formlight.folio.article_links;
 import formlight.folio.frontmatter;
+import formlight.folio.markdown_content;
 
 namespace
 {
@@ -200,11 +201,69 @@ bool check_invalid_local_urls()
            issues[1].reference.column == 1 && issues[2].format() ==
                "notes/start.md(2,12): warning: link target 'bad%2X.md' contains a malformed percent escape";
 }
+
+bool check_heading_anchors()
+{
+    constexpr std::string_view page = "notes/start.md";
+    const ArticleRoutes routes{{std::string(page), "journal/start.html"}, {"notes/guide.md", "manual/index.html"}};
+    const PublishedFiles files{"journal/start.html", "manual/index.html", "empty.html", "opaque.html", "icon.svg"};
+    const std::string source =
+        "# Start\n\n## Install\n\n"
+        "[self](#install) [title](?q=1#start) [wrong case](#Install)\n"
+        "[custom](guide.md?q=1#%E5%AE%89%E8%A3%85-2) [missing](guide.md#install)\n"
+        "[dir](/blog/manual/#安装) [dir missing](/blog/manual#absent)\n"
+        "[one][bad] [two][bad]\n\n[bad]: #absent\n\n"
+        "[empty](../empty.html#id) [opaque](../opaque.html#id) [svg](../icon.svg#layer)\n"
+        "![image](guide.md#absent) [file](absent.md#id) [case](/blog/MANUAL/#absent)\n"
+        "[top](#%54oP) [empty](#) [text](#:~:text=a) [both](#install:~:text=a)\n"
+        "[text missing](#absent:~:text=a) [literal](#x%3A~%3Ay) [once](#%2520) [plus](#a+b)\n";
+    PageAnchors anchors;
+    anchors["journal/start.html"] = read_markdown_content(page, source, 0, &routes).heading_ids();
+    anchors["manual/index.html"] = read_markdown_content("notes/guide.md", "## 安装\n\n## 安装\n").heading_ids();
+    anchors["empty.html"] = {};
+    // IDs from other page elements use the same decoded representation as heading IDs.
+    anchors["journal/start.html"].insert({"x:~:y", "%20", "a+b"});
+
+    const auto refs = read_markdown_references(source);
+    const auto issues = check_link_targets(routes, files, page, refs, "/blog/", anchors);
+    if (issues.size() != 9)
+    {
+        std::cerr << "Expected seven missing anchors and two file issues, got " << issues.size() << '\n';
+        for (const auto& issue : issues)
+            std::cerr << issue.format() << '\n';
+        return false;
+    }
+    struct ExpectedAnchor
+    {
+        std::size_t index;
+        std::string_view output;
+        std::string_view id;
+    };
+    static constexpr ExpectedAnchor expected[]{
+        {0, "journal/start.html", "Install"}, {1, "manual/index.html", "install"},
+        {2, "manual/index.html", "absent"}, {3, "journal/start.html", "absent"},
+        {4, "journal/start.html", "absent"}, {5, "empty.html", "id"}, {8, "journal/start.html", "absent"}};
+    for (const auto& item : expected)
+    {
+        const auto& issue = issues[item.index];
+        const auto* anchor = std::get_if<MissingAnchor>(&issue.target);
+        if (!anchor || anchor->output_path != item.output || anchor->id != item.id)
+        {
+            std::cerr << issue.format() << '\n';
+            return false;
+        }
+    }
+    return issues[3].reference.column == 1 &&
+           issues[4].format() == "notes/start.md(8,12): warning: link target '#absent' "
+                                 "has no matching anchor in 'journal/start.html'" &&
+           std::holds_alternative<UnpublishedTarget>(issues[6].target) &&
+           std::holds_alternative<UnpublishedTarget>(issues[7].target);
+}
 } // namespace
 
 int main()
 {
     return check_invalid_local_urls() && check_use_sites("\n") && check_use_sites("\r\n") && check_published_paths() &&
-           check_published_spelling() && check_deployment_boundary()
+           check_published_spelling() && check_deployment_boundary() && check_heading_anchors()
         ? 0 : 1;
 }

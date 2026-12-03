@@ -26,6 +26,8 @@ export struct MarkdownContent
     std::uint64_t reading_minutes = 1;
     HtmlFragment title_html{};
     HtmlFragment body_html{};
+
+    std::set<std::string, std::less<>> heading_ids() const;
 };
 
 // With routes, source_path is the content-relative route key for the referring article.

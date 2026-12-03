@@ -7,6 +7,7 @@ namespace formlight::folio
 export bool is_external_url(std::string_view path);
 export bool valid_percent_escapes(std::string_view text);
 // Errors describe the invalid input and borrow static storage.
+export std::expected<std::string, std::string_view> percent_decode(std::string_view text);
 export std::expected<std::string, std::string_view> decode_url_path(std::string_view path);
 export void append_url_path(std::string& href, std::string_view path);
 // Resolve a nonempty local path against an encoded, host-absolute page directory.

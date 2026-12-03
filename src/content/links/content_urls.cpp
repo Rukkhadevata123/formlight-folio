@@ -171,27 +171,42 @@ bool valid_percent_escapes(std::string_view text)
     return true;
 }
 
-std::expected<std::string, std::string_view> decode_url_path(std::string_view path)
+namespace
+{
+enum class UrlComponent { path, fragment };
+
+std::expected<std::string, std::string_view> decode_component(std::string_view text, UrlComponent component)
 {
     std::string decoded;
-    for (std::size_t i = 0; i < path.size(); ++i)
+    for (std::size_t i = 0; i < text.size(); ++i)
     {
-        char c = path[i];
+        char c = text[i];
         if (c == '%')
         {
-            const auto byte = escaped_byte(path.substr(i));
+            const auto byte = escaped_byte(text.substr(i));
             if (!byte)
                 return std::unexpected("contains a malformed percent escape");
             c = static_cast<char>(*byte);
             i += 2;
         }
-        if (c == '\0')
+        if (component == UrlComponent::path && c == '\0')
             return std::unexpected("contains a null byte in its path");
-        if (c == '\\')
+        if (component == UrlComponent::path && c == '\\')
             return std::unexpected("contains a backslash in its path; use '/'");
         decoded += c;
     }
     return decoded;
+}
+} // namespace
+
+std::expected<std::string, std::string_view> percent_decode(std::string_view text)
+{
+    return decode_component(text, UrlComponent::fragment);
+}
+
+std::expected<std::string, std::string_view> decode_url_path(std::string_view path)
+{
+    return decode_component(path, UrlComponent::path);
 }
 
 void append_url_path(std::string& href, std::string_view path)

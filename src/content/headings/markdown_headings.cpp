@@ -82,6 +82,14 @@ void HeadingCapture::end(MarkdownContent& content, std::string& html)
     content.headings.push_back(std::move(current_));
 }
 
+std::set<std::string, std::less<>> MarkdownContent::heading_ids() const
+{
+    std::set<std::string, std::less<>> ids;
+    for (const auto& heading : headings)
+        ids.insert(heading.id);
+    return ids;
+}
+
 std::vector<TocEntry> make_table_of_contents(std::span<const MarkdownHeading> headings)
 {
     std::vector<TocEntry> entries;
