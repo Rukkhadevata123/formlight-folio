@@ -315,6 +315,8 @@ typedef struct MD_BLOCK_LI_DETAIL {
 /* Detailed info for MD_BLOCK_H. */
 typedef struct MD_BLOCK_H_DETAIL {
     unsigned level;             /* Header level (1 - 6) */
+    MD_OFFSET last_line_beg;    /* Final inline content line, excluding container and heading delimiters. */
+    MD_OFFSET last_line_end;    /* Exclusive. */
 } MD_BLOCK_H_DETAIL;
 
 /* Detailed info for MD_BLOCK_CODE. */

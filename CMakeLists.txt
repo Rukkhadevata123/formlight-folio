@@ -32,6 +32,7 @@ target_sources(formlight_markdown PUBLIC FILE_SET CXX_MODULES FILES
     src/site/site_config.cppm
 )
 target_sources(formlight_markdown PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES
+    src/content/headings/heading_id.cppm
     src/content/markdown_parser.cppm
     src/content/links/content_urls.cppm
     src/content/metadata/license_toml.cppm

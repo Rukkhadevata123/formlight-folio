@@ -7,8 +7,18 @@ export struct MarkdownHeading
 {
     unsigned level;
     std::string text;
+    std::optional<std::string> explicit_id{};
 };
 
-// Collect headings from the Markdown body in document order.
-export std::vector<MarkdownHeading> read_markdown_headings(std::string_view source, std::size_t body_offset = 0);
+export struct HeadingIdError
+{
+    std::string source_path;
+    std::size_t line;
+    std::size_t column; // One-based UTF-16 column of the opening brace.
+    std::string message;
+};
+
+// Collect headings in document order. All error locations refer to the full source.
+export std::expected<std::vector<MarkdownHeading>, HeadingIdError>
+read_markdown_headings(std::string_view source_path, std::string_view source, std::size_t body_offset = 0);
 } // namespace formlight::folio

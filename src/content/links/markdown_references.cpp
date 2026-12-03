@@ -3,6 +3,7 @@ module;
 
 module formlight.folio.markdown_references;
 import formlight.folio.markdown_parser;
+import formlight.folio.source_text;
 import std;
 
 namespace formlight::folio
@@ -55,31 +56,13 @@ void locate_references(std::string_view source, std::size_t body_offset, std::ve
     if (!std::ranges::is_sorted(references, {}, &MarkdownReference::byte_offset))
         std::ranges::sort(references, {}, &MarkdownReference::byte_offset);
 
-    // A leading UTF-8 signature occupies bytes in the file, but no editor column.
-    std::size_t cursor = source.starts_with("\xef\xbb\xbf") ? 3 : 0;
-    std::size_t line = 1;
-    std::size_t column = 1;
+    SourceCursor cursor(source);
     for (auto& reference : references)
     {
         reference.byte_offset += body_offset;
-        while (cursor < reference.byte_offset)
-        {
-            const auto byte = static_cast<unsigned char>(source[cursor++]);
-            if (byte == '\r' || byte == '\n')
-            {
-                if (byte == '\r' && cursor < source.size() && source[cursor] == '\n')
-                    ++cursor;
-                ++line;
-                column = 1;
-            }
-            else if ((byte & 0xc0) != 0x80)
-            {
-                // In UTF-8, only a four-byte scalar needs two UTF-16 code units.
-                column += byte >= 0xf0 ? 2 : 1;
-            }
-        }
-        reference.line = line;
-        reference.column = column;
+        const auto position = cursor.advance_to(reference.byte_offset);
+        reference.line = position.line;
+        reference.column = position.column;
     }
 }
 }
