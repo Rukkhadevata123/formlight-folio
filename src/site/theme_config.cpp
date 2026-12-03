@@ -9,6 +9,84 @@ import std;
 
 namespace formlight::folio
 {
+namespace
+{
+using FieldResult = std::expected<void, SiteConfigError>;
+
+FieldResult read_text(const ConfigFile& file, const toml::node& node, std::string_view field,
+                      std::optional<std::string>& destination)
+{
+    const auto text = trimmed_toml_string(node);
+    if (!text)
+        return file.error_at(node.source().begin, std::format("{} must be a string", field));
+    if (!text->empty())
+        destination = *text;
+    return {};
+}
+
+FieldResult read_image(const ConfigFile& file, const toml::node& node, std::string_view field,
+                       std::optional<std::string>& destination)
+{
+    const auto text = trimmed_toml_string(node);
+    if (!text)
+        return file.error_at(node.source().begin, std::format("{} must be a string", field));
+    if (text->empty())
+        return {};
+    destination = normalize_navigation_link(*text);
+    if (!destination)
+        return file.error_at(node.source().begin,
+                             std::format("{} must be a site-relative path or HTTP(S) URL without credentials", field));
+    return {};
+}
+
+FieldResult read_brand(const ConfigFile& file, const toml::node& node, BrandConfig& brand)
+{
+    if (!node.is_table())
+        return file.error_at(node.source().begin, "brand must be a table");
+    for (const auto& [key, value] : *node.as_table())
+    {
+        FieldResult result;
+        if (key == "text")
+            result = read_text(file, value, "brand.text", brand.text);
+        else if (key == "image")
+            result = read_image(file, value, "brand.image", brand.image);
+        else
+            return file.error_at(key.source().begin, std::format("unknown theme configuration field: brand.{}", key.str()));
+        if (!result)
+            return result;
+    }
+    return {};
+}
+
+FieldResult read_hero(const ConfigFile& file, const toml::node& node, HeroConfig& hero)
+{
+    if (!node.is_table())
+        return file.error_at(node.source().begin, "hero must be a table");
+    for (const auto& [key, value] : *node.as_table())
+    {
+        FieldResult result;
+        if (key == "title")
+            result = read_text(file, value, "hero.title", hero.title);
+        else if (key == "description")
+            result = read_text(file, value, "hero.description", hero.description);
+        else if (key == "image")
+            result = read_image(file, value, "hero.image", hero.image);
+        else if (key == "full_screen")
+        {
+            const auto* flag = value.as_boolean();
+            if (!flag)
+                return file.error_at(value.source().begin, "hero.full_screen must be a boolean");
+            hero.full_screen = flag->get();
+        }
+        else if (key != "background")
+            return file.error_at(key.source().begin, std::format("unknown theme configuration field: hero.{}", key.str()));
+        if (!result)
+            return result;
+    }
+    return {};
+}
+} // namespace
+
 std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesystem::path& path)
 {
     auto file = read_config_file(path);
@@ -21,30 +99,15 @@ std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesys
             return file->error_at(key.source().begin, std::format("unknown theme configuration field: {}", key.str()));
 
     ThemeConfig theme;
-    const auto* brand = file->root.get("brand");
-    if (!brand)
-        return theme;
-    if (!brand->is_table())
-        return file->error_at(brand->source().begin, "brand must be a table");
-    for (const auto& [key, value] : *brand->as_table())
+    if (const auto* node = file->root.get("brand"))
     {
-        const auto field = key.str();
-        if (field != "text" && field != "image")
-            return file->error_at(key.source().begin, std::format("unknown theme configuration field: brand.{}", field));
-        const auto text = trimmed_toml_string(value);
-        if (!text)
-            return file->error_at(value.source().begin, std::format("brand.{} must be a string", field));
-        if (text->empty())
-            continue;
-        if (field == "text")
-            theme.brand.text = *text;
-        else
-        {
-            theme.brand.image = normalize_navigation_link(*text);
-            if (!theme.brand.image)
-                return file->error_at(value.source().begin,
-                                      "brand.image must be a site-relative path or HTTP(S) URL without credentials");
-        }
+        if (auto result = read_brand(*file, *node, theme.brand); !result)
+            return std::unexpected(std::move(result.error()));
+    }
+    if (const auto* node = file->root.get("hero"))
+    {
+        if (auto result = read_hero(*file, *node, theme.hero.emplace()); !result)
+            return std::unexpected(std::move(result.error()));
     }
     return theme;
 }

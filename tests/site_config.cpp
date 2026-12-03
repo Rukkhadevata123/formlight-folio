@@ -276,6 +276,53 @@ void theme_brand()
         error_at(path, std::format("[brand]\r\nimage = '{}'", image), 2, 9, "brand.image", "theme.toml");
 }
 
+void theme_hero()
+{
+    const ConfigDirectory directory;
+    const auto& path = directory.path;
+    write_config(path, "[site]\ntitle = 'Site heading'\ndescription = 'Site introduction'");
+    const auto absent = load_site_config(path);
+    require(absent && !absent->theme.hero, "expected no hero without a theme configuration");
+
+    write_config(path, "[brand]\ntext = 'Site'", "theme.toml");
+    const auto brand_only = load_site_config(path);
+    require(brand_only && !brand_only->theme.hero, "brand configuration should not enable a hero");
+
+    for (auto source : {"[hero]", "[hero]\ntitle = ' \u3000'\ndescription = '\u00a0'\nimage = ''\nfull_screen = false"})
+    {
+        write_config(path, source, "theme.toml");
+        const auto compact = load_site_config(path);
+        require(compact && compact->theme.hero, "expected a hero for an explicit table");
+        const auto& hero = *compact->theme.hero;
+        require(!hero.full_screen, "expected a compact hero by default");
+        require(!hero.title && !hero.description && !hero.image, "expected unset hero overrides");
+    }
+
+    write_config(path, "[brand]\ntext = 'Brand'\n[hero]\ntitle = '\u3000Welcome '\ndescription = ' Hello \U0001f4d6\u00a0'\n"
+                       "image = ' /icons/\u661f mark.svg?v=2#icon '\nfull_screen = true", "theme.toml");
+    const auto config = load_site_config(path);
+    require(config && config->theme.hero && config->theme.brand.text == "Brand", "expected both theme sections");
+    const auto& hero = *config->theme.hero;
+    require(hero.title == "Welcome" && hero.description == "Hello \U0001f4d6", "unexpected hero text overrides");
+    require(hero.full_screen, "expected an explicit full-screen hero");
+    require(hero.image == "icons/%E6%98%9F%20mark.svg?v=2#icon", "expected a normalized site-relative hero image");
+
+    write_config(path, "hero.image = 'HTTPS://CDN.Example:443/old/../hero.svg#mark'", "theme.toml");
+    const auto remote = load_site_config(path);
+    require(remote && remote->theme.hero && remote->theme.hero->image == "https://cdn.example/hero.svg#mark",
+            "expected a normalized external hero image");
+
+    error_at(path, "hero = []", 1, 8, "hero must be a table", "theme.toml");
+    error_at(path, "[hero]\r\n fullscreen = true", 2, 2, "hero.fullscreen", "theme.toml");
+    error_at(path, "[hero]\ntitle = false", 2, 9, "hero.title", "theme.toml");
+    error_at(path, "[hero]\ndescription = 42", 2, 15, "hero.description", "theme.toml");
+    error_at(path, "[hero]\nimage = []", 2, 9, "hero.image", "theme.toml");
+    error_at(path, "[hero]\nimage = '../hero.svg'", 2, 9, "hero.image", "theme.toml");
+    for (auto flag : {"'true'", "1"})
+        error_at(path, std::format("hero = {{ title = '\U0001f4d6', full_screen = {} }}", flag),
+                 1, 38, "hero.full_screen", "theme.toml");
+}
+
 void invalid_config(const fs::path& directory)
 {
     error_at(directory, "site = false", 1, 8, "site must be a table");
@@ -318,6 +365,7 @@ int main()
         build_and_server_options(directory.path);
         site_author(directory.path);
         theme_brand();
+        theme_hero();
         invalid_config(directory.path);
     }
     catch (const std::exception& error)
