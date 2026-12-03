@@ -4,6 +4,24 @@ import std;
 
 namespace formlight::folio
 {
+void append_code_block_open(std::string& html, std::string_view language)
+{
+    if (!html.empty() && html.back() != '\n')
+        html.push_back('\n');
+
+    HtmlWriter escaped;
+    escaped.append_html(language);
+    const auto name = escaped.view();
+    std::format_to(std::back_inserter(html),
+                   "<div class=\"code-block\" data-language=\"{}\">\n"
+                   "<div class=\"code-toolbar\"><span class=\"code-language\">{}</span></div>\n",
+                   name, name.empty() ? std::string_view("\u7eaf\u6587\u672c") : name);
+    if (name.empty())
+        html.append("<pre><code>");
+    else
+        std::format_to(std::back_inserter(html), "<pre><code class=\"language-{}\">", name);
+}
+
 void finish_markdown_html(MarkdownContent& content, std::string html,
                           std::span<const HeadingHtmlRange> ranges, bool has_title)
 {
@@ -37,9 +55,10 @@ void finish_markdown_html(MarkdownContent& content, std::string html,
                            fragment_href(heading.id));
         std::format_to(std::back_inserter(out), "</h{}>", heading.level);
         if (is_title)
+        {
             content.title_html = HtmlFragment{std::move(title)};
-        else
-            body.push_back('\n');
+            ++cursor; // The title's block-ending newline belongs outside the body.
+        }
     }
     body.append(rendered.substr(cursor));
     content.body_html = HtmlFragment{std::move(body)};

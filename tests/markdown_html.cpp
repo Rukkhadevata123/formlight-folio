@@ -53,10 +53,43 @@ std::string section(unsigned level, std::string_view id, std::string_view inner,
     return std::format("<h{0} id=\"{1}\">{2} <a class=\"heading-anchor\" href=\"{3}\" "
                        "aria-label=\"\u94fe\u63a5\u5230\u672c\u8282\">#</a></h{0}>\n", level, id, inner, href);
 }
+
+std::string code_block(std::string_view escaped_language, std::string_view escaped_code)
+{
+    const auto label = escaped_language.empty() ? std::string_view("\u7eaf\u6587\u672c") : escaped_language;
+    const auto css_class = escaped_language.empty() ? "" : std::format(" class=\"language-{}\"", escaped_language);
+    return std::format("<div class=\"code-block\" data-language=\"{}\">\n"
+                       "<div class=\"code-toolbar\"><span class=\"code-language\">{}</span></div>\n"
+                       "<pre><code{}>{}</code></pre>\n</div>\n", escaped_language, label, css_class, escaped_code);
+}
+
+bool check_code_blocks()
+{
+    constexpr std::string_view source =
+        "```c++ title=demo\nif (a < b && c > d) print(\"ok\");\n```\n\n"
+        "~~~\nplain &amp; <b>\n~~~\n\n    indented <tag>\n    second\n\n"
+        "~~~A&B\"Q\ntext\n~~~\n\n~~~A&amp;B\nentity\n~~~\n\n~~~c\\+\\+\nbackslash\n~~~\n\n"
+        "~~~mermaid\ngraph TD\nA --> B\n~~~\n\n~~~c# {#foo}\n~~~\n\n"
+        "> ```js\n> quoted\n> ```\n\nInline `code`.";
+    const auto expected = code_block("c++", "if (a &lt; b &amp;&amp; c &gt; d) print(&quot;ok&quot;);\n") +
+        code_block("", "plain &amp;amp; &lt;b&gt;\n") + code_block("", "indented &lt;tag&gt;\nsecond\n") +
+        code_block("A&amp;B&quot;Q", "text\n") + code_block("A&amp;B", "entity\n") +
+        code_block("c++", "backslash\n") + code_block("mermaid", "graph TD\nA --&gt; B\n") +
+        code_block("c#", "") + "<blockquote>\n" + code_block("js", "quoted\n") + "</blockquote>\n<p>Inline <code>code</code>.</p>\n";
+    if (!matches_body(source, 0, expected))
+        return false;
+    if (!matches_body("- ~~~language-js\n  alert();\n  ~~~", 0,
+                      "<ul>\n<li>\n" + code_block("language-js", "alert();\n") + "</li>\n</ul>\n"))
+        return false;
+    return matches_body("# Title\n\n## Part\n~~~cpp\nx\n~~~", 0,
+                        section(2, "part", "Part", "#part") + code_block("cpp", "x\n"), "<h1 id=\"title\">Title</h1>");
+}
 } // namespace
 
 int main()
 {
+    if (!check_code_blocks())
+        return 1;
     constexpr std::string_view markdown =
         "\u4e2d\u6587 A & B, 1 < 2 > 0. \"quote\" 'tick'.\n\n"
         "Outer *em **strong** tail* and `a < b && c > d`.\n\n"

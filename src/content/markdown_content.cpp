@@ -40,12 +40,10 @@ struct ReadingTime
     }
 };
 
-bool mermaid_fence(const MD_BLOCK_CODE_DETAIL& code)
+bool is_mermaid(std::string_view language)
 {
-    if (code.lang.size == 0)
-        return false;
     const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; };
-    return std::ranges::equal(std::string_view(code.lang.text, code.lang.size), std::string_view("mermaid"), {}, lower);
+    return std::ranges::equal(language, std::string_view("mermaid"), {}, lower);
 }
 
 bool excluded_reading_span(MD_SPANTYPE type, const void* detail)
@@ -143,6 +141,25 @@ void append_entity(std::string& text, std::string_view entity)
         text.append(entity);
 }
 
+std::string decode_attribute(const MD_ATTRIBUTE& attribute)
+{
+    std::string value;
+    MD_SIZE begin = 0;
+    for (std::size_t i = 0; begin < attribute.size; ++i)
+    {
+        const auto end = attribute.substr_offsets[i + 1];
+        const std::string_view part(attribute.text + begin, end - begin);
+        switch (attribute.substr_types[i])
+        {
+        case MD_TEXT_ENTITY:   append_entity(value, part); break;
+        case MD_TEXT_NULLCHAR: value.append("\ufffd"); break;
+        default:               value.append(part); break;
+        }
+        begin = end;
+    }
+    return value;
+}
+
 int enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
 {
     auto& collector = *static_cast<ContentCollector*>(userdata);
@@ -151,13 +168,18 @@ int enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
         // Tight lists can start a nested block immediately after the parent item's text.
         collector.content.search_text.push_back(' ');
         collector.reading.inside_word = false;
-        if (type == MD_BLOCK_CODE)
-            collector.in_mermaid = mermaid_fence(*static_cast<const MD_BLOCK_CODE_DETAIL*>(detail));
         if (type == MD_BLOCK_HTML)
             collector.target = TextTarget::raw_html;
         const bool first = collector.first_block;
         if (type != MD_BLOCK_DOC && type != MD_BLOCK_BLANK)
             collector.first_block = false;
+        if (type == MD_BLOCK_CODE)
+        {
+            const auto language = decode_attribute(static_cast<const MD_BLOCK_CODE_DETAIL*>(detail)->lang);
+            collector.in_mermaid = is_mermaid(language);
+            append_code_block_open(collector.html, language);
+            return 0;
+        }
         if (type != MD_BLOCK_H)
             return collector.html_renderer.enter_block(type, detail, collector.html_context);
         const auto& heading = *static_cast<const MD_BLOCK_H_DETAIL*>(detail);
@@ -195,13 +217,20 @@ int leave_block(MD_BLOCKTYPE type, void* detail, void* userdata) noexcept
         {
             text.append(collector.content.headings.back().text);
             collector.heading_ranges.back().end = collector.html.size();
+            collector.html.push_back('\n');
         }
         text.push_back(' ');
         collector.reading.inside_word = false;
-        if (type == MD_BLOCK_CODE)
-            collector.in_mermaid = false;
         collector.target = TextTarget::body;
-        return type == MD_BLOCK_H ? 0 : collector.html_renderer.leave_block(type, detail, collector.html_context);
+        if (type == MD_BLOCK_H)
+            return 0;
+        const int result = collector.html_renderer.leave_block(type, detail, collector.html_context);
+        if (type == MD_BLOCK_CODE)
+        {
+            collector.in_mermaid = false;
+            collector.html.append("</div>\n");
+        }
+        return result;
     }
     catch (...)
     {

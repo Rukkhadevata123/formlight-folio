@@ -49,6 +49,7 @@ struct HeadingHtmlRange
 
 void finish_markdown_html(MarkdownContent& content, std::string html,
                           std::span<const HeadingHtmlRange> ranges, bool has_title);
+void append_code_block_open(std::string& html, std::string_view language);
 
 // Both implementation units borrow marker slices from the original source until ID assignment finishes.
 struct ExplicitHeadingMarker
