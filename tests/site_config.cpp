@@ -370,6 +370,52 @@ void hero_background()
     error_at(path, "[hero.background]\nmode = 'none'\nimage = '../sky.jpg'", 3, 9, "hero.background.image", "theme.toml");
 }
 
+void theme_profile()
+{
+    const ConfigDirectory directory;
+    const auto& path = directory.path;
+    write_config(path, "[author]\nname = 'Site author'");
+    const auto absent = load_site_config(path);
+    require(absent && !absent->theme.profile, "a site author alone should not enable a profile");
+
+    for (auto source : {"profile.name = 'Guest'", "[profile]\nname = 'Guest'\navatar = ' '\ndescription = '\u3000'\nbio = ''\nlinks = []"})
+    {
+        write_config(path, source, "theme.toml");
+        const auto config = load_site_config(path);
+        require(config && config->theme.profile, "expected a named profile");
+        const auto& profile = *config->theme.profile;
+        require(profile.name == "Guest" && !profile.avatar && !profile.description && !profile.bio && profile.links.empty(),
+                "expected absent optional profile values and empty links");
+    }
+
+    write_config(path, "[profile]\nname = '\u3000\u5c0f\u6797 \U0001f4d6 '\ndescription = ' Developer '\nbio = ' Hello\u00a0'\n"
+                       "avatar = ' /avatars/\u661f mark.svg?v=2#face '\n"
+                       "[[profile.links]]\ntext = ' About '\nlink = '/about.md#contact'\n"
+                       "[[profile.links]]\ntext = 'Docs'\nlink = 'HTTPS://Docs.Example:443/api?q=1'\n"
+                       "[[profile.links]]\ntext = 'About'\nlink = '/about.md#contact'", "theme.toml");
+    const auto config = load_site_config(path);
+    require(config && config->theme.profile && config->author == "Site author", "expected independent site and profile names");
+    const auto& profile = *config->theme.profile;
+    require(profile.name == "\u5c0f\u6797 \U0001f4d6" && profile.description == "Developer" && profile.bio == "Hello",
+            "expected trimmed profile text");
+    require(profile.avatar == "avatars/%E6%98%9F%20mark.svg?v=2#face", "expected a normalized avatar URL");
+    require(profile.links.size() == 3 && profile.links[0].text == "About" && profile.links[0].link == "about.md#contact" &&
+            profile.links[1].link == "https://docs.example/api?q=1" && profile.links[2].link == profile.links[0].link,
+            "expected ordered profile links including duplicates");
+
+    error_at(path, "profile = []", 1, 11, "profile must be a table", "theme.toml");
+    error_at(path, "profile = {}", 1, 11, "profile.name is required", "theme.toml");
+    error_at(path, "[profile]\r\nname = '\u3000'", 2, 8, "profile.name", "theme.toml");
+    error_at(path, "[profile]\nname = true", 2, 8, "profile.name", "theme.toml");
+    error_at(path, "[profile]\nname = 'A'\n photo = 'x'", 3, 2, "profile.photo", "theme.toml");
+    error_at(path, "[profile]\nname = 'A'\navatar = '../x'", 3, 10, "profile.avatar", "theme.toml");
+    error_at(path, "[profile]\nname = 'A'\ndescription = 42", 3, 15, "profile.description", "theme.toml");
+    error_at(path, "[profile]\nname = 'A'\nbio = false", 3, 7, "profile.bio", "theme.toml");
+    error_at(path, "[profile]\nname = 'A'\nlinks = {}", 3, 9, "profile.links must be an array", "theme.toml");
+    error_at(path, "[profile]\r\nname = 'A'\r\nlinks = [\r\n { text = 'Home', link = '/' },\r\n"
+                   " { text = '\U0001f4d6', link = '../oops' }]", 5, 24, "profile.links[1].link", "theme.toml");
+}
+
 void invalid_config(const fs::path& directory)
 {
     error_at(directory, "site = false", 1, 8, "site must be a table");
@@ -414,6 +460,7 @@ int main()
         theme_brand();
         theme_hero();
         hero_background();
+        theme_profile();
         invalid_config(directory.path);
     }
     catch (const std::exception& error)

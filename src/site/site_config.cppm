@@ -1,17 +1,12 @@
 export module formlight.folio.site_config;
 
 export import formlight.folio.license;
+export import formlight.folio.navigation;
 export import formlight.folio.config_error;
 import std;
 
 namespace formlight::folio
 {
-export struct NavigationItem
-{
-    std::string text;
-    std::string link;
-};
-
 export struct BrandConfig
 {
     std::optional<std::string> text;
@@ -35,10 +30,20 @@ export struct HeroConfig
     HeroBackgroundConfig background;
 };
 
+export struct ProfileConfig
+{
+    std::string name;
+    std::optional<std::string> avatar;
+    std::optional<std::string> description;
+    std::optional<std::string> bio;
+    std::vector<NavigationItem> links;
+};
+
 export struct ThemeConfig
 {
     BrandConfig brand;
     std::optional<HeroConfig> hero;
+    std::optional<ProfileConfig> profile;
 };
 
 export struct SiteConfig

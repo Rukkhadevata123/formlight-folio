@@ -4,6 +4,7 @@ module;
 module formlight.folio.site_config;
 import formlight.folio.config_file;
 import formlight.folio.content_urls;
+import formlight.folio.navigation_toml;
 import formlight.folio.toml_values;
 import std;
 
@@ -126,6 +127,44 @@ FieldResult read_hero(const ConfigFile& file, const toml::node& node, HeroConfig
     }
     return {};
 }
+
+FieldResult read_profile(const ConfigFile& file, const toml::node& node, ProfileConfig& profile)
+{
+    const auto* table = node.as_table();
+    if (!table)
+        return file.error_at(node.source().begin, "profile must be a table");
+    for (const auto& [key, value] : *table)
+    {
+        FieldResult result;
+        if (key == "name")
+        {
+            const auto name = trimmed_toml_string(value);
+            if (!name || name->empty())
+                return file.error_at(value.source().begin, "profile.name must be a nonempty string");
+            profile.name = *name;
+        }
+        else if (key == "avatar")
+            result = read_image(file, value, "profile.avatar", profile.avatar);
+        else if (key == "description")
+            result = read_text(file, value, "profile.description", profile.description);
+        else if (key == "bio")
+            result = read_text(file, value, "profile.bio", profile.bio);
+        else if (key == "links")
+        {
+            auto links = read_navigation(file, value, "profile.links");
+            if (!links)
+                return std::unexpected(std::move(links.error()));
+            profile.links = std::move(*links);
+        }
+        else
+            return file.error_at(key.source().begin, std::format("unknown theme configuration field: profile.{}", key.str()));
+        if (!result)
+            return result;
+    }
+    if (profile.name.empty())
+        return file.error_at(node.source().begin, "profile.name is required");
+    return {};
+}
 } // namespace
 
 std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesystem::path& path)
@@ -148,6 +187,11 @@ std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesys
     if (const auto* node = file->root.get("hero"))
     {
         if (auto result = read_hero(*file, *node, theme.hero.emplace()); !result)
+            return std::unexpected(std::move(result.error()));
+    }
+    if (const auto* node = file->root.get("profile"))
+    {
+        if (auto result = read_profile(*file, *node, theme.profile.emplace()); !result)
             return std::unexpected(std::move(result.error()));
     }
     return theme;
