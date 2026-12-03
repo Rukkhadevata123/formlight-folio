@@ -14,6 +14,7 @@ export class HtmlWriter
     void append_raw(const HtmlFragment& fragment);
     [[nodiscard]] std::string_view view() const & noexcept { return buffer_; }
     std::string_view view() const && = delete;
+    [[nodiscard]] std::string take_string() && { return std::move(buffer_); }
 
   private:
     std::string buffer_;

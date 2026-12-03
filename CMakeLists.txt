@@ -85,6 +85,10 @@ add_library(formlight_theme STATIC "${post_source}" "${sidebar_source}" "${layou
 target_sources(formlight_theme PUBLIC FILE_SET CXX_MODULES FILES src/theme/post.cppm)
 target_link_libraries(formlight_theme PUBLIC formlight_html)
 
+add_library(formlight_site STATIC src/site/article_pages.cpp)
+target_sources(formlight_site PUBLIC FILE_SET CXX_MODULES FILES src/site/article_pages.cppm)
+target_link_libraries(formlight_site PUBLIC formlight_markdown PRIVATE formlight_theme)
+
 include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)

@@ -1,0 +1,83 @@
+import std;
+import formlight.folio.article_pages;
+
+namespace
+{
+using namespace formlight::folio;
+
+bool check_order_and_drafts()
+{
+    std::array sources{
+        ArticleSource{"a.md", "+++\nurl = 'posts/a.html'\n+++\n# A\n\n"
+                              "[note](b.md#fn:1) [wrong note](b.md#fn:2) ![plot](img/chart.png)\n"
+                              "[draft](draft.md#draft)\n"},
+        ArticleSource{"b.md", "+++\nurl = 'manual/b.html'\n+++\n# B\n\nA note[^x].\n\n"
+                              "[back](a.md#a) [typo](a.md#wrong)\n\n[^x]: End.\n"},
+        ArticleSource{"draft.md", "+++\ndraft = true\nurl = 'preview/draft.html'\n+++\n"
+                                  "# Draft\n\n[broken](missing.md)\n"}};
+    ArticlePageOptions options{.deployment_path = "/blog/", .additional_files = {"img/chart.png"}};
+    const auto forward = build_article_pages(sources, options);
+    std::ranges::reverse(sources);
+    const auto reverse = build_article_pages(sources, options);
+    if (!forward || !reverse || forward->html_by_path != reverse->html_by_path || forward->html_by_path.size() != 2)
+    {
+        std::cerr << "The published HTML should be identical in either render order\n";
+        return false;
+    }
+    if (!forward->html_by_path.at("posts/a.html").contains("href=\"../manual/b.html#fn:1\"") ||
+        !forward->html_by_path.at("manual/b.html").contains("id=\"fn:1\""))
+    {
+        std::cerr << "Expected the routed link in A and its footnote target in B\n";
+        return false;
+    }
+
+    const auto& issues = forward->diagnostics;
+    if (issues.size() != 3 || !std::ranges::equal(issues, reverse->diagnostics, {},
+                                                   &LinkTargetDiagnostic::format, &LinkTargetDiagnostic::format))
+    {
+        std::cerr << "Expected the same three warnings in source order for both builds\n";
+        for (const auto& issue : issues)
+            std::cerr << issue.format() << '\n';
+        return false;
+    }
+    const auto* note = std::get_if<MissingAnchor>(&issues[0].target);
+    const auto* draft = std::get_if<UnpublishedTarget>(&issues[1].target);
+    const auto* typo = std::get_if<MissingAnchor>(&issues[2].target);
+    if (!note || note->output_path != "manual/b.html" || note->id != "fn:2" ||
+        issues[0].source_path != "a.md" || issues[0].reference.line != 6 ||
+        !draft || draft->output_path != "preview/draft.html" ||
+        !typo || typo->output_path != "posts/a.html" || typo->id != "wrong" || issues[2].source_path != "b.md")
+        return false;
+
+    options.include_drafts = true;
+    const auto preview = build_article_pages(sources, options);
+    if (!preview || !preview->html_by_path.contains("preview/draft.html") || preview->diagnostics.size() != 3)
+        return false;
+    return preview->diagnostics[0].format() == issues[0].format() &&
+           preview->diagnostics[1].format() == issues[2].format() &&
+           preview->diagnostics[2].source_path == "draft.md" && preview->diagnostics[2].reference.target == "missing.md";
+}
+
+bool check_input_errors()
+{
+    std::array sources{ArticleSource{"one.md", ""}, ArticleSource{"two.md", "+++\nurl = 'one.html'\n+++\n"}};
+    const auto conflict = build_article_pages(sources);
+    if (conflict || !std::holds_alternative<std::string>(conflict.error()))
+        return false;
+    sources[1] = sources[0];
+    const auto duplicate = build_article_pages(sources);
+    if (duplicate || !std::holds_alternative<std::string>(duplicate.error()))
+        return false;
+    sources[1] = {"bad.md", "+++\ndraft = 1\n+++\n"};
+    const auto invalid = build_article_pages(sources);
+    if (invalid)
+        return false;
+    const auto* error = std::get_if<FrontmatterError>(&invalid.error());
+    return error && error->source_path == "bad.md" && error->line == 2;
+}
+}
+
+int main()
+{
+    return check_order_and_drafts() && check_input_errors() ? 0 : 1;
+}

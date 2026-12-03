@@ -42,6 +42,10 @@ add_executable(page_anchors_test page_anchors.cpp)
 target_link_libraries(page_anchors_test PRIVATE formlight_markdown formlight_theme)
 add_test(NAME page_anchors COMMAND page_anchors_test)
 
+add_executable(article_pages_test article_pages.cpp)
+target_link_libraries(article_pages_test PRIVATE formlight_site)
+add_test(NAME article_pages COMMAND article_pages_test)
+
 add_executable(frontmatter_test frontmatter.cpp)
 target_link_libraries(frontmatter_test PRIVATE formlight_markdown)
 add_test(NAME frontmatter COMMAND frontmatter_test)
