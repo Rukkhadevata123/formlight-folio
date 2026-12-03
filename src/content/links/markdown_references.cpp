@@ -2,6 +2,7 @@ module;
 #include <md4c.h>
 
 module formlight.folio.markdown_references;
+import formlight.folio.markdown_parser;
 import std;
 
 namespace formlight::folio
@@ -86,25 +87,10 @@ void locate_references(std::string_view source, std::size_t body_offset, std::ve
 std::vector<MarkdownReference> read_markdown_references(std::string_view source, std::size_t body_offset)
 {
     const auto body = source.substr(body_offset);
-    if (body.empty())
-        return {};
-    if (body.size() >= std::numeric_limits<MD_SIZE>::max())
-        throw std::length_error("Markdown body exceeds the MD4C offset range");
-
     MD_PARSER parser{};
-    parser.flags = MD_DIALECT_GITHUB;
-    parser.enter_block = [](MD_BLOCKTYPE, void*, void*) { return 0; };
-    parser.leave_block = parser.enter_block;
     parser.enter_span = enter_span;
-    parser.leave_span = [](MD_SPANTYPE, void*, void*) { return 0; };
-    parser.text = [](MD_TEXTTYPE, const MD_CHAR*, MD_SIZE, void*) { return 0; };
-
     Collector collector{};
-    const int result = md_parse(body.data(), static_cast<MD_SIZE>(body.size()), &parser, &collector);
-    if (collector.error)
-        std::rethrow_exception(collector.error);
-    if (result != 0)
-        throw std::runtime_error("MD4C could not parse the Markdown body");
+    parse_markdown(body, parser, &collector, collector.error);
 
     locate_references(source, body_offset, collector.references);
     return std::move(collector.references);
