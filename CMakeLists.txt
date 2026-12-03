@@ -8,26 +8,26 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_subdirectory(third_party)
 
 add_library(formlight_markdown STATIC
-    src/site/site_config.cpp
+    src/content/links/article_links.cpp
+    src/content/links/content_urls.cpp
+    src/content/links/markdown_references.cpp
+    src/content/metadata/frontmatter.cpp
+    src/content/metadata/license_toml.cpp
     src/content/source_text.cpp
-    src/content/frontmatter.cpp
-    src/content/license_toml.cpp
-    src/content/content_urls.cpp
-    src/content/markdown_references.cpp
-    src/content/article_links.cpp
+    src/site/site_config.cpp
 )
 target_sources(formlight_markdown PUBLIC FILE_SET CXX_MODULES FILES
+    src/content/links/article_links.cppm
+    src/content/links/markdown_references.cppm
+    src/content/metadata/frontmatter.cppm
+    src/content/metadata/license.cppm
     src/site/site_config.cppm
-    src/content/frontmatter.cppm
-    src/content/license.cppm
-    src/content/markdown_references.cppm
-    src/content/article_links.cppm
 )
 target_sources(formlight_markdown PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES
-    src/content/content_urls.cppm
-    src/content/license_toml.cppm
+    src/content/links/content_urls.cppm
+    src/content/metadata/license_toml.cppm
+    src/content/metadata/toml_values.cppm
     src/content/source_text.cppm
-    src/content/toml_values.cppm
 )
 target_link_libraries(formlight_markdown PRIVATE md4c tomlplusplus)
 if(WIN32)
