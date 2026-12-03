@@ -416,6 +416,40 @@ void theme_profile()
                    " { text = '\U0001f4d6', link = '../oops' }]", 5, 24, "profile.links[1].link", "theme.toml");
 }
 
+void theme_sidebar_and_footer()
+{
+    const ConfigDirectory directory;
+    const auto& path = directory.path;
+    const auto missing = load_site_config(path);
+    require(missing && missing->theme.sidebar.empty() && !missing->theme.footer, "expected absent sidebar and footer");
+
+    write_config(path, "footer = '\u3000 \u00a0'\nsidebar = []", "theme.toml");
+    const auto empty = load_site_config(path);
+    require(empty && empty->theme.sidebar.empty() && !empty->theme.footer, "expected empty sidebar and blank footer");
+
+    write_config(path, "navigation = [{ text = 'Home', link = '/' }]");
+    write_config(path, "footer = '\u3000Notes  & <Lab> \U0001f4d6\u00a0'\n"
+                       "[[sidebar]]\ntext = ' Guide '\nlink = '/docs/start.md?q=1#install'\n"
+                       "[[sidebar]]\ntext = 'API'\nlink = 'HTTPS://Docs.Example:443/api'\n"
+                       "[[sidebar]]\ntext = 'Guide'\nlink = '/docs/start.md?q=1#install'", "theme.toml");
+    const auto config = load_site_config(path);
+    require(config && config->navigation.size() == 1 && config->navigation.front().text == "Home",
+            "expected the site navigation alongside the theme sidebar");
+    require(config->theme.footer == "Notes  & <Lab> \U0001f4d6", "expected trimmed, unescaped footer text");
+    const auto& links = config->theme.sidebar;
+    require(links.size() == 3, "expected three sidebar entries");
+    require(links[0].text == "Guide" && links[0].link == "docs/start.md?q=1#install", "unexpected first sidebar link");
+    require(links[1].text == "API" && links[1].link == "https://docs.example/api", "unexpected external sidebar link");
+    require(links[2].text == links[0].text && links[2].link == links[0].link, "expected repeated sidebar link");
+
+    error_at(path, "footer = false", 1, 10, "footer must be a string", "theme.toml");
+    error_at(path, "sidebar = {}", 1, 11, "sidebar must be an array", "theme.toml");
+    error_at(path, "sidebar = [\n { text = 'OK', link = '/' },\n 42]", 3, 2, "sidebar[1]", "theme.toml");
+    error_at(path, "[[sidebar]]\r\ntext = 'Missing link'", 1, 1, "sidebar[0].link", "theme.toml");
+    error_at(path, "sidebar = [\r\n { text = 'OK', link = '/' },\r\n { text = '\U0001f4d6', link = '../bad' }]",
+             3, 24, "sidebar[1].link", "theme.toml");
+}
+
 void invalid_config(const fs::path& directory)
 {
     error_at(directory, "site = false", 1, 8, "site must be a table");
@@ -461,6 +495,7 @@ int main()
         theme_hero();
         hero_background();
         theme_profile();
+        theme_sidebar_and_footer();
         invalid_config(directory.path);
     }
     catch (const std::exception& error)

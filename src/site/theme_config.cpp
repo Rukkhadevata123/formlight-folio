@@ -194,6 +194,18 @@ std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesys
         if (auto result = read_profile(*file, *node, theme.profile.emplace()); !result)
             return std::unexpected(std::move(result.error()));
     }
+    if (const auto* node = file->root.get("sidebar"))
+    {
+        auto sidebar = read_navigation(*file, *node, "sidebar");
+        if (!sidebar)
+            return std::unexpected(std::move(sidebar.error()));
+        theme.sidebar = std::move(*sidebar);
+    }
+    if (const auto* node = file->root.get("footer"))
+    {
+        if (auto result = read_text(*file, *node, "footer", theme.footer); !result)
+            return std::unexpected(std::move(result.error()));
+    }
     return theme;
 }
 } // namespace formlight::folio

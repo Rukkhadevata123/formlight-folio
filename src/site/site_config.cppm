@@ -44,6 +44,8 @@ export struct ThemeConfig
     BrandConfig brand;
     std::optional<HeroConfig> hero;
     std::optional<ProfileConfig> profile;
+    std::vector<NavigationItem> sidebar;
+    std::optional<std::string> footer;
 };
 
 export struct SiteConfig
