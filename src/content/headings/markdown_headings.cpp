@@ -3,6 +3,7 @@ module;
 #include <entity.h>
 
 module formlight.folio.markdown_headings;
+import formlight.folio.content_urls;
 import formlight.folio.heading_id;
 import formlight.folio.markdown_parser;
 import formlight.folio.source_text;
@@ -240,5 +241,14 @@ read_markdown_headings(std::string_view source_path, std::string_view source, st
     }
     assign_automatic_heading_ids(collector.headings);
     return std::move(collector.headings);
+}
+
+std::vector<TocEntry> make_table_of_contents(std::span<const MarkdownHeading> headings)
+{
+    std::vector<TocEntry> entries;
+    for (const auto& heading : headings)
+        if (heading.level >= 2 && heading.level <= 6 && !heading.id.empty())
+            entries.push_back({heading.level, heading.text, fragment_href(heading.id)});
+    return entries;
 }
 } // namespace formlight::folio

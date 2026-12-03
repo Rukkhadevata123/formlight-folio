@@ -14,6 +14,10 @@ add_executable(markdown_headings_test markdown_headings.cpp)
 target_link_libraries(markdown_headings_test PRIVATE formlight_markdown)
 add_test(NAME markdown_headings COMMAND markdown_headings_test)
 
+add_executable(table_of_contents_test table_of_contents.cpp)
+target_link_libraries(table_of_contents_test PRIVATE formlight_markdown)
+add_test(NAME table_of_contents COMMAND table_of_contents_test)
+
 add_executable(article_links_test article_links.cpp)
 target_link_libraries(article_links_test PRIVATE formlight_markdown)
 add_test(NAME article_links COMMAND article_links_test)

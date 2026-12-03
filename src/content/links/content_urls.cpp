@@ -39,6 +39,14 @@ std::optional<unsigned char> escaped_byte(std::string_view input)
     return byte;
 }
 
+void append_component_byte(std::string& out, unsigned char byte)
+{
+    if (unreserved(byte))
+        out += static_cast<char>(byte);
+    else
+        append_escape(out, byte);
+}
+
 char lower_ascii(char c)
 {
     return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
@@ -163,11 +171,19 @@ void append_url_path(std::string& href, std::string_view path)
 {
     for (unsigned char byte : path)
     {
-        if (unreserved(byte) || byte == '/')
-            href += static_cast<char>(byte);
+        if (byte == '/')
+            href += '/';
         else
-            append_escape(href, byte);
+            append_component_byte(href, byte);
     }
+}
+
+std::string fragment_href(std::string_view id)
+{
+    std::string href = "#";
+    for (unsigned char byte : id)
+        append_component_byte(href, byte);
+    return href;
 }
 
 namespace
