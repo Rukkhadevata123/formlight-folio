@@ -52,15 +52,33 @@ void finish_markdown_html(MarkdownContent& content, std::string html,
 void append_code_block_open(std::string& html, std::string_view language);
 void append_container_open(std::string& html, std::string_view kind, std::string_view title);
 
-// Both implementation units borrow marker slices from the original source until ID assignment finishes.
-struct ExplicitHeadingMarker
+// Per-parse heading state. Marker views borrow the source until finish().
+class HeadingCapture
 {
-    std::size_t heading_index;
-    std::string_view raw;
-};
+  public:
+    void begin(unsigned level, std::string_view prefix, std::string_view last_line, bool first, std::size_t html_size);
+    std::optional<std::string_view> take_marker(std::string_view chunk, std::string& html);
+    void end(std::string& search_text, std::string& html);
+    std::expected<void, HeadingIdError> finish(std::string_view path, std::string_view source,
+                                               MarkdownContent& content, std::string html);
 
-std::string_view heading_id_marker(std::string_view last_line);
-std::expected<void, HeadingIdError> assign_heading_ids(std::string_view source_path, std::string_view source,
-                                                      std::span<MarkdownHeading> headings,
-                                                      std::span<ExplicitHeadingMarker> markers);
+    std::string& text() { return headings_.back().text; }
+    void enter_span() { ++span_depth_; }
+    void leave_span() { --span_depth_; }
+    void rendered_text(bool is_break, HeadingHtmlRange range);
+
+  private:
+    struct ExplicitMarker
+    {
+        std::size_t heading_index;
+        std::string_view raw;
+    };
+    std::vector<MarkdownHeading> headings_;
+    std::vector<ExplicitMarker> markers_;
+    std::vector<HeadingHtmlRange> ranges_;
+    std::string_view candidate_;
+    unsigned span_depth_ = 0;
+    std::optional<HeadingHtmlRange> last_break_;
+    bool has_title_ = false;
+};
 } // namespace formlight::folio

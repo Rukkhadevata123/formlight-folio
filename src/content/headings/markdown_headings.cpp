@@ -5,6 +5,8 @@ import std;
 
 namespace formlight::folio
 {
+namespace
+{
 // Inspect raw spelling so escaped braces and entity expansions stay literal.
 std::string_view heading_id_marker(std::string_view last_line)
 {
@@ -21,8 +23,6 @@ std::string_view heading_id_marker(std::string_view last_line)
     return marker;
 }
 
-namespace
-{
 std::string automatic_id_base(std::string_view text)
 {
     std::string base;
@@ -93,22 +93,73 @@ void assign_automatic_heading_ids(std::span<MarkdownHeading> headings)
         } while (!next_suffix.try_emplace(heading.id, 2).second);
     }
 }
+
 } // namespace
 
-std::expected<void, HeadingIdError> assign_heading_ids(std::string_view source_path, std::string_view source,
-                                                       std::span<MarkdownHeading> headings,
-                                                       std::span<ExplicitHeadingMarker> markers)
+void HeadingCapture::begin(unsigned level, std::string_view prefix, std::string_view last_line,
+                          bool first, std::size_t html_size)
+{
+    if (first && level == 1)
+    {
+        // A preceding reference definition counts as a block but has no MD4C callback.
+        const auto newline = prefix.find_last_of("\r\n");
+        has_title_ = newline == prefix.npos || prefix.substr(0, newline).find_first_not_of(" \t\r\n") == prefix.npos;
+    }
+    headings_.push_back({level, {}, {}});
+    ranges_.push_back({html_size, html_size});
+    candidate_ = heading_id_marker(last_line);
+    span_depth_ = 0;
+    last_break_.reset();
+}
+
+void HeadingCapture::rendered_text(bool is_break, HeadingHtmlRange range)
+{
+    if (is_break)
+        last_break_ = range;
+    else
+        last_break_.reset();
+}
+
+std::optional<std::string_view> HeadingCapture::take_marker(std::string_view chunk, std::string& html)
+{
+    if (candidate_.empty() || span_depth_ != 0)
+        return std::nullopt;
+
+    // Match the original opener, even when earlier text has the same spelling.
+    const auto opener = chunk.rfind("{#");
+    if (opener == chunk.npos || chunk.data() + opener != candidate_.data())
+        return std::nullopt;
+
+    const auto prefix = trim_end_unicode_space(chunk.substr(0, opener));
+    if (last_break_ && prefix.empty())
+    {
+        text().pop_back();
+        html.erase(last_break_->begin, last_break_->end - last_break_->begin);
+    }
+    markers_.push_back({headings_.size() - 1, candidate_});
+    return prefix;
+}
+
+void HeadingCapture::end(std::string& search_text, std::string& html)
+{
+    search_text.append(text());
+    ranges_.back().end = html.size();
+    html.push_back('\n');
+}
+
+std::expected<void, HeadingIdError> HeadingCapture::finish(std::string_view path, std::string_view source,
+                                                           MarkdownContent& content, std::string html)
 {
     // Footnote bodies can be emitted late. Diagnose the second definition in source order.
-    std::ranges::sort(markers, {}, [](const auto& marker) { return marker.raw.data(); });
+    std::ranges::sort(markers_, {}, [](const auto& marker) { return marker.raw.data(); });
     SourceCursor cursor(source);
     std::unordered_map<std::string_view, SourcePosition> definitions;
-    for (const auto& [index, raw] : markers)
+    for (const auto& [index, raw] : markers_)
     {
         const auto id = raw.substr(2, raw.size() - 3);
         const auto position = cursor.advance_to(static_cast<std::size_t>(raw.data() - source.data()));
         const auto error = [&](std::string message) {
-            return std::unexpected(HeadingIdError{std::string(source_path), position.line, position.column, std::move(message)});
+            return std::unexpected(HeadingIdError{std::string(path), position.line, position.column, std::move(message)});
         };
         if (!valid_heading_id(id))
             return error(std::format("Invalid heading ID '{}'", id));
@@ -116,9 +167,11 @@ std::expected<void, HeadingIdError> assign_heading_ids(std::string_view source_p
         if (!inserted)
             return error(std::format("Duplicate heading ID '{}' (first defined at line {}, column {})",
                                      id, first->second.line, first->second.column));
-        headings[index].id = id;
+        headings_[index].id = id;
     }
-    assign_automatic_heading_ids(headings);
+    assign_automatic_heading_ids(headings_);
+    content.headings = std::move(headings_);
+    finish_markdown_html(content, std::move(html), ranges_, has_title_);
     return {};
 }
 
