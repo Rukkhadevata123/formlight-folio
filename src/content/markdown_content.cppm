@@ -1,5 +1,6 @@
 export module formlight.folio.markdown_content;
 export import formlight.folio.html_writer;
+import formlight.folio.article_links;
 import std;
 
 namespace formlight::folio
@@ -36,8 +37,10 @@ export struct MarkdownContent
 };
 
 // Parse the body once. Diagnostics refer to the full source, including frontmatter.
+// With routes, source_path is the content-relative route key for the referring article.
 export std::expected<MarkdownContent, HeadingIdError>
-read_markdown_content(std::string_view source_path, std::string_view source, std::size_t body_offset = 0);
+read_markdown_content(std::string_view source_path, std::string_view source, std::size_t body_offset = 0,
+                      const ArticleRoutes* routes = nullptr);
 export std::vector<TocEntry> make_table_of_contents(std::span<const MarkdownHeading> headings);
 
 // Offsets bound the already-rendered inline content of each heading, in event order.

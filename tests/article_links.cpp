@@ -1,5 +1,6 @@
 import std;
 import formlight.folio.article_links;
+import formlight.folio.markdown_content;
 
 namespace
 {
@@ -15,6 +16,50 @@ bool check(const ArticleRoutes& routes, std::string_view page, const MarkdownRef
               << expected_path.value_or("<none>") << "), found " << result.href << " ("
               << result.output_path.value_or("<none>") << ")\n";
     return false;
+}
+
+bool check_rendered_links()
+{
+    constexpr std::string_view page = "notes/start.md";
+    const ArticleRoutes routes{
+        {std::string(page), "journal/deep/index.html"},
+        {"guides/A&B.md", "manual/\u5165\u95e8 guide.html"},
+    };
+    constexpr std::string_view header = "+++\ntitle = '[ignored](unused.md)'\n+++\n";
+    const std::string source = std::string(header) +
+        "# [Guide][dest]\n\n[**Read**][dest] [draft](draft.MD#later) [here](#part) "
+        "[outside](https://example.org/page.md) [![cover](cover.png)][dest]\n\n"
+        "`[literal](old.md)` and <a href=\"raw.md\">raw</a>.[^n]\n\n"
+        "[dest]: ../guides/A&amp;B.md?x=1&amp;y=2#%E8%8A%82 \"About &amp; more\"\n"
+        "[^n]: [guide][dest]\n";
+    const auto content = read_markdown_content(page, source, header.size(), &routes);
+    if (!content)
+        return false;
+
+    constexpr std::string_view link = "<a href=\"../../manual/%E5%85%A5%E9%97%A8%20guide.html?x=1&amp;y=2#%E8%8A%82\""
+                                      " title=\"About &amp; more\">";
+    HtmlWriter title, body;
+    title.append_raw(content->title_html);
+    body.append_raw(content->body_html);
+    const auto expected = std::format("<p>{}<strong>Read</strong></a> <a href=\"../../notes/draft.html#later\">draft</a> "
+                                      "<a href=\"#part\">here</a> <a href=\"https://example.org/page.md\">outside</a> "
+                                      "{}<img src=\"cover.png\" alt=\"cover\" /></a></p>\n", link, link);
+    if (title.view() != std::format("<h1 id=\"guide\">{}Guide</a></h1>", link) ||
+        !body.view().starts_with(expected) || !body.view().contains(std::format("{}guide</a>", link)) ||
+        !body.view().contains("<code>[literal](old.md)</code> and <a href=\"raw.md\">raw</a>"))
+    {
+        std::cerr << "Unexpected routed title or body:\n" << title.view() << '\n' << body.view();
+        return false;
+    }
+
+    const auto references = read_markdown_references(source, header.size());
+    if (references.empty() || resolve_article_link(routes, page, references.front()).href !=
+                              "../../manual/%E5%85%A5%E9%97%A8%20guide.html?x=1&y=2#%E8%8A%82")
+    {
+        std::cerr << "The reference checker and the rendered title must resolve the same destination\n";
+        return false;
+    }
+    return true;
 }
 
 bool check_static_links(const ArticleRoutes& routes, std::string_view page)
@@ -51,7 +96,7 @@ int main()
         {"index.md", "index.html"},
     };
     constexpr std::string_view page = "writing/drafts/start.md";
-    if (!check_static_links(routes, page))
+    if (!check_rendered_links() || !check_static_links(routes, page))
         return 1;
     const auto refs = read_markdown_references(
         "[guide](../%E5%85%A5%E9%97%A8.md?lang=zh#install)\n"

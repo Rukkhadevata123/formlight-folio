@@ -17,8 +17,7 @@ struct Collector
 
     void add(ReferenceKind kind, const MD_ATTRIBUTE& target, MD_OFFSET offset)
     {
-        // MD4C uses a null text pointer for an empty destination.
-        references.push_back({kind, std::string(target.text ? target.text : "", target.size), offset, 0, 0});
+        references.push_back({kind, decode_attribute(target), offset, 0, 0});
     }
 };
 

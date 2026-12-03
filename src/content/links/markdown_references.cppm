@@ -9,7 +9,7 @@ export enum class ReferenceKind { link, image };
 export struct MarkdownReference
 {
     ReferenceKind kind;
-    std::string target;
+    std::string target;        // Markdown entities decoded, URL percent escapes preserved.
     std::size_t byte_offset;  // Zero-based in the original UTF-8 source.
     std::size_t line;         // One-based.
     std::size_t column;       // One-based UTF-16 code units.

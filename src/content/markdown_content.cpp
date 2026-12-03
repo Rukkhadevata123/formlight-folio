@@ -2,6 +2,7 @@ module;
 #include <md4c-html.h>
 
 module formlight.folio.markdown_content;
+import formlight.folio.article_links;
 import formlight.folio.markdown_parser;
 import formlight.folio.source_text;
 import std;
@@ -73,6 +74,8 @@ std::string_view table_cell_alignment(MD_ALIGN align)
 
 struct HtmlRenderer
 {
+    std::string_view source_page;
+    const ArticleRoutes* routes{};
     MD_PARSER callbacks{};
     void* context{};
     std::string output;
@@ -191,8 +194,26 @@ struct HtmlRenderer
         return result;
     }
 
+    int open_article_link(MD_SPAN_A_DETAIL link)
+    {
+        const MarkdownReference reference{ReferenceKind::link, decode_attribute(link.href)};
+        const auto resolved = resolve_article_link(*routes, source_page, reference);
+        if (!resolved.output_path)
+            return callbacks.enter_span(MD_SPAN_A, &link, context);
+
+        // The replacement is a decoded URL. MD4C escapes this single text segment
+        // and renders the original title during the synchronous callback.
+        const auto size = checked_markdown_size(resolved.href);
+        constexpr MD_TEXTTYPE type = MD_TEXT_NORMAL;
+        const MD_OFFSET offsets[]{0, size};
+        link.href = {resolved.href.data(), size, &type, offsets};
+        return callbacks.enter_span(MD_SPAN_A, &link, context);
+    }
+
     int span(MD_SPANTYPE type, void* detail, bool entering, bool in_label)
     {
+        if (routes && entering && type == MD_SPAN_A && !in_label)
+            return open_article_link(*static_cast<const MD_SPAN_A_DETAIL*>(detail));
         if (type == MD_SPAN_FOOTNOTE_REF)
         {
             if (entering)
@@ -391,12 +412,13 @@ void setup_callbacks(MD_PARSER* callbacks, void** context, void* userdata) noexc
 } // namespace
 
 std::expected<MarkdownContent, HeadingIdError>
-read_markdown_content(std::string_view source_path, std::string_view source, std::size_t body_offset)
+read_markdown_content(std::string_view source_path, std::string_view source, std::size_t body_offset,
+                      const ArticleRoutes* routes)
 {
     const auto body = markdown_body(source, body_offset);
     if (body.empty())
         return MarkdownContent{};
-    ContentCollector collector{body};
+    ContentCollector collector{.body = body, .html = {.source_page = source_path, .routes = routes}};
     const int result = md_html_with_callbacks(body.data(), checked_markdown_size(body), append_html, &collector,
                                               article_markdown_flags, MD_HTML_FLAG_XHTML, setup_callbacks);
     if (collector.error)
