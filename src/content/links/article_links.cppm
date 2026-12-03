@@ -33,11 +33,16 @@ export struct OutsideDeployment
     std::string deployment_path;
 };
 
+export struct InvalidLocalUrl
+{
+    std::string reason;
+};
+
 export struct LinkTargetDiagnostic
 {
     std::string source_path;
     MarkdownReference reference;
-    std::variant<UnpublishedTarget, OutsideDeployment> target;
+    std::variant<UnpublishedTarget, OutsideDeployment, InvalidLocalUrl> target;
 
     std::string format() const;
 };

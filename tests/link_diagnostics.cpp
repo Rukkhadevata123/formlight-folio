@@ -69,13 +69,15 @@ bool check_published_paths()
         "[remote](https://example.org/page) [cdn](//cdn.example/p.png) [mail](mailto:a@example.org)\n"
         "[invalid](%ZZ) [escape](..%5Cbad.md)");
     const auto issues = check_link_targets(routes, files, page, refs, "/blog/");
-    if (issues.size() == 3)
+    if (issues.size() == 5)
     {
         const auto* article = std::get_if<UnpublishedTarget>(&issues[0].target);
         const auto* directory = std::get_if<UnpublishedTarget>(&issues[1].target);
         const auto* outside = std::get_if<OutsideDeployment>(&issues[2].target);
         if (article && article->output_path == "other.html" && directory && directory->output_path == "unlisted/" &&
-            outside && outside->host_path == "/blogger/out.html")
+            outside && outside->host_path == "/blogger/out.html" &&
+            std::holds_alternative<InvalidLocalUrl>(issues[3].target) &&
+            std::holds_alternative<InvalidLocalUrl>(issues[4].target))
             return true;
     }
     for (const auto& issue : issues)
@@ -138,12 +140,12 @@ bool check_deployment_boundary()
     const auto issues = check_link_targets(routes, files, page, refs, "/blog/");
     constexpr std::string_view expected[]{"/blogger/docs/", "/shared.png", "/shared.png", "/BLOG/docs/",
                                           "/", "/blog%2Fdocs/"};
-    if (issues.size() != std::size(expected))
+    if (issues.size() != std::size(expected) + 1 || !std::holds_alternative<InvalidLocalUrl>(issues.back().target))
     {
-        std::cerr << "Expected six out-of-deployment warnings, got " << issues.size() << '\n';
+        std::cerr << "Expected six out-of-deployment warnings and one invalid URL, got " << issues.size() << '\n';
         return false;
     }
-    for (std::size_t i = 0; i < issues.size(); ++i)
+    for (std::size_t i = 0; i < std::size(expected); ++i)
     {
         const auto* outside = std::get_if<OutsideDeployment>(&issues[i].target);
         if (!outside || outside->host_path != expected[i] || outside->deployment_path != "/blog/")
@@ -163,11 +165,46 @@ bool check_deployment_boundary()
     const auto root_refs = read_markdown_references("[root](/) [clamp](../../../../shared.png)");
     return check_link_targets(routes, files, page, root_refs, "/").empty();
 }
+
+bool check_invalid_local_urls()
+{
+    constexpr std::string_view page = "notes/start.md";
+    const ArticleRoutes routes{{std::string(page), "guide/start.html"}};
+    const PublishedFiles files{"guide/start.html", "notes/100%.png", "notes/guide.html"};
+    const auto refs = read_markdown_references(
+        "😀 ![chart](images\\cover.png)\n"
+        "[one][ref] [two][ref]\n"
+        "[outside](/else/%A) [nul](bad%00.md) [drive](C:\\docs\\index.md)\n"
+        "[query](guide.md?q=%G0) [fragment](#bad%) [slash](%2fdocs)\n"
+        "[encoded slash](img%5ccover.png) [query only](?q=%)\n"
+        "[ok](100%25.png) [ok](guide.md?q=%5C#%25)\n"
+        "[external](https://example.org/%ZZ) [cdn](//cdn.example/%ZZ) [mail](mailto:a%ZZ@example.org)\n\n"
+        "[ref]: bad%2X.md\n");
+    const auto issues = check_link_targets(routes, files, page, refs, "/blog/");
+    constexpr std::string_view expected_targets[]{
+        "images\\cover.png", "bad%2X.md", "bad%2X.md", "/else/%A", "bad%00.md", "C:\\docs\\index.md",
+        "guide.md?q=%G0", "#bad%", "%2fdocs", "img%5ccover.png", "?q=%"};
+    if (issues.size() != std::size(expected_targets))
+    {
+        std::cerr << "Expected " << std::size(expected_targets) << " invalid local URLs, got " << issues.size() << '\n';
+        return false;
+    }
+    for (std::size_t i = 0; i < issues.size(); ++i)
+        if (!std::holds_alternative<InvalidLocalUrl>(issues[i].target) || issues[i].reference.target != expected_targets[i])
+        {
+            std::cerr << issues[i].format() << '\n';
+            return false;
+        }
+    return issues[0].format() == "notes/start.md(1,4): warning: image target 'images\\cover.png' "
+                                 "contains a backslash in its path; use '/'" &&
+           issues[1].reference.column == 1 && issues[2].format() ==
+               "notes/start.md(2,12): warning: link target 'bad%2X.md' contains a malformed percent escape";
+}
 } // namespace
 
 int main()
 {
-    return check_use_sites("\n") && check_use_sites("\r\n") && check_published_paths() &&
+    return check_invalid_local_urls() && check_use_sites("\n") && check_use_sites("\r\n") && check_published_paths() &&
            check_published_spelling() && check_deployment_boundary()
         ? 0 : 1;
 }

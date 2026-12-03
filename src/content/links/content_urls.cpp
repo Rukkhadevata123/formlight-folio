@@ -146,7 +146,32 @@ std::string http_path(std::string_view path)
 }
 } // namespace
 
-std::optional<std::string> decode_url_path(std::string_view path)
+bool is_external_url(std::string_view path)
+{
+    if (path.starts_with("//"))
+        return true;
+    const auto colon = path.find(':');
+    if (colon == path.npos || colon == 0)
+        return false;
+
+    const auto letter = [](char c) { return lower_ascii(c) >= 'a' && lower_ascii(c) <= 'z'; };
+    const auto after = path.substr(colon + 1);
+    if (colon == 1 && (after.starts_with('\\') || escaped_byte(after) == '\\'))
+        return false; // Check Windows drive paths for a mistaken separator.
+    return letter(path.front()) && std::ranges::all_of(path.substr(1, colon - 1), [&](char c) {
+        return letter(c) || (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.';
+    });
+}
+
+bool valid_percent_escapes(std::string_view text)
+{
+    for (auto pos = text.find('%'); pos != text.npos; pos = text.find('%', pos + 3))
+        if (!escaped_byte(text.substr(pos)))
+            return false;
+    return true;
+}
+
+std::expected<std::string, std::string_view> decode_url_path(std::string_view path)
 {
     std::string decoded;
     for (std::size_t i = 0; i < path.size(); ++i)
@@ -156,12 +181,14 @@ std::optional<std::string> decode_url_path(std::string_view path)
         {
             const auto byte = escaped_byte(path.substr(i));
             if (!byte)
-                return std::nullopt;
+                return std::unexpected("contains a malformed percent escape");
             c = static_cast<char>(*byte);
             i += 2;
         }
-        if (c == '\0' || c == '\\')
-            return std::nullopt;
+        if (c == '\0')
+            return std::unexpected("contains a null byte in its path");
+        if (c == '\\')
+            return std::unexpected("contains a backslash in its path; use '/'");
         decoded += c;
     }
     return decoded;
@@ -178,12 +205,8 @@ void append_url_path(std::string& href, std::string_view path)
     }
 }
 
-std::optional<std::string> local_host_path(std::string_view target, std::string_view page_directory)
+std::expected<std::string, std::string_view> local_host_path(std::string_view path, std::string_view page_directory)
 {
-    auto path = target.substr(0, target.find_first_of("?#"));
-    if (path.empty() || path.starts_with("//") || path.substr(0, path.find('/')).contains(':'))
-        return std::nullopt;
-
     std::string encoded;
     if (path.starts_with('/'))
         path.remove_prefix(1);
@@ -191,7 +214,7 @@ std::optional<std::string> local_host_path(std::string_view target, std::string_
         encoded = page_directory.substr(1);
 
     if (escaped_byte(path) == '/')
-        return std::nullopt;
+        return std::unexpected("uses a percent-encoded leading slash; write '/' directly");
 
     // Canonicalize each segment separately so an escaped slash cannot change the deployment boundary.
     while (!path.empty())
@@ -199,7 +222,7 @@ std::optional<std::string> local_host_path(std::string_view target, std::string_
         const auto slash = path.find('/');
         const auto segment = decode_url_path(path.substr(0, slash));
         if (!segment)
-            return std::nullopt;
+            return std::unexpected(segment.error());
         for (unsigned char byte : *segment)
             append_component_byte(encoded, byte);
         if (slash == path.npos)

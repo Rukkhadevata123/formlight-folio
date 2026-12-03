@@ -114,6 +114,8 @@ std::string LinkTargetDiagnostic::format() const
     const auto kind = reference.kind == ReferenceKind::image ? "image" : "link";
     auto message = std::format("{}({},{}): warning: {} target '{}' ", source_path, reference.line,
                                reference.column, kind, reference.target);
+    if (const auto* invalid = std::get_if<InvalidLocalUrl>(&target))
+        return message + invalid->reason;
     if (const auto* outside = std::get_if<OutsideDeployment>(&target))
         return message + std::format("resolves to '{}' outside deployment path '{}'",
                                      outside->host_path, outside->deployment_path);
@@ -148,12 +150,27 @@ std::vector<LinkTargetDiagnostic> check_link_targets(const ArticleRoutes& routes
     std::vector<LinkTargetDiagnostic> diagnostics;
     for (const auto& reference : references)
     {
+        const std::string_view target = reference.target;
+        const auto path = target.substr(0, target.find_first_of("?#"));
+        if (is_external_url(path))
+            continue;
+        if (!valid_percent_escapes(target.substr(path.size())))
+        {
+            diagnostics.push_back({std::string(source_page), reference, InvalidLocalUrl{"contains a malformed percent escape"}});
+            continue;
+        }
+        if (path.empty())
+            continue;
+
         auto output = resolve_article_link(routes, source_page, reference).output_path;
         if (!output)
         {
-            auto host = local_host_path(reference.target, page_directory);
+            auto host = local_host_path(path, page_directory);
             if (!host)
+            {
+                diagnostics.push_back({std::string(source_page), reference, InvalidLocalUrl{std::string(host.error())}});
                 continue;
+            }
 
             if (*host == std::string_view(mount).substr(0, mount.size() - 1))
                 output.emplace(); // The bare mount URL serves the site index.
