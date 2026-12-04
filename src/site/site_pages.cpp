@@ -1,5 +1,6 @@
 module formlight.folio.site_pages;
 import formlight.folio.page_head;
+import formlight.folio.article_listing;
 import formlight.folio.article_links;
 import formlight.folio.markdown_content;
 import formlight.folio.post;
@@ -29,12 +30,13 @@ const NamedLicense* effective_license(const ArticleFrontmatter& page, const Lice
     return std::get_if<NamedLicense>(inherits ? &site_license : &page.license);
 }
 
-std::string render_article(const ArticleFrontmatter& metadata, MarkdownContent content, const SiteConfig& site)
+std::string render_article(const ArticleFrontmatter& metadata, MarkdownContent content,
+                           const SiteConfig& site, const Archives& archives)
 {
     auto head = make_page_head(site, metadata.output_path, metadata.article ? "article" : "website",
                                metadata.description, metadata.share_image, metadata.draft);
     Post post{.title = metadata.title, .html_content = std::move(content.body_html),
-              .tags = metadata.tags, .title_html = std::move(content.title_html),
+              .terms = archives.links(metadata, metadata.output_path), .title_html = std::move(content.title_html),
               .description = metadata.description.value_or(""), .draft = metadata.draft,
               .head = std::move(head)};
     if (metadata.article && metadata.date)
@@ -64,12 +66,33 @@ std::expected<SitePages, SitePageError> build_site_pages(
         return std::unexpected(std::move(metadata.error()));
     if (config.page_size < 1)
         return std::unexpected("site.page_size must be positive");
-    const auto listed = [&](const auto& entry) {
-        return entry.second.article && (!entry.second.draft || options.include_drafts);
+    struct SourcePage
+    {
+        const ArticleSource& source;
+        ListedArticle listing;
     };
-    const auto count = static_cast<std::size_t>(std::ranges::count_if(*metadata, listed));
-    const auto paths = home_page_paths(count, static_cast<std::size_t>(config.page_size));
-    const auto routes = make_article_routes(*metadata, options.include_drafts, options.static_files, paths);
+    std::vector<SourcePage> pages;
+    for (const auto& source : sources)
+    {
+        const auto& page = metadata->at(source.path);
+        if (!page.draft || options.include_drafts)
+            pages.push_back({source, {&page, relative_href("index.html", page.output_path)}});
+    }
+    std::vector<const ListedArticle*> ordered;
+    for (const auto& entry : pages)
+        if (entry.listing.page->article)
+            ordered.push_back(&entry.listing);
+    std::ranges::sort(ordered, [](const ListedArticle* a, const ListedArticle* b) {
+        if (a->page->date != b->page->date)
+            return a->page->date > b->page->date;
+        return a->sort_href < b->sort_href;
+    });
+
+    const Archives archives(ordered);
+    const auto home_paths = home_page_paths(ordered.size(), static_cast<std::size_t>(config.page_size));
+    auto generated = archives.paths();
+    generated.append_range(home_paths);
+    const auto routes = make_article_routes(*metadata, options.include_drafts, options.static_files, generated);
     if (!routes)
         return std::unexpected(routes.error());
 
@@ -80,25 +103,21 @@ std::expected<SitePages, SitePageError> build_site_pages(
     for (const auto& path : options.additional_files)
         published.add_file(path);
 
-    std::vector<ListedArticle> articles;
-    articles.reserve(count);
     std::map<std::string_view, std::vector<MarkdownReference>> references;
-    for (const auto& source : sources)
+    for (auto& [source, entry] : pages)
     {
-        const auto& article = metadata->at(source.path);
-        if (article.draft && !options.include_drafts)
-            continue;
-
+        const auto& article = *entry.page;
         references.emplace(source.path, read_markdown_references(source.markdown, article.body_offset));
         auto content = read_markdown_content(source.path, source.markdown, article.body_offset, &*routes);
-        if (article.article)
-            articles.push_back({&article, relative_href(paths.front(), article.output_path), content.reading_minutes});
-        auto html = render_article(article, std::move(content), config);
+        entry.reading_minutes = content.reading_minutes;
+        auto html = render_article(article, std::move(content), config, archives);
         published.add_page(article.output_path, html);
         result.html_by_path.emplace(article.output_path, std::move(html));
     }
 
-    render_home_pages(result, published, articles, paths, config);
+    const ListingOutput listings{result.html_by_path, published};
+    render_home_pages(listings, ordered, home_paths, config, archives);
+    render_archive_pages(listings, archives, config);
 
     for (const auto& [path, refs] : references)
     {

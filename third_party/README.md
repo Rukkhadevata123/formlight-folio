@@ -34,3 +34,9 @@ Child blocks and link offsets still refer to the original input. Recheck `markdo
 `MD_FLAG_FOLIOFOOTNOTES` recognizes full and collapsed footnote references and suppresses citations
 inside image descriptions. The parser counts references at emission time and keeps definitions at stable
 addresses while following references from other definitions. Recheck `markdown_footnotes` on upgrades.
+
+The SHA-256 implementation comes from Stephan Brumme's [hash-library](https://github.com/stbrumme/hash-library)
+under its included zlib license. The source snapshot before the alignment patch has SHA-256
+`26cfc68c9e63c900e42d95fcbf79ef7942c626a6dd42bc4a4116f28dce4a46e4` for sha256.cpp and
+`345e7b8091b7ffe34cf760ee591ab254c30f74749b522f1c2b2b56c8f804652d` for sha256.h.
+The vendored implementation copies input blocks with `memcpy` so they may start at any byte alignment.

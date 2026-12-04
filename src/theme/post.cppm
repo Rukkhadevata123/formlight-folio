@@ -15,12 +15,28 @@ export struct PageHead
     std::string share_image_url;
 };
 
+export struct BrowseLink
+{
+    std::string name, href;
+    std::string current{};
+};
+
+export struct ArticleTerms
+{
+    std::vector<BrowseLink> categories, tags;
+};
+
+export struct BrowseNav
+{
+    std::vector<BrowseLink> links;
+};
+
 export struct Post
 {
     std::string title;
     HtmlFragment html_content{};
     bool show_sidebar = false;
-    std::vector<std::string> tags{};
+    ArticleTerms terms{};
     HtmlFragment title_html{};
     std::string description{};
     std::string publication_date{};
@@ -46,7 +62,7 @@ export struct ArticleCard
 {
     std::string href, classes, date, minutes;
     std::string_view title, description;
-    std::span<const std::string> categories, tags;
+    ArticleTerms terms;
     bool star, draft;
 };
 
@@ -56,7 +72,44 @@ export struct HomePage
     std::vector<ArticleCard> cards;
     std::string current, total, previous, next, previous_href, next_href;
     bool paginated;
+    BrowseNav browse;
 };
+
+export struct ArchiveEntry
+{
+    std::string href, date;
+    std::string_view title;
+    bool draft;
+};
+
+export struct ArchiveSection
+{
+    std::string_view name, id;
+    std::string href, detail_href, count;
+    std::vector<ArchiveEntry> entries;
+};
+
+export struct ArchivePage
+{
+    std::string_view heading, index_label;
+    std::string home_href;
+    BrowseNav browse;
+    std::vector<ArchiveSection> sections;
+};
+
+export struct TagPage
+{
+    std::string_view name;
+    std::string home_href, tags_href, count;
+    BrowseNav browse;
+    std::vector<ArticleCard> cards;
+};
+
+export void render_archive(HtmlWriter& out, const ArchivePage& page, const PageLayout& layout);
+export void render_tag(HtmlWriter& out, const TagPage& page, const PageLayout& layout);
+void render_partial_archive(HtmlWriter& out, const ArchivePage& post);
+void render_partial_tag_detail(HtmlWriter& out, const TagPage& post);
+void render_partial_browse_links(HtmlWriter& out, const BrowseNav& post);
 
 export void render_home(HtmlWriter& out, const HomePage& home, const PageLayout& layout);
 void render_layout(HtmlWriter& out, const PageLayout& post, const std::function<void()>& body);

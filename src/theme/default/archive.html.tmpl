@@ -1,0 +1,36 @@
+<nav aria-label="站点导航">
+    <a href="@(post.home_href)">← 返回首页</a>
+</nav>
+<h1>@(post.heading)</h1>
+@include(browse_links, post.browse)
+<ul class="archive-index" aria-label="@(post.index_label)">
+    @for (const auto& group : post.sections)
+    <li><a href="@(group.href)">@(group.name) <span class="count">@(group.count)</span></a></li>
+    @endfor
+</ul>
+@for (const auto& group : post.sections)
+<section class="archive-group" aria-labelledby="@(group.id)">
+    @if (group.detail_href.empty())
+    <h2 id="@(group.id)">@(group.name) <span class="count">@(group.count) 篇</span></h2>
+    @endif
+    @if (!group.detail_href.empty())
+    <h2 id="@(group.id)"><a href="@(group.detail_href)">@(group.name)</a> <span class="count">@(group.count) 篇</span></h2>
+    @endif
+    <ul class="archive-entries">
+        @for (const auto& entry : group.entries)
+        <li>
+            @if (!entry.date.empty())
+            <time datetime="@(entry.date)">@(entry.date)</time>
+            @endif
+            @if (entry.date.empty())
+            <span class="archive-date">未注明日期</span>
+            @endif
+            <a href="@(entry.href)">@(entry.title)</a>
+            @if (entry.draft)
+            <span class="draft-label">草稿</span>
+            @endif
+        </li>
+        @endfor
+    </ul>
+</section>
+@endfor

@@ -1,0 +1,12 @@
+<nav aria-label="站点导航">
+    <a href="@(post.home_href)">← 返回首页</a>
+    · <a href="@(post.tags_href)">全部标签</a>
+</nav>
+<h1>标签：@(post.name)</h1>
+@include(browse_links, post.browse)
+<h2 class="section-label">文章 <span class="count">@(post.count) 篇</span></h2>
+<ul class="article-list">
+    @for (const auto& card : post.cards)
+    @include(article_card, card)
+    @endfor
+</ul>

@@ -13,4 +13,14 @@ void render_home(HtmlWriter& out, const HomePage& home, const PageLayout& layout
 {
     render_layout(out, layout, [&] { render_partial_home(out, home); });
 }
+
+void render_archive(HtmlWriter& out, const ArchivePage& page, const PageLayout& layout)
+{
+    render_layout(out, layout, [&] { render_partial_archive(out, page); });
+}
+
+void render_tag(HtmlWriter& out, const TagPage& page, const PageLayout& layout)
+{
+    render_layout(out, layout, [&] { render_partial_tag_detail(out, page); });
+}
 }

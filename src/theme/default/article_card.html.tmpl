@@ -1,5 +1,5 @@
 <li class="card post-card @(post.classes)">
-    @if (post.star || post.draft || !post.categories.empty() || !post.date.empty())
+    @if (post.star || post.draft || !post.terms.categories.empty() || !post.date.empty())
     <div class="post-card-top">
         @if (post.star)
         <span class="tonal-badge tertiary">★ 精选</span>
@@ -7,8 +7,8 @@
         @if (post.draft)
         <span class="tonal-badge draft-badge">草稿</span>
         @endif
-        @for (const auto& category : post.categories)
-        <a class="tonal-badge">@(category)</a>
+        @for (const auto& category : post.terms.categories)
+        <a class="tonal-badge" href="@(category.href)">@(category.name)</a>
         @endfor
         @if (!post.date.empty())
         <time class="article-date" datetime="@(post.date)">
@@ -23,8 +23,8 @@
     <p class="article-description">@(post.description)</p>
     @endif
     <div class="meta">
-        @for (const auto& tag : post.tags)
-        <a class="tag-chip">#@(tag)</a>
+        @for (const auto& tag : post.terms.tags)
+        <a class="tag-chip" href="@(tag.href)">#@(tag.name)</a>
         @endfor
         <span class="reading-min">@(post.minutes) min</span>
     </div>

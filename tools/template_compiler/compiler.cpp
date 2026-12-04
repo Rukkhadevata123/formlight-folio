@@ -38,11 +38,11 @@ bool is_identifier(std::string_view name)
            std::ranges::all_of(name, [&](char c) { return letters.contains(c) || digits.contains(c); });
 }
 
-bool is_post_member(std::string_view expression)
+bool is_member_path(std::string_view expression)
 {
-    if (!expression.starts_with("post.") || expression.ends_with('.'))
+    if (!expression.contains('.') || expression.ends_with('.'))
         return false;
-    return std::ranges::all_of(expression.substr(5) | std::views::split('.'), [](auto member) {
+    return std::ranges::all_of(expression | std::views::split('.'), [](auto member) {
         return is_identifier(std::string_view(member));
     });
 }
@@ -111,14 +111,14 @@ std::optional<RangeLoop> parse_range_loop(std::string_view header)
 
     const auto item = trim_horizontal(header.substr(amp + 1, colon - amp - 1));
     const auto range = trim_horizontal(header.substr(colon + 1));
-    if (!is_identifier(item) || !is_post_member(range))
+    if (!is_identifier(item) || !is_member_path(range))
         return std::nullopt;
     return RangeLoop{item, range};
 }
 
 bool is_condition_term(std::string_view value)
 {
-    if (is_post_member(value))
+    if (is_member_path(value))
         return true;
     constexpr std::string_view suffix = ".empty()";
     if (!value.ends_with(suffix))
@@ -126,15 +126,7 @@ bool is_condition_term(std::string_view value)
     value.remove_suffix(suffix.size());
     if (value.starts_with('!'))
         value = trim_horizontal(value.substr(1));
-    return is_post_member(value);
-}
-
-bool is_condition(std::string_view expression)
-{
-    auto terms = expression | std::views::split(std::string_view{"||"});
-    return !expression.empty() && std::ranges::all_of(terms, [](auto term) {
-        return is_condition_term(trim_horizontal(std::string_view(term)));
-    });
+    return is_member_path(value);
 }
 
 class ControlBlocks
@@ -163,14 +155,16 @@ class ControlBlocks
 
     std::string value(std::string_view expression, std::string_view keyword, std::size_t line) const
     {
-        if (is_post_member(expression))
-            return std::string(expression);
-        if (is_identifier(expression))
+        if (is_member_path(expression) || is_identifier(expression))
         {
+            const auto root = expression.substr(0, expression.find('.'));
+            const auto members = expression.substr(root.size());
+            if (root == "post" && !members.empty())
+                return std::string(expression);
             for (auto i = open_.size(); i > 0; --i)
             {
-                if (open_[i - 1].item == expression)
-                    return item_name(i - 1);
+                if (open_[i - 1].item == root)
+                    return item_name(i - 1).append(members);
             }
             if (keyword == "@include" && expression == "post")
                 return "post";
@@ -202,16 +196,32 @@ class ControlBlocks
             const auto loop = parse_range_loop(header);
             if (!loop)
                 fail(line, "expected @for (const auto& item : post.member)");
+            const auto range = value(loop->range, keyword, line);
             const auto variable = item_name(open_.size());
             open_.push_back({"@endfor", line, loop->item});
-            return std::format("for (const auto& {} : {}) {{", variable, loop->range);
+            return std::format("for (const auto& {} : {}) {{", variable, range);
         }
         if (keyword == "@if")
         {
-            if (!is_condition(header))
+            std::vector<std::string> terms;
+            for (auto part : header | std::views::split(std::string_view{"||"}))
+            {
+                auto term = trim_horizontal(std::string_view(part));
+                if (!is_condition_term(term))
+                    fail(line, "expected @if (post.member) or a member emptiness check");
+                const bool negate = term.starts_with('!');
+                if (negate)
+                    term = trim_horizontal(term.substr(1));
+                const bool empty = term.ends_with(".empty()");
+                if (empty)
+                    term.remove_suffix(std::string_view(".empty()").size());
+                terms.push_back((negate ? "!" : "") + value(term, keyword, line) + (empty ? ".empty()" : ""));
+            }
+            if (terms.empty())
                 fail(line, "expected @if (post.member) or a member emptiness check");
             open_.push_back({"@endif", line, {}});
-            return std::format("if ({}) {{", header);
+            return std::format("if ({}) {{", terms | std::views::join_with(std::string_view{" || "}) |
+                                             std::ranges::to<std::string>());
         }
         fail(line, std::format("{} is not supported", keyword));
     }
@@ -238,7 +248,7 @@ std::string partial_call(std::string_view arguments, const ControlBlocks& blocks
             model = trim_horizontal(parameters.substr(comma + 1));
         }
     }
-    if (!is_identifier(name) || !(is_identifier(model) || is_post_member(model)))
+    if (!is_identifier(name) || !(is_identifier(model) || is_member_path(model)))
         throw std::runtime_error(std::format("{}:{}: expected @include(name, model)", source_name, line));
     if (caller && caller->name == name)
         throw std::runtime_error(std::format("{}:{}: partial '{}' includes itself", source_name, line, name));

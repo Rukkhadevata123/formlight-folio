@@ -25,6 +25,8 @@ reject_template("<div title=\"\n@if (post.show_sidebar)\ntext\n@endif\n\">x</div
 reject_template("@if (post.show_sidebar)\n<style>\n@endif\n</style>" "3: @endif requires HTML element content")
 
 reject_template("@for (auto tag : post.tags)\n@endfor" "1: expected @for (const auto& item : post.member)")
+reject_template("@for (const auto& item : missing.entries)\n@endfor" "1: unknown loop variable")
+reject_template("@for (const auto& item : post.tags)\n@endfor\n@(item.href)" "3: unknown loop variable")
 reject_template("@endfor" "1: unmatched @endfor")
 reject_template("<article>\n@for (const auto& tag : post.tags)" "2: missing @endfor")
 reject_template("@for (const auto& tag : post.tags)\n@endif" "2: expected @endfor for block on line 1")

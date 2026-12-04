@@ -1,0 +1,12 @@
+@if (!post.links.empty())
+<nav class="browse-links" aria-label="内容归档">
+    @for (const auto& link : post.links)
+    @if (link.current.empty())
+    <a href="@(link.href)">@(link.name)</a>
+    @endif
+    @if (!link.current.empty())
+    <a href="@(link.href)" aria-current="@(link.current)">@(link.name)</a>
+    @endif
+    @endfor
+</nav>
+@endif

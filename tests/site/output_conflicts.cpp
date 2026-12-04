@@ -52,13 +52,13 @@ void check_conflicts(const fs::path& root)
     require(case_only.has_value(), "case-distinct output files should coexist on Linux");
 #endif
     write_file(article, "+++\nurl = 'index.html'\n+++");
-    expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md", "generated home listing", "index.html");
+    expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md", "generated listing", "index.html");
     write_file(article, "# Guide");
     write_file(root / "folio.toml", "[site]\npage_size = 1\n");
     write_file(content / "second.md", "# Second");
     fs::create_directory(assets / "page");
     write_file(assets / "page" / "2.html", "user page");
-    expect_conflict(build_site_pages_from_site(root), "static/page/2.html", "generated home listing", "page/2.html");
+    expect_conflict(build_site_pages_from_site(root), "static/page/2.html", "generated listing", "page/2.html");
 
 }
 }

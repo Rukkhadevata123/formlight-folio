@@ -40,6 +40,6 @@ int main(int argc, char* argv[])
         return 1;
 
     post.show_sidebar = false;
-    post.tags = {"C++", "<em>A & B</em>", "C++"};
+    post.terms.tags = {{"C++", "./cpp.html"}, {"<em>A & B</em>", "./tags.html?q=1&b=2"}, {"C++", "./cpp.html"}};
     return matches_page(post, directory / "with-tags.html") ? 0 : 1;
 }

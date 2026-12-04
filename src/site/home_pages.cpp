@@ -1,4 +1,4 @@
-module formlight.folio.site_pages;
+module formlight.folio.article_listing;
 import formlight.folio.page_head;
 import formlight.folio.article_links;
 import formlight.folio.post;
@@ -15,9 +15,7 @@ std::vector<std::string> home_page_paths(std::size_t article_count, std::size_t 
     return paths;
 }
 
-namespace
-{
-ArticleCard make_card(const ListedArticle& entry, std::string_view from)
+ArticleCard make_card(const ListedArticle& entry, std::string_view from, const Archives& archives)
 {
     const auto& page = *entry.page;
     const std::string_view description = page.description ? std::string_view(*page.description) : "";
@@ -28,29 +26,22 @@ ArticleCard make_card(const ListedArticle& entry, std::string_view from)
         .minutes = std::to_string(entry.reading_minutes),
         .title = page.title,
         .description = description,
-        .categories = page.categories,
-        .tags = page.tags,
+        .terms = archives.links(page, from),
         .star = page.star,
         .draft = page.draft
     };
 }
-}
 
-void render_home_pages(SitePages& result, PublishedTargets& targets, std::span<ListedArticle> articles,
-                       std::span<const std::string> paths, const SiteConfig& site)
+void render_home_pages(ListingOutput output, ArticleList articles,
+                       std::span<const std::string> paths, const SiteConfig& site, const Archives& archives)
 {
-    std::ranges::sort(articles, [](const ListedArticle& a, const ListedArticle& b) {
-        if (a.page->date != b.page->date)
-            return a.page->date > b.page->date;
-        return a.sort_href < b.sort_href;
-    });
-
     const auto size = static_cast<std::size_t>(site.page_size);
     for (std::size_t i = 0; i < paths.size(); ++i)
     {
         const auto& path = paths[i];
         HomePage home{.site_title = site.title, .description = site.description ? std::string_view(*site.description) : "",
-                      .current = std::to_string(i + 1), .total = std::to_string(paths.size()), .paginated = paths.size() > 1};
+                      .current = std::to_string(i + 1), .total = std::to_string(paths.size()), .paginated = paths.size() > 1,
+                      .browse = archives.navigation(path)};
         if (i > 0)
         {
             home.previous = std::to_string(i);
@@ -63,15 +54,14 @@ void render_home_pages(SitePages& result, PublishedTargets& targets, std::span<L
         }
         const auto group = articles.first(std::min(articles.size(), size));
         for (const auto& article : group)
-            home.cards.push_back(make_card(article, path));
+            home.cards.push_back(make_card(*article, path, archives));
         articles = articles.subspan(group.size());
 
         const auto title = i == 0 ? site.title : std::format("{} — 第 {} 页", site.title, i + 1);
         const auto head = make_page_head(site, path, "website");
         HtmlWriter out;
         render_home(out, home, {head, title, title, home.description, "home-page"});
-        targets.add_page(path, out.view());
-        result.html_by_path.emplace(path, std::move(out).take_string());
+        output.add(path, std::move(out));
     }
 }
 }

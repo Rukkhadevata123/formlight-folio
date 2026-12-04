@@ -131,9 +131,10 @@ bool check_page_headers()
     for (const auto& [source, description, metadata] : examples)
     {
         const auto pages = build_site_pages(std::span(&source, 1), {.include_drafts = true}, config);
-        if (!pages || pages->html_by_path.size() != 2)
+        const auto expected_pages = source.path == "note.md" ? 4u : 2u;
+        if (!pages || pages->html_by_path.size() != expected_pages)
         {
-            std::cerr << "Expected one page for " << source.path << '\n';
+            std::cerr << "Unexpected output page count for " << source.path << '\n';
             return false;
         }
         std::string expected;

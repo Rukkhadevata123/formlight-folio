@@ -38,17 +38,6 @@ export std::expected<SitePages, SitePageError> build_site_pages(
 export std::expected<SitePages, SitePageError> build_site_pages_from_site(
     const std::filesystem::path& site_root, SitePageOptions options = {});
 
-// Site rendering shares these helpers between the article and home page implementations.
-std::vector<std::string> home_page_paths(std::size_t article_count, std::size_t page_size);
-struct ListedArticle
-{
-    const ArticleFrontmatter* page;
-    std::string sort_href;
-    std::uint64_t reading_minutes;
-};
-void render_home_pages(SitePages& result, PublishedTargets& targets, std::span<ListedArticle> articles,
-                       std::span<const std::string> paths, const SiteConfig& site);
-
 // A directory build also supplies the on-disk static files available for publication.
 export struct SiteOutput
 {

@@ -8,10 +8,17 @@
     @if (!post.description.empty())
     <p class="article-lead">@(post.description)</p>
     @endif
-    @if (post.draft || !post.publication_date.empty() || !post.updated_date.empty() || !post.reading_minutes.empty())
+    @if (post.draft || !post.terms.categories.empty() || !post.publication_date.empty() || !post.updated_date.empty() || !post.reading_minutes.empty())
     <div class="article-meta-bar">
         @if (post.draft)
         <span class="draft-label tonal-badge draft-badge">草稿 · 仅供开发预览</span>
+        @endif
+        @if (!post.terms.categories.empty())
+        <ul class="article-categories" aria-label="文章分类">
+            @for (const auto& category : post.terms.categories)
+            <li><a class="tonal-badge" href="@(category.href)">@(category.name)</a></li>
+            @endfor
+        </ul>
         @endif
         @if (!post.publication_date.empty())
         <span class="article-date">
@@ -31,10 +38,10 @@
     </div>
     @endif
     @include(sidebar, post)
-    @if (!post.tags.empty())
-    <ul class="article-tags">
-        @for (const auto& tag : post.tags)
-        <li>@(tag)</li>
+    @if (!post.terms.tags.empty())
+    <ul class="article-tags" aria-label="文章标签">
+        @for (const auto& tag : post.terms.tags)
+        <li><a class="tag-chip" href="@(tag.href)">#@(tag.name)</a></li>
         @endfor
     </ul>
     @endif
