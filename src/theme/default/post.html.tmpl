@@ -14,4 +14,15 @@
     </ul>
     @endif
     <div id="article-body" class="article-body">@raw(post.html_content)</div>
+    @if (!post.license_name.empty())
+    <footer class="article-license" aria-label="文章许可">
+        <span>本文许可：</span>
+        @if (!post.license_url.empty())
+        <a href="@(post.license_url)" rel="license">@(post.license_name)</a>
+        @endif
+        @if (post.license_url.empty())
+        <span>@(post.license_name)</span>
+        @endif
+    </footer>
+    @endif
 </article>

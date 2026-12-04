@@ -59,6 +59,10 @@ std::expected<void, std::string> collect_static_files(const fs::path& directory,
 std::expected<SiteOutput, ArticlePageError> build_site_output(
     const std::filesystem::path& site_root, ArticlePageOptions options)
 {
+    auto config = load_site_config(site_root);
+    if (!config)
+        return std::unexpected(std::move(config.error()));
+
     const auto content = site_root / "content";
     std::vector<ArticleSource> sources;
     try
@@ -84,7 +88,7 @@ std::expected<SiteOutput, ArticlePageError> build_site_output(
     if (auto result = collect_static_files(site_root / "static", files); !result)
         return std::unexpected(std::move(result.error()));
     options.static_files.insert_range(files);
-    auto pages = build_article_pages(sources, options);
+    auto pages = build_article_pages(sources, options, *config);
     if (!pages)
         return std::unexpected(std::move(pages.error()));
     return SiteOutput{std::move(*pages), std::move(files)};

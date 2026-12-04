@@ -21,11 +21,25 @@ std::expected<ArticleFrontmatterByPath, ArticlePageError> read_article_metadata(
     return metadata;
 }
 
-std::string render_article(const ArticleSource& source, ArticleFrontmatter metadata, const ArticleRoutes& routes)
+const NamedLicense* effective_license(const ArticleFrontmatter& page, const License& site_license)
+{
+    const bool inherits = page.article && std::holds_alternative<UnspecifiedLicense>(page.license);
+    return std::get_if<NamedLicense>(inherits ? &site_license : &page.license);
+}
+
+std::string render_article(const ArticleSource& source, ArticleFrontmatter metadata, const ArticleRoutes& routes,
+                           const License& site_license)
 {
     auto content = read_markdown_content(source.path, source.markdown, metadata.body_offset, &routes);
-    const Post post{.title = std::move(metadata.title), .html_content = std::move(content.body_html),
-                    .tags = std::move(metadata.tags), .title_html = std::move(content.title_html)};
+    Post post{.title = std::move(metadata.title), .html_content = std::move(content.body_html),
+              .tags = std::move(metadata.tags), .title_html = std::move(content.title_html)};
+    if (const auto* license = effective_license(metadata, site_license))
+    {
+        post.license_name = license->name;
+        if (license->url)
+            post.license_url = *license->url;
+    }
+
     HtmlWriter out;
     render_post(out, post);
     return std::move(out).take_string();
@@ -33,7 +47,7 @@ std::string render_article(const ArticleSource& source, ArticleFrontmatter metad
 }
 
 std::expected<ArticlePages, ArticlePageError> build_article_pages(
-    std::span<const ArticleSource> sources, const ArticlePageOptions& options)
+    std::span<const ArticleSource> sources, const ArticlePageOptions& options, const SiteConfig& config)
 {
     auto metadata = read_article_metadata(sources);
     if (!metadata)
@@ -58,7 +72,7 @@ std::expected<ArticlePages, ArticlePageError> build_article_pages(
 
         references.emplace(source.path, read_markdown_references(source.markdown, article.body_offset));
         auto output_path = std::move(article.output_path);
-        auto html = render_article(source, std::move(article), *routes);
+        auto html = render_article(source, std::move(article), *routes, config.license);
         published.add_page(output_path, html);
         result.html_by_path.emplace(std::move(output_path), std::move(html));
     }

@@ -2,6 +2,7 @@ export module formlight.folio.article_pages;
 
 export import formlight.folio.link_diagnostics;
 export import formlight.folio.frontmatter;
+export import formlight.folio.site_config;
 import std;
 
 namespace formlight::folio
@@ -26,11 +27,11 @@ export struct ArticlePages
     std::vector<LinkTargetDiagnostic> diagnostics;
 };
 
-export using ArticlePageError = std::variant<FrontmatterError, std::string>;
+export using ArticlePageError = std::variant<FrontmatterError, std::string, SiteConfigError>;
 
 // Diagnostics are ordered by source path, then by reference position within the page.
 export std::expected<ArticlePages, ArticlePageError> build_article_pages(
-    std::span<const ArticleSource> sources, const ArticlePageOptions& options = {});
+    std::span<const ArticleSource> sources, const ArticlePageOptions& options = {}, const SiteConfig& config = {});
 
 // Read articles from content/ and register the optional static/ tree at the published site root.
 export std::expected<ArticlePages, ArticlePageError> build_article_pages_from_site(
