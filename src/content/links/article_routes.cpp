@@ -27,16 +27,22 @@ std::expected<void, std::string> claim_output(OutputOwners& owners, OutputOwner 
 }
 }
 
-std::expected<ArticleRoutes, std::string> make_article_routes(const ArticleFrontmatterByPath& pages, bool include_drafts,
-                                                              const StaticFilePaths& static_files,
-                                                              std::span<const std::string> generated_pages,
-                                                              std::span<const std::string_view> theme_paths)
+ArticleRoutes collect_article_routes(const ArticleFrontmatterByPath& pages)
 {
     ArticleRoutes routes;
+    for (const auto& [source, metadata] : pages)
+        routes.emplace(source, metadata.output_path);
+    return routes;
+}
+
+std::expected<void, std::string> validate_output_paths(const ArticleFrontmatterByPath& pages, bool include_drafts,
+                                                       const StaticFilePaths& static_files,
+                                                       std::span<const std::string> generated_pages,
+                                                       std::span<const std::string_view> theme_paths)
+{
     OutputOwners owners;
     for (const auto& [source, metadata] : pages)
     {
-        routes.emplace(source, metadata.output_path);
         if (metadata.draft && !include_drafts)
             continue;
 
@@ -69,6 +75,16 @@ std::expected<ArticleRoutes, std::string> make_article_routes(const ArticleFront
                                                    child.source, child.output));
         }
     }
-    return routes;
+    return {};
+}
+
+std::expected<ArticleRoutes, std::string> make_article_routes(const ArticleFrontmatterByPath& pages, bool include_drafts,
+                                                              const StaticFilePaths& static_files,
+                                                              std::span<const std::string> generated_pages,
+                                                              std::span<const std::string_view> theme_paths)
+{
+    if (auto valid = validate_output_paths(pages, include_drafts, static_files, generated_pages, theme_paths); !valid)
+        return std::unexpected(std::move(valid.error()));
+    return collect_article_routes(pages);
 }
 }

@@ -34,6 +34,7 @@ export struct PageHead
     std::string language = "zh-CN";
     std::string site_title;
     std::string canonical_url;
+    std::string search_index_href;
     std::string share_type;
     std::string share_description;
     std::string share_image_url;
@@ -209,6 +210,7 @@ void render_partial_home_sidebar(HtmlWriter& out, const HomeSidebar& post);
 void render_partial_profile(HtmlWriter& out, const AuthorProfile& post);
 void render_partial_home(HtmlWriter& out, const HomePage& post);
 void render_partial_article_card(HtmlWriter& out, const ArticleCard& post);
+void render_partial_search(HtmlWriter& out, const PageHead& post);
 void render_partial_header(HtmlWriter& out, const SiteHeader& post);
 void render_partial_navigation_items(HtmlWriter& out, const BrowseNav& post);
 struct ArticleLayout

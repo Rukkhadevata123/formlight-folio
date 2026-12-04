@@ -84,7 +84,7 @@ void check_assets(const fs::path& root, const fs::path& sources)
         paths.push_back(asset_path(sources / file));
 
     const auto js = sources.parent_path() / "scripts";
-    const std::array scripts{asset_path(js / "theme.js"), asset_path(js / "pagination.js")};
+    const std::array scripts{asset_path(js / "theme.js"), asset_path(js / "search.js"), asset_path(js / "pagination.js")};
     const auto runtime = asset_path(js / "vendor/mermaid.tiny.js");
     auto loader = read_bytes(js / "mermaid.js.in");
     replace_asset_url(loader, "mermaid.tiny.js", runtime);

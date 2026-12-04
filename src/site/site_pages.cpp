@@ -115,18 +115,30 @@ std::expected<SitePages, SitePageError> build_site_pages(
         return std::unexpected(std::move(metadata.error()));
     if (config.page_size < 1)
         return std::unexpected("site.page_size must be positive");
+    const auto routes = collect_article_routes(*metadata);
     struct SourcePage
     {
         const ArticleSource& source;
         ListedArticle listing;
+        MarkdownContent content;
     };
     std::vector<SourcePage> pages;
     for (const auto& source : sources)
     {
         const auto& page = metadata->at(source.path);
-        if (!page.draft || options.include_drafts)
-            pages.push_back({source, {&page, relative_href("index.html", page.output_path)}});
+        if (page.draft && !options.include_drafts)
+            continue;
+        auto content = read_markdown_content(source.path, source.markdown, page.body_offset, &routes);
+        pages.push_back({source, {&page, relative_href("index.html", page.output_path), content.reading_minutes},
+                         std::move(content)});
     }
+
+    std::vector<SearchDocument> documents;
+    for (const auto& [source, entry, content] : pages)
+        documents.push_back({entry.page->title, content.search_text, entry.sort_href, entry.page->tags});
+    SitePages result;
+    result.search_index = make_search_index(std::move(documents));
+
     std::vector<ListedArticle*> ordered;
     for (auto& entry : pages)
         if (entry.listing.page->article)
@@ -145,19 +157,21 @@ std::expected<SitePages, SitePageError> build_site_pages(
     auto generated = archives.paths();
     generated.append_range(home_paths);
     generated.emplace_back(not_found_path);
+    for (const auto path : result.search_index.paths())
+        generated.emplace_back(path);
     std::vector<std::string_view> theme_paths;
     for (const auto& asset : theme_assets())
     {
         theme_paths.push_back(asset.source_path);
         theme_paths.push_back(asset.output_path);
     }
-    const auto routes = make_article_routes(*metadata, options.include_drafts, options.static_files, generated, theme_paths);
-    if (!routes)
-        return std::unexpected(routes.error());
+    if (auto valid = validate_output_paths(*metadata, options.include_drafts, options.static_files, generated, theme_paths); !valid)
+        return std::unexpected(std::move(valid.error()));
 
-    const PageContext context{config, *routes};
-    SitePages result;
+    const PageContext context{config, routes, result.search_index.path};
     PublishedTargets published;
+    for (const auto path : result.search_index.paths())
+        published.add_file(std::string(path));
     for (const auto& asset : theme_assets())
     {
         result.assets.emplace(asset.output_path, asset.bytes);
@@ -169,12 +183,10 @@ std::expected<SitePages, SitePageError> build_site_pages(
         published.add_file(path);
 
     std::map<std::string_view, std::vector<MarkdownReference>> references;
-    for (auto& [source, entry] : pages)
+    for (auto& [source, entry, content] : pages)
     {
         const auto& article = *entry.page;
         references.emplace(source.path, read_markdown_references(source.markdown, article.body_offset));
-        auto content = read_markdown_content(source.path, source.markdown, article.body_offset, &*routes);
-        entry.reading_minutes = content.reading_minutes;
         auto html = render_article(entry, std::move(content), context, archives);
         published.add_page(article.output_path, html);
         result.html_by_path.emplace(article.output_path, std::move(html));
@@ -187,7 +199,7 @@ std::expected<SitePages, SitePageError> build_site_pages(
 
     for (const auto& [path, refs] : references)
     {
-        auto issues = published.check_links(*routes, path, refs, options.deployment_path);
+        auto issues = published.check_links(routes, path, refs, options.deployment_path);
         result.diagnostics.append_range(std::views::as_rvalue(issues));
     }
     return result;

@@ -21,9 +21,24 @@ export struct SitePageOptions
     StaticFilePaths static_files;
 };
 
+export struct SearchIndex
+{
+    std::string path, bytes;
+    std::array<std::string_view, 2> paths() const & { return {"search-index.json", path}; }
+};
+
+struct SearchDocument
+{
+    std::string_view title, text, url;
+    std::span<const std::string> tags;
+};
+
+SearchIndex make_search_index(std::vector<SearchDocument> documents);
+
 export struct SitePages
 {
     std::map<std::string, std::string, std::less<>> html_by_path;
+    SearchIndex search_index;
     // Embedded output paths and bytes have static storage duration.
     std::map<std::string_view, std::string_view> assets;
     std::vector<LinkTargetDiagnostic> diagnostics;

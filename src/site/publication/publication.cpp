@@ -31,6 +31,8 @@ void stage_files(const SiteOutput& site, const fs::path& assets, const fs::path&
         write_output(staging / native_path(name), html);
     for (const auto& [name, bytes] : site.pages.assets)
         write_output(staging / native_path(name), bytes);
+    for (const auto path : site.pages.search_index.paths())
+        write_output(staging / native_path(path), site.pages.search_index.bytes);
     for (const auto& name : site.static_files)
     {
         const auto relative = native_path(name);

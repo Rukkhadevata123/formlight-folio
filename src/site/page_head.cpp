@@ -52,6 +52,7 @@ BrowseNav PageContext::navigation(std::string_view from, std::span<const Navigat
 PageHead PageContext::base_head(std::string_view path, std::string_view deployment_root) const
 {
     PageHead head{.language = site.language, .site_title = site.title};
+    head.search_index_href = output_href(path, search_index_path, deployment_root);
     auto& header = head.header;
     header.home_href = output_href(path, "index.html", deployment_root);
     header.brand_text = site.theme.brand.text.value_or(site.title);

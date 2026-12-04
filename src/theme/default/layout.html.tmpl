@@ -41,6 +41,9 @@
 <body>
 <div class="reading-progress" data-reading-progress aria-hidden="true"></div>
 @include(header, post.head.header)
+@if (!post.head.search_index_href.empty())
+@include(search, post.head)
+@endif
 <main id="rf-main" tabindex="-1" class="@(post.css_class)">
     @body
 </main>
