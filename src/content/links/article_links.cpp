@@ -56,13 +56,14 @@ std::string relative_href(std::string_view from_page, std::string_view to_page)
     return href;
 }
 
+} // namespace
+
 bool is_markdown_path(std::string_view path)
 {
     if (path.size() < 3)
         return false;
     const auto ext = path.substr(path.size() - 3);
     return ext[0] == '.' && (ext[1] == 'm' || ext[1] == 'M') && (ext[2] == 'd' || ext[2] == 'D');
-}
 }
 
 ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string_view source_page,

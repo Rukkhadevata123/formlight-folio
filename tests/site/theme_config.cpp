@@ -2,11 +2,11 @@
 
 namespace
 {
-using namespace config_test;
+using namespace site_test;
 
 void theme_brand()
 {
-    const ConfigDirectory directory;
+    const TemporarySite directory;
     const auto& path = directory.path;
     const auto missing = load_site_config(path);
     require(missing && !missing->theme.brand.text && !missing->theme.brand.image, "expected absent brand by default");
@@ -42,7 +42,7 @@ void theme_brand()
 
 void theme_hero()
 {
-    const ConfigDirectory directory;
+    const TemporarySite directory;
     const auto& path = directory.path;
     write_config(path, "[site]\ntitle = 'Site heading'\ndescription = 'Site introduction'");
     const auto absent = load_site_config(path);
@@ -90,7 +90,7 @@ void theme_hero()
 void hero_background()
 {
     using formlight::folio::HeroBackgroundMode;
-    const ConfigDirectory directory;
+    const TemporarySite directory;
     const auto& path = directory.path;
     for (auto source : {"[hero]", "[hero.background]", "hero.background.mode = 'none'"})
     {
@@ -136,7 +136,7 @@ void hero_background()
 
 void theme_profile()
 {
-    const ConfigDirectory directory;
+    const TemporarySite directory;
     const auto& path = directory.path;
     write_config(path, "[author]\nname = 'Site author'");
     const auto absent = load_site_config(path);
@@ -182,7 +182,7 @@ void theme_profile()
 
 void theme_sidebar_and_footer()
 {
-    const ConfigDirectory directory;
+    const TemporarySite directory;
     const auto& path = directory.path;
     const auto missing = load_site_config(path);
     require(missing && missing->theme.sidebar.empty() && !missing->theme.footer, "expected absent sidebar and footer");

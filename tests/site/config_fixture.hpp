@@ -1,48 +1,16 @@
 #pragma once
 
-import std;
+#include "site_fixture.hpp"
+
 import formlight.folio.site_config;
 
-namespace config_test
+namespace site_test
 {
-namespace fs = std::filesystem;
 using formlight::folio::load_site_config;
-
-struct ConfigDirectory
-{
-    fs::path path = fs::temp_directory_path() / std::format("formlight-site-config-{}", std::random_device{}());
-
-    ConfigDirectory()
-    {
-        if (!fs::create_directory(path))
-            throw std::runtime_error("test directory already exists");
-    }
-
-    ConfigDirectory(const ConfigDirectory&) = delete;
-    ConfigDirectory& operator=(const ConfigDirectory&) = delete;
-
-    ~ConfigDirectory()
-    {
-        std::error_code ec;
-        fs::remove(path / "folio.toml", ec);
-        fs::remove(path / "theme.toml", ec);
-        fs::remove(path, ec);
-    }
-};
-
-inline void require(bool condition, std::string_view message)
-{
-    if (!condition)
-        throw std::runtime_error(std::string(message));
-}
 
 inline void write_config(const fs::path& directory, std::string_view source, const char* filename = "folio.toml")
 {
-    std::ofstream file;
-    file.exceptions(std::ios::badbit | std::ios::failbit);
-    file.open(directory / filename, std::ios::binary);
-    file << source;
-    file.close();
+    write_file(directory / filename, source);
 }
 
 inline void error_at(const fs::path& directory, std::string_view source, std::size_t line, std::size_t column,
@@ -56,4 +24,4 @@ inline void error_at(const fs::path& directory, std::string_view source, std::si
             !error.message.empty() && error.message.contains(detail),
             std::format("for [{}] got {}:{}: {}", source, error.line, error.column, error.message));
 }
-} // namespace config_test
+} // namespace site_test

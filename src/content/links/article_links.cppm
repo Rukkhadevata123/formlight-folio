@@ -13,6 +13,8 @@ export struct ArticleLink
     std::optional<std::string> output_path;
 };
 
+export bool is_markdown_path(std::string_view path);
+
 // Resolve a Markdown href or image src from the source directory to the referring article's published location.
 export ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string_view source_page,
                                         const MarkdownReference& reference);

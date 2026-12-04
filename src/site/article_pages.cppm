@@ -30,4 +30,8 @@ export using ArticlePageError = std::variant<FrontmatterError, std::string>;
 // Diagnostics are ordered by source path, then by reference position within the page.
 export std::expected<ArticlePages, ArticlePageError> build_article_pages(
     std::span<const ArticleSource> sources, const ArticlePageOptions& options = {});
+
+// Read Markdown sources recursively from the site root's content/ directory.
+export std::expected<ArticlePages, ArticlePageError> build_article_pages_from_site(
+    const std::filesystem::path& site_root, const ArticlePageOptions& options = {});
 }

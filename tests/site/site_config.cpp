@@ -2,7 +2,7 @@
 
 namespace
 {
-using namespace config_test;
+using namespace site_test;
 using formlight::folio::HiddenLicense;
 using formlight::folio::NamedLicense;
 using formlight::folio::UnspecifiedLicense;
@@ -225,7 +225,7 @@ int main()
 {
     try
     {
-        const ConfigDirectory directory;
+        const TemporarySite directory;
         site_values(directory.path);
         sharing_and_pagination(directory.path);
         site_licenses(directory.path);
