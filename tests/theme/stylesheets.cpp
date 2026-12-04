@@ -8,7 +8,7 @@ using namespace site_test;
 using namespace formlight::folio;
 
 void check_links(const fs::path& page, std::string_view prefix, std::span<const std::string> paths,
-                 std::string_view script)
+                 std::span<const std::string> scripts)
 {
     const auto html = read_bytes(page);
     const auto end = html.find("</head>");
@@ -23,8 +23,13 @@ void check_links(const fs::path& page, std::string_view prefix, std::span<const 
         head.remove_prefix(start + tag.size());
     }
     require(!head.contains(marker), "unexpected extra stylesheet");
-    require(head.contains(std::format(R"(<script src="{}{}" defer></script>)", prefix, script)),
-            "missing deferred theme script in " + page.string());
+    for (const auto& script : scripts)
+    {
+        const auto tag = std::format(R"(<script src="{}{}" defer></script>)", prefix, script);
+        const auto pos = head.find(tag);
+        require(pos != head.npos, "expected deferred script " + tag + " in " + page.string());
+        head.remove_prefix(pos + tag.size());
+    }
 }
 
 void check_assets(const fs::path& root, const fs::path& sources)
@@ -39,9 +44,13 @@ void check_assets(const fs::path& root, const fs::path& sources)
         paths.push_back(std::format("assets/{}.{}.css", stem, SHA256{}(bytes).substr(0, 16)));
         expected_bytes.emplace(paths.back(), std::move(bytes));
     }
-    const auto script_bytes = read_bytes(sources.parent_path() / "scripts/theme.js");
-    const auto script = std::format("assets/theme.{}.js", SHA256{}(script_bytes).substr(0, 16));
-    expected_bytes.emplace(script, script_bytes);
+    std::vector<std::string> scripts;
+    for (const auto* stem : {"theme", "pagination"})
+    {
+        auto bytes = read_bytes(sources.parent_path() / "scripts" / (std::string(stem) + ".js"));
+        scripts.push_back(std::format("assets/{}.{}.js", stem, SHA256{}(bytes).substr(0, 16)));
+        expected_bytes.emplace(scripts.back(), std::move(bytes));
+    }
     write_file(root / "theme.toml", "[brand]\ntext = 'Ink & Paper'\nimage = 'icons/a b.svg'");
     write_file(root / "content/note.md", "+++\nurl = 'docs/deep/note.html'\n+++\n[CSS](" + paths.front() + ")");
     for (auto mount : {"/", "/blog/"})
@@ -50,9 +59,9 @@ void check_assets(const fs::path& root, const fs::path& sources)
             "navigation = [{{ text = 'Note', link = 'note.md?q=1#part' }}]\n[site]\nurl = 'https://example.org{}'\n", mount));
         const auto result = publish_site(root, output);
         require(result && result->empty(), "publication or stylesheet link resolution failed");
-        check_links(output / "index.html", "./", paths, script);
-        check_links(output / "docs/deep/note.html", "../../", paths, script);
-        check_links(output / "404.html", mount, paths, script);
+        check_links(output / "index.html", "./", paths, scripts);
+        check_links(output / "docs/deep/note.html", "../../", paths, scripts);
+        check_links(output / "404.html", mount, paths, scripts);
         const auto post = read_bytes(output / "docs/deep/note.html");
         require(post.contains(R"(class="brand" href="../../index.html")") && post.contains("Ink &amp; Paper") &&
                 post.contains(R"(src="../../icons/a%20b.svg")"), "expected nested brand link, text and image");

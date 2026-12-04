@@ -23,7 +23,9 @@ add_theme_template(tag_detail --partial tag_detail TagPage)
 # The list order is the default theme's CSS cascade.
 set(stylesheets razorfolio.css code.css search.css mermaid.css math.css images.css print.css)
 list(TRANSFORM stylesheets PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/styles/")
-set(theme_files ${stylesheets} "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/theme.js")
+set(scripts theme.js pagination.js)
+list(TRANSFORM scripts PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/")
+set(theme_files ${stylesheets} ${scripts})
 set(asset_source "${CMAKE_CURRENT_BINARY_DIR}/theme_assets.generated.cpp")
 set(embed_script "${PROJECT_SOURCE_DIR}/cmake/EmbedThemeAssets.cmake")
 add_custom_command(
