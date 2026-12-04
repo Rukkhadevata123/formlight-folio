@@ -135,10 +135,13 @@ void recover_publication(const fs::path& output, const fs::path& manifest)
         if (!committed)
             for (auto dir = relative.parent_path(); !dir.empty(); dir = dir.parent_path())
                 parents.insert(dir);
-        if (fs::exists(output_path_status(staging / "current", relative)))
-            continue; // Installation moves the staged file; its continued presence rules out ownership.
         const auto target = output / relative;
-        if (fs::is_regular_file(output_path_status(output, relative)) && publication_file_identity(target) == identity)
+        if (!fs::is_regular_file(output_path_status(output, relative)) || publication_file_identity(target) != identity)
+            continue;
+        // A hard-link install can stop with both names still referring to the staged file.
+        const auto staged = staging / "current" / relative;
+        const auto status = output_path_status(staging / "current", relative);
+        if (!fs::exists(status) || (fs::is_regular_file(status) && fs::equivalent(staged, target)))
             retract.emplace_back(relative, identity);
     }
     for (const auto& [relative, identity] : retract)

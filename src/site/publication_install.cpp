@@ -129,6 +129,11 @@ void commit_staged_publication(const fs::path& staging, const fs::path& output, 
         std::ranges::merge(plan.added, plan.retained, std::back_inserter(files));
         write_output_manifest(preflight.manifest, files, preflight.previously_published ? InstallMode::replace : InstallMode::create);
     }
+    catch (const IncompleteFileMove&)
+    {
+        // Recovery checks the manifest and disk identities before touching these outputs.
+        throw;
+    }
     catch (const std::exception& failure)
     {
         try

@@ -61,6 +61,34 @@ PublicationLock::~PublicationLock()
 #endif
 }
 
+#ifndef _WIN32
+namespace
+{
+// link() claims the name exclusively even on mounts that reject RENAME_NOREPLACE.
+std::error_code move_with_hard_link(const fs::path& source, const fs::path& destination)
+{
+    if (link(source.c_str(), destination.c_str()) != 0)
+        return {errno, std::generic_category()};
+    if (unlink(source.c_str()) == 0)
+        return {};
+
+    const std::error_code failure(errno, std::generic_category());
+    std::error_code undo_error;
+    const auto status = fs::symlink_status(destination, undo_error);
+    if (!undo_error && fs::is_regular_file(status) && fs::equivalent(source, destination, undo_error))
+    {
+        if (unlink(destination.c_str()) == 0)
+            return failure;
+        undo_error = {errno, std::generic_category()};
+    }
+    if (!undo_error)
+        undo_error = std::make_error_code(std::errc::file_exists);
+    throw IncompleteFileMove(std::format("Could not remove publication source ({}); could not undo its link", failure.message()),
+                             source, destination, undo_error);
+}
+}
+#endif
+
 void install_file(const fs::path& source, const fs::path& destination, InstallMode mode)
 {
 #ifdef _WIN32
@@ -70,7 +98,13 @@ void install_file(const fs::path& source, const fs::path& destination, InstallMo
 #else
     if (renameat2(AT_FDCWD, source.c_str(), AT_FDCWD, destination.c_str(), mode == InstallMode::create ? RENAME_NOREPLACE : 0) == 0)
         return;
-    const std::error_code error(errno, std::generic_category());
+    std::error_code error(errno, std::generic_category());
+    if (mode == InstallMode::create && (error.value() == EINVAL || error.value() == EOPNOTSUPP || error.value() == ENOSYS))
+    {
+        error = move_with_hard_link(source, destination);
+        if (!error)
+            return;
+    }
 #endif
     throw fs::filesystem_error("Could not install publication file", source, destination, error);
 }

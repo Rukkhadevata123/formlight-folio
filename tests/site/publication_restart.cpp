@@ -48,6 +48,32 @@ void run(std::string_view phase)
         require(!plan_site_publication(fs::current_path(), output) && read_bytes(pending) == record,
                 "preview should leave the interrupted publication available for retry");
     }
+    else if (phase == "verify_link")
+    {
+        const auto record = nlohmann::json::parse(read_bytes(pending));
+        const auto staging = output / record.at("staging").get<std::string>();
+        require(fs::equivalent(staging / "current/new-a.html", output / "new-a.html"),
+                "expected both names for the interrupted hard-link install");
+        require(!fs::exists(output / "new-z.html") && read_bytes(manifest) == read_bytes("before.json"),
+                "publication advanced past the interrupted link");
+    }
+    else if (phase == "link_race")
+    {
+        interrupt_at = phase;
+        const auto result = publish_site(fs::current_path(), output);
+        require(!result && read_bytes(output / "new-a.html") == "mine", "exclusive install overwrote a racing user file");
+        require(!fs::exists(pending) && read_bytes(manifest) == read_bytes("before.json"),
+                "failed exclusive install changed the successful manifest or left a pending record");
+    }
+    else if (phase == "link_undo" || phase == "link_stuck")
+    {
+        interrupt_at = phase;
+        require(!publish_site(fs::current_path(), output), "expected the injected unlink failure");
+        const bool needs_recovery = phase == "link_stuck";
+        require(fs::exists(output / "new-a.html") == needs_recovery && fs::exists(pending) == needs_recovery,
+                "an unfinished move must keep its journal until the link is undone");
+        require(read_bytes(manifest) == read_bytes("before.json"), "unlink failure changed the successful manifest");
+    }
     else if (phase == "retry")
     {
         publish();
