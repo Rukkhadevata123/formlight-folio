@@ -31,6 +31,7 @@ add_folio_test(site_config site/site_config.cpp formlight_inputs)
 add_folio_test(theme_config site/theme_config.cpp formlight_inputs)
 add_folio_test(article_pages site/article_pages.cpp formlight_site)
 add_folio_test(content_directory site/content_directory.cpp formlight_site)
+add_folio_test(static_directory site/static_directory.cpp formlight_site)
 
 add_executable(render_post_test theme/render_post.cpp)
 target_link_libraries(render_post_test PRIVATE formlight_theme)

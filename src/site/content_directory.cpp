@@ -31,10 +31,34 @@ std::expected<ArticleSource, std::string> read_article_source(const fs::path& co
         return std::unexpected(std::format("Could not read article '{}'", source.path));
     return source;
 }
+
+std::expected<void, std::string> collect_static_files(const fs::path& directory,
+                                                      std::set<std::string, std::less<>>& files)
+{
+    try
+    {
+        const auto status = fs::symlink_status(directory);
+        if (status.type() == fs::file_type::not_found)
+            return {};
+        if (!fs::is_directory(status))
+            return std::unexpected(std::format("Expected a directory at '{}'", utf8_path(directory)));
+
+        for (const auto& entry : fs::recursive_directory_iterator(directory))
+        {
+            if (fs::is_regular_file(entry.symlink_status()))
+                files.insert(utf8_path(entry.path().lexically_relative(directory)));
+        }
+    }
+    catch (const fs::filesystem_error& error)
+    {
+        return std::unexpected(std::format("Could not enumerate '{}': {}", utf8_path(directory), error.what()));
+    }
+    return {};
+}
 } // namespace
 
 std::expected<ArticlePages, ArticlePageError> build_article_pages_from_site(
-    const std::filesystem::path& site_root, const ArticlePageOptions& options)
+    const std::filesystem::path& site_root, ArticlePageOptions options)
 {
     const auto content = site_root / "content";
     std::vector<ArticleSource> sources;
@@ -57,6 +81,8 @@ std::expected<ArticlePages, ArticlePageError> build_article_pages_from_site(
 
     // Directory enumeration order must not decide which invalid frontmatter is reported first.
     std::ranges::sort(sources, {}, &ArticleSource::path);
+    if (auto result = collect_static_files(site_root / "static", options.additional_files); !result)
+        return std::unexpected(std::move(result.error()));
     return build_article_pages(sources, options);
 }
 } // namespace formlight::folio

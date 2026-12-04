@@ -31,7 +31,7 @@ export using ArticlePageError = std::variant<FrontmatterError, std::string>;
 export std::expected<ArticlePages, ArticlePageError> build_article_pages(
     std::span<const ArticleSource> sources, const ArticlePageOptions& options = {});
 
-// Read Markdown sources recursively from the site root's content/ directory.
+// Read articles from content/ and register the optional static/ tree at the published site root.
 export std::expected<ArticlePages, ArticlePageError> build_article_pages_from_site(
-    const std::filesystem::path& site_root, const ArticlePageOptions& options = {});
+    const std::filesystem::path& site_root, ArticlePageOptions options = {});
 }
