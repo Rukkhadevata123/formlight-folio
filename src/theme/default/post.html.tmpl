@@ -58,3 +58,28 @@
     </footer>
     @endif
 </article>
+@if (!post.navigation.related.empty())
+<section class="related-articles">
+    <h2>相关文章</h2>
+    <ul>
+        @for (const auto& article : post.navigation.related)
+        <li>
+            <a href="@(article.href)">@(article.title)</a>
+            @if (article.draft)
+            <small>草稿</small>
+            @endif
+        </li>
+        @endfor
+    </ul>
+</section>
+@endif
+@if (!post.navigation.previous.href.empty() || !post.navigation.next.href.empty())
+<nav class="article-navigation" aria-label="文章导航">
+    @if (!post.navigation.previous.href.empty())
+    <a href="@(post.navigation.previous.href)" rel="prev"><span>← 上一篇</span><strong>@(post.navigation.previous.title)</strong></a>
+    @endif
+    @if (!post.navigation.next.href.empty())
+    <a href="@(post.navigation.next.href)" rel="next"><span>下一篇 →</span><strong>@(post.navigation.next.title)</strong></a>
+    @endif
+</nav>
+@endif

@@ -30,15 +30,16 @@ const NamedLicense* effective_license(const ArticleFrontmatter& page, const Lice
     return std::get_if<NamedLicense>(inherits ? &site_license : &page.license);
 }
 
-std::string render_article(const ArticleFrontmatter& metadata, MarkdownContent content,
+std::string render_article(const ListedArticle& entry, MarkdownContent content,
                            const SiteConfig& site, const Archives& archives)
 {
+    const auto& metadata = *entry.page;
     auto head = make_page_head(site, metadata.output_path, metadata.article ? "article" : "website",
                                metadata.description, metadata.share_image, metadata.draft);
     Post post{.title = metadata.title, .html_content = std::move(content.body_html),
               .terms = archives.links(metadata, metadata.output_path), .title_html = std::move(content.title_html),
               .description = metadata.description.value_or(""), .draft = metadata.draft,
-              .head = std::move(head)};
+              .head = std::move(head), .navigation = archives.post_navigation(entry)};
     if (metadata.article && metadata.date)
         post.publication_date = std::format("{:%F}", *metadata.date);
     if (metadata.updated)
@@ -78,8 +79,8 @@ std::expected<SitePages, SitePageError> build_site_pages(
         if (!page.draft || options.include_drafts)
             pages.push_back({source, {&page, relative_href("index.html", page.output_path)}});
     }
-    std::vector<const ListedArticle*> ordered;
-    for (const auto& entry : pages)
+    std::vector<ListedArticle*> ordered;
+    for (auto& entry : pages)
         if (entry.listing.page->article)
             ordered.push_back(&entry.listing);
     std::ranges::sort(ordered, [](const ListedArticle* a, const ListedArticle* b) {
@@ -87,6 +88,9 @@ std::expected<SitePages, SitePageError> build_site_pages(
             return a->page->date > b->page->date;
         return a->sort_href < b->sort_href;
     });
+
+    for (std::size_t i = 0; i < ordered.size(); ++i)
+        ordered[i]->list_index = i;
 
     const Archives archives(ordered);
     const auto home_paths = home_page_paths(ordered.size(), static_cast<std::size_t>(config.page_size));
@@ -110,7 +114,7 @@ std::expected<SitePages, SitePageError> build_site_pages(
         references.emplace(source.path, read_markdown_references(source.markdown, article.body_offset));
         auto content = read_markdown_content(source.path, source.markdown, article.body_offset, &*routes);
         entry.reading_minutes = content.reading_minutes;
-        auto html = render_article(article, std::move(content), config, archives);
+        auto html = render_article(entry, std::move(content), config, archives);
         published.add_page(article.output_path, html);
         result.html_by_path.emplace(article.output_path, std::move(html));
     }

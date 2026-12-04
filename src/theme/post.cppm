@@ -31,6 +31,18 @@ export struct BrowseNav
     std::vector<BrowseLink> links;
 };
 
+export struct PostLink
+{
+    std::string href, title;
+    bool draft{};
+};
+
+export struct PostNavigation
+{
+    PostLink previous, next;
+    std::vector<PostLink> related;
+};
+
 export struct Post
 {
     std::string title;
@@ -46,6 +58,7 @@ export struct Post
     std::string license_url{};
     bool draft = false;
     PageHead head{};
+    PostNavigation navigation{};
 };
 
 export void render_post(HtmlWriter& out, const Post& post);

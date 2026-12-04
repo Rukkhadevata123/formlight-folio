@@ -13,6 +13,7 @@ export struct ListedArticle
     const ArticleFrontmatter* page;
     std::string sort_href;
     std::uint64_t reading_minutes{};
+    std::size_t list_index{}; // Position among visible articles; unused for ordinary pages.
 };
 
 export using ArticleList = std::span<const ListedArticle* const>;
@@ -43,6 +44,7 @@ export struct Archives
     ArchiveGroups categories, tags;
     explicit Archives(ArticleList ordered);
     ArticleTerms links(const ArticleFrontmatter& page, std::string_view from) const;
+    PostNavigation post_navigation(const ListedArticle& current) const;
     BrowseNav navigation(std::string_view from) const;
     std::vector<std::string> paths() const;
 };
