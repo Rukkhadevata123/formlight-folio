@@ -56,7 +56,7 @@ std::expected<void, std::string> collect_static_files(const fs::path& directory,
 }
 } // namespace
 
-std::expected<ArticlePages, ArticlePageError> build_article_pages_from_site(
+std::expected<SiteOutput, ArticlePageError> build_site_output(
     const std::filesystem::path& site_root, ArticlePageOptions options)
 {
     const auto content = site_root / "content";
@@ -80,8 +80,22 @@ std::expected<ArticlePages, ArticlePageError> build_article_pages_from_site(
 
     // Directory enumeration order must not decide which invalid frontmatter is reported first.
     std::ranges::sort(sources, {}, &ArticleSource::path);
-    if (auto result = collect_static_files(site_root / "static", options.static_files); !result)
+    StaticFilePaths files;
+    if (auto result = collect_static_files(site_root / "static", files); !result)
         return std::unexpected(std::move(result.error()));
-    return build_article_pages(sources, options);
+    options.static_files.insert_range(files);
+    auto pages = build_article_pages(sources, options);
+    if (!pages)
+        return std::unexpected(std::move(pages.error()));
+    return SiteOutput{std::move(*pages), std::move(files)};
+}
+
+std::expected<ArticlePages, ArticlePageError> build_article_pages_from_site(
+    const std::filesystem::path& site_root, ArticlePageOptions options)
+{
+    auto output = build_site_output(site_root, std::move(options));
+    if (!output)
+        return std::unexpected(std::move(output.error()));
+    return std::move(output->pages);
 }
 } // namespace formlight::folio

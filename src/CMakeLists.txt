@@ -58,6 +58,6 @@ target_sources(formlight_markdown PRIVATE FILE_SET internal_modules TYPE CXX_MOD
 target_link_libraries(formlight_markdown PUBLIC formlight_inputs formlight_html PRIVATE md4c)
 
 add_subdirectory(theme)
-add_library(formlight_site STATIC site/article_pages.cpp site/content_directory.cpp)
+add_library(formlight_site STATIC site/article_pages.cpp site/content_directory.cpp site/publish_site.cpp)
 target_sources(formlight_site PUBLIC FILE_SET CXX_MODULES FILES site/article_pages.cppm)
 target_link_libraries(formlight_site PUBLIC formlight_markdown PRIVATE formlight_theme)

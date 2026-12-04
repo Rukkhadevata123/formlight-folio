@@ -35,4 +35,17 @@ export std::expected<ArticlePages, ArticlePageError> build_article_pages(
 // Read articles from content/ and register the optional static/ tree at the published site root.
 export std::expected<ArticlePages, ArticlePageError> build_article_pages_from_site(
     const std::filesystem::path& site_root, ArticlePageOptions options = {});
+
+struct SiteOutput
+{
+    ArticlePages pages;
+    StaticFilePaths static_files; // Files discovered on disk and available to copy.
+};
+
+std::expected<SiteOutput, ArticlePageError> build_site_output(
+    const std::filesystem::path& site_root, ArticlePageOptions options);
+
+// Publish into an empty or new directory and return the article link diagnostics.
+export std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
+    const std::filesystem::path& site_root, const std::filesystem::path& output_directory, ArticlePageOptions options = {});
 }
