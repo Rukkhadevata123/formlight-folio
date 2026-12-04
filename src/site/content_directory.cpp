@@ -32,8 +32,7 @@ std::expected<ArticleSource, std::string> read_article_source(const fs::path& co
     return source;
 }
 
-std::expected<void, std::string> collect_static_files(const fs::path& directory,
-                                                      std::set<std::string, std::less<>>& files)
+std::expected<void, std::string> collect_static_files(const fs::path& directory, StaticFilePaths& files)
 {
     try
     {
@@ -81,7 +80,7 @@ std::expected<ArticlePages, ArticlePageError> build_article_pages_from_site(
 
     // Directory enumeration order must not decide which invalid frontmatter is reported first.
     std::ranges::sort(sources, {}, &ArticleSource::path);
-    if (auto result = collect_static_files(site_root / "static", options.additional_files); !result)
+    if (auto result = collect_static_files(site_root / "static", options.static_files); !result)
         return std::unexpected(std::move(result.error()));
     return build_article_pages(sources, options);
 }

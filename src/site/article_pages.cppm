@@ -16,7 +16,8 @@ export struct ArticlePageOptions
 {
     bool include_drafts = false;
     std::string deployment_path = "/";
-    std::set<std::string, std::less<>> additional_files; // Other published targets, such as static assets, for link checking.
+    std::set<std::string, std::less<>> additional_files; // Other known link targets without a source file.
+    StaticFilePaths static_files;
 };
 
 export struct ArticlePages

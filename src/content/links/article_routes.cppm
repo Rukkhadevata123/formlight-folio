@@ -8,8 +8,11 @@ namespace formlight::folio
 // Both maps are keyed by normalized, content-relative Markdown source paths.
 export using ArticleFrontmatterByPath = std::map<std::string, ArticleFrontmatter, std::less<>>;
 export using ArticleRoutes = std::map<std::string, std::string, std::less<>>;
+// Each path is relative to static/ and is also the file's published path.
+export using StaticFilePaths = std::set<std::string, std::less<>>;
 
-// Keep every source addressable. Only pages included in this build claim an output file.
+// Keep every article addressable. Check published articles and static files for output conflicts.
 export std::expected<ArticleRoutes, std::string> make_article_routes(const ArticleFrontmatterByPath& pages,
-                                                                     bool include_drafts = false);
+                                                                     bool include_drafts = false,
+                                                                     const StaticFilePaths& static_files = {});
 }

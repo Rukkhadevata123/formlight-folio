@@ -38,12 +38,14 @@ std::expected<ArticlePages, ArticlePageError> build_article_pages(
     auto metadata = read_article_metadata(sources);
     if (!metadata)
         return std::unexpected(std::move(metadata.error()));
-    const auto routes = make_article_routes(*metadata, options.include_drafts);
+    const auto routes = make_article_routes(*metadata, options.include_drafts, options.static_files);
     if (!routes)
         return std::unexpected(routes.error());
 
     ArticlePages result;
     PublishedTargets published;
+    for (const auto& path : options.static_files)
+        published.add_file(path);
     for (const auto& path : options.additional_files)
         published.add_file(path);
 
