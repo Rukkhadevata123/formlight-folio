@@ -1,0 +1,33 @@
+<div class="home-sidebar">
+    @if (!post.profile.name.empty())
+    @include(profile, post.profile)
+    @endif
+    @if (!post.starred.empty())
+    <aside class="card side-panel" aria-label="精选文章">
+        <h2 class="side-panel-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>精选文章</span>
+        </h2>
+        <ul class="side-panel-list">
+            @for (const auto& article : post.starred)
+            <li><a href="@(article.href)"><span>@(article.name)</span><span class="side-arrow" aria-hidden="true">→</span></a></li>
+            @endfor
+        </ul>
+    </aside>
+    @endif
+    @if (!post.categories.empty())
+    <aside class="card side-panel" aria-label="文章分类">
+        <h2 class="side-panel-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+            <span>文章分类</span>
+        </h2>
+        <ul class="side-cat-chips">
+            @for (const auto& group : post.categories)
+            <li>
+                <span class="side-cat-static">@(group.name) <span class="count">@(group.count)</span></span>
+            </li>
+            @endfor
+        </ul>
+    </aside>
+    @endif
+</div>

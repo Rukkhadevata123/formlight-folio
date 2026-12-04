@@ -31,7 +31,9 @@
             const markLoaded = () => { if (fallback.naturalWidth) hero.classList.add('has-background'); };
             fallback.addEventListener('load', markLoaded, { once: true });
             fallback.addEventListener('error', () => { fallback.remove(); }, { once: true });
-            markLoaded();
+            // A cached response can finish before this deferred script attaches its listeners.
+            if (fallback.complete && !fallback.naturalWidth) fallback.remove();
+            else markLoaded();
         }
         if (hero.dataset.backgroundMode !== 'bing') return;
 

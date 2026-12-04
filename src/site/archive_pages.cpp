@@ -28,6 +28,10 @@ Archives::Archives(ArticleList ordered) : articles(ordered)
 {
     for (const auto* article : ordered)
     {
+        if (article->page->star)
+            starred.push_back(article);
+        if (article->page->categories.empty())
+            ++uncategorized;
         for (const auto& name : article->page->categories)
         {
             auto [it, inserted] = categories.try_emplace(name);
@@ -46,6 +50,19 @@ Archives::Archives(ArticleList ordered) : articles(ordered)
             it->second.articles.push_back(article);
         }
     }
+}
+
+HomeSidebar Archives::home_sidebar(std::string_view from) const
+{
+    HomeSidebar sidebar;
+    for (const auto* entry : starred)
+        sidebar.starred.push_back({entry->page->title, relative_href(from, entry->page->output_path)});
+
+    for (const auto& [name, group] : categories)
+        sidebar.categories.push_back({name, std::to_string(group.articles.size())});
+    if (uncategorized > 0)
+        sidebar.categories.push_back({"未分类", std::to_string(uncategorized)});
+    return sidebar;
 }
 
 ArticleTerms Archives::links(const ArticleFrontmatter& page, std::string_view from) const

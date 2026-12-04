@@ -96,9 +96,39 @@ export struct NotFoundPage
     BrowseNav browse;
 };
 
+export struct HomeHero
+{
+    std::string title, description, image, background_image;
+    std::string_view background_mode;
+    std::string classes;
+};
+
+export struct AuthorProfile
+{
+    std::string name, description, bio, avatar;
+    std::vector<BrowseLink> links;
+};
+
+export struct SidebarCategory
+{
+    std::string_view name;
+    std::string count;
+};
+
+export struct HomeSidebar
+{
+    AuthorProfile profile;
+    std::vector<BrowseLink> starred;
+    std::vector<SidebarCategory> categories;
+
+    bool empty() const { return profile.name.empty() && starred.empty() && categories.empty(); }
+};
+
 export struct HomePage
 {
     std::string_view site_title, description;
+    HomeHero hero;
+    HomeSidebar sidebar;
     std::vector<ArticleCard> cards;
     std::string current, total, previous, next, previous_href, next_href;
     bool paginated;
@@ -147,6 +177,9 @@ void render_partial_not_found(HtmlWriter& out, const NotFoundPage& post);
 export void render_home(HtmlWriter& out, const HomePage& home, const PageLayout& layout);
 void render_layout(HtmlWriter& out, const PageLayout& post, const std::function<void()>& body);
 void render_article_body(HtmlWriter& out, const Post& post);
+void render_partial_home_hero(HtmlWriter& out, const HomePage& post);
+void render_partial_home_sidebar(HtmlWriter& out, const HomeSidebar& post);
+void render_partial_profile(HtmlWriter& out, const AuthorProfile& post);
 void render_partial_home(HtmlWriter& out, const HomePage& post);
 void render_partial_article_card(HtmlWriter& out, const ArticleCard& post);
 void render_partial_header(HtmlWriter& out, const SiteHeader& post);

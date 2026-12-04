@@ -42,7 +42,10 @@ export struct Archives
 {
     ArticleList articles;
     ArchiveGroups categories, tags;
+    std::vector<const ListedArticle*> starred;
+    std::size_t uncategorized{};
     explicit Archives(ArticleList ordered);
+    HomeSidebar home_sidebar(std::string_view from) const;
     ArticleTerms links(const ArticleFrontmatter& page, std::string_view from) const;
     PostNavigation post_navigation(const ListedArticle& current) const;
     BrowseNav navigation(std::string_view from, std::string_view site_root = {}) const;

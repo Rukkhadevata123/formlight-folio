@@ -13,6 +13,7 @@ export struct PageContext
     const SiteConfig& site;
     const ArticleRoutes& routes;
 
+    std::string configured_href(std::string_view from, const std::string& link, std::string_view deployment_root = {}) const;
     PageHead base_head(std::string_view path, std::string_view deployment_root = {}) const;
     PageHead page_head(std::string_view path, std::string_view type,
                        const std::optional<std::string>& description = {},

@@ -1,11 +1,59 @@
 module formlight.folio.article_listing;
 import formlight.folio.page_head;
+import formlight.folio.site_config;
 import formlight.folio.article_links;
 import formlight.folio.post;
 import std;
 
 namespace formlight::folio
 {
+namespace
+{
+HomeHero make_hero(const PageContext& context, std::string_view from)
+{
+    const auto& config = context.site.theme.hero;
+    if (!config)
+        return {};
+    HomeHero hero;
+    hero.title = config->title.value_or(context.site.title);
+    hero.description = config->description.value_or(context.site.description.value_or(""));
+    if (config->image)
+        hero.image = context.configured_href(from, *config->image);
+
+    hero.classes = config->full_screen ? "hero" : "hero hero-compact";
+    switch (config->background.mode)
+    {
+    case HeroBackgroundMode::none:
+        hero.background_mode = "none";
+        hero.classes += " hero-tonal";
+        break;
+    case HeroBackgroundMode::image:
+        hero.background_mode = "image";
+        break;
+    case HeroBackgroundMode::bing:
+        hero.background_mode = "bing";
+        break;
+    }
+    if (config->background.mode != HeroBackgroundMode::none && config->background.image)
+        hero.background_image = context.configured_href(from, *config->background.image);
+    return hero;
+}
+
+AuthorProfile make_profile(const PageContext& context, std::string_view from)
+{
+    const auto& config = context.site.theme.profile;
+    if (!config)
+        return {};
+    AuthorProfile profile{.name = config->name, .description = config->description.value_or(""),
+                          .bio = config->bio.value_or("")};
+    if (config->avatar)
+        profile.avatar = context.configured_href(from, *config->avatar);
+    for (const auto& link : config->links)
+        profile.links.push_back({link.text, context.configured_href(from, link.link)});
+    return profile;
+}
+}
+
 std::vector<std::string> home_page_paths(std::size_t article_count, std::size_t page_size)
 {
     const auto count = article_count == 0 ? 1 : 1 + (article_count - 1) / page_size;
@@ -39,9 +87,15 @@ void render_home_pages(ListingOutput output, ArticleList articles,
     for (std::size_t i = 0; i < paths.size(); ++i)
     {
         const auto& path = paths[i];
-        HomePage home{.site_title = context.site.title, .description = context.site.description ? std::string_view(*context.site.description) : "",
-                      .current = std::to_string(i + 1), .total = std::to_string(paths.size()), .paginated = paths.size() > 1,
-                      .browse = archives.navigation(path)};
+        HomePage home{
+            .site_title = context.site.title,
+            .description = context.site.description ? std::string_view(*context.site.description) : "",
+            .hero = make_hero(context, path),
+            .sidebar = archives.home_sidebar(path),
+            .current = std::to_string(i + 1), .total = std::to_string(paths.size()), .paginated = paths.size() > 1,
+            .browse = archives.navigation(path)
+        };
+        home.sidebar.profile = make_profile(context, path);
         if (i > 0)
         {
             home.previous = std::to_string(i);

@@ -1,0 +1,22 @@
+<aside class="profile card" aria-label="作者介绍">
+    <div class="profile-banner" aria-hidden="true"></div>
+    <div class="profile-body">
+        @if (!post.avatar.empty())
+        <img src="@(post.avatar)" width="82" height="82" alt="" loading="lazy">
+        @endif
+        <h2>@(post.name)</h2>
+        @if (!post.description.empty())
+        <p class="profile-desc">@(post.description)</p>
+        @endif
+        @if (!post.bio.empty())
+        <p class="profile-bio">@(post.bio)</p>
+        @endif
+        @if (!post.links.empty())
+        <nav aria-label="作者链接">
+            @for (const auto& link : post.links)
+            <a href="@(link.href)">@(link.name)</a>
+            @endfor
+        </nav>
+        @endif
+    </div>
+</aside>

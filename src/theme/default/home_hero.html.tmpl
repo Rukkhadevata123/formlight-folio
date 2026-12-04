@@ -1,0 +1,19 @@
+<section class="@(post.hero.classes)" aria-label="博客介绍" data-background-mode="@(post.hero.background_mode)">
+    @if (!post.hero.background_image.empty())
+    <img class="hero-background" src="@(post.hero.background_image)" alt="">
+    @endif
+    <div class="hero-content">
+        @if (!post.hero.image.empty())
+        <img class="hero-emblem" src="@(post.hero.image)" width="84" height="84" alt="">
+        @endif
+        <div class="hero-copy">
+            <p class="hero-kicker">@(post.site_title)</p>
+            <h1>@(post.hero.title)</h1>
+            @if (!post.hero.description.empty())
+            <p class="hero-desc">@(post.hero.description)</p>
+            @endif
+        </div>
+        <a class="hero-cta" href="#rf-articles">向下阅读 ↓</a>
+    </div>
+    <p class="hero-credit" hidden></p>
+</section>

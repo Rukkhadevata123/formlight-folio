@@ -1,15 +1,25 @@
 <div class="home-content">
+    @if (!post.hero.background_mode.empty())
+    @include(home_hero, post)
+    @endif
+    @if (post.hero.background_mode.empty())
     <header class="page-heading">
         <h1>@(post.site_title)</h1>
         @if (!post.description.empty())
         <p>@(post.description)</p>
         @endif
     </header>
+    @endif
     <div id="rf-articles" class="section-heading">
         <h2 id="rf-articles-title">最新文章</h2>
         @include(browse_links, post.browse)
     </div>
+    @if (post.sidebar.empty())
     <div class="home-grid without-profile">
+    @endif
+    @if (!post.sidebar.empty())
+    <div class="home-grid">
+    @endif
         <section class="home-feed" data-home-feed aria-labelledby="rf-articles-title" tabindex="-1">
             <div data-page-content data-page="@(post.current)" aria-busy="false">
                 @if (post.cards.empty())
@@ -36,5 +46,8 @@
             </div>
             <p class="pagination-status" data-pagination-status role="status" aria-live="polite"></p>
         </section>
+        @if (!post.sidebar.empty())
+        @include(home_sidebar, post.sidebar)
+        @endif
     </div>
 </div>

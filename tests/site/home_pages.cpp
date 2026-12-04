@@ -38,7 +38,9 @@ void check_listing(const fs::path& root)
     write_file(content / "draft.md", "+++\ndraft = true\ndate = 2026-01-01\n+++");
     require(publish_site(root, output).has_value(), "empty listing failed");
     check_page(output / "index.html", {}, {}, {});
-    require(read_bytes(output / "index.html").contains("还没有文章。"), "missing empty state");
+    const auto empty = read_bytes(output / "index.html");
+    require(empty.contains("还没有文章。") && empty.contains("home-grid without-profile") &&
+            empty.contains("page-heading") && !empty.contains("home-sidebar"), "incorrect unconfigured home layout");
 
     write_file(content / "latest.md", "+++\nurl = '书/a b.html'\ndate = 2025-02-01\nstar = true\ntitle = '<A & B>'\n"
                "description = 'A & B'\ncategory = ['开发']\ntags = ['C++']\n+++");
@@ -46,6 +48,13 @@ void check_listing(const fs::path& root)
     write_file(content / "old.md", "+++\ndate = 2025-01-01\n+++");
     write_file(content / "a.md", "[List](page/2.html#rf-articles)");
     write_file(content / "z.md", "# Undated");
+    write_file(root / "theme.toml", R"(
+[hero]
+image = 'media/site mark.svg'
+[profile]
+name = 'Ink & Paper'
+links = [{ text = 'Read', link = 'latest.md?q=1#part' }]
+)");
     const auto published = publish_site(root, output);
     require(published && published->empty(), "article link to the generated listing did not resolve");
     check_page(output / "index.html", {"./%E4%B9%A6/a%20b.html", "./abc.html"}, {}, "./page/2.html");
@@ -56,6 +65,11 @@ void check_listing(const fs::path& root)
                       "is-featured", "datetime=\"2025-02-01\"", "<svg width=\"13\""})
         require(first.contains(text), std::format("missing card detail: {}", text));
     const auto middle = read_bytes(output / "page/2.html");
+    for (auto text : {"hero hero-compact hero-tonal", "<h1>Formlight Folio</h1>", "src=\"../media/site%20mark.svg\"",
+                      "<h2>Ink &amp; Paper</h2>", "../%E4%B9%A6/a%20b.html?q=1#part", "aria-label=\"精选文章\"",
+                      "未分类 <span class=\"count\">4</span>"})
+        require(middle.contains(text), std::format("missing paginated home detail: {}", text));
+    require(!middle.contains("hero-background") && !middle.contains("profile-bio"), "unexpected optional home fields");
     require(middle.contains("<title>Formlight Folio — 第 2 页</title>") &&
             middle.contains("href=\"https://example.org/blog/page/2.html\""), "incorrect paginated document head");
 

@@ -7,39 +7,46 @@ import std;
 
 namespace formlight::folio
 {
+namespace
+{
+std::string output_href(std::string_view from, std::string_view target, std::string_view deployment_root)
+{
+    if (deployment_root.empty())
+        return relative_href(from, target);
+    std::string url(deployment_root);
+    append_url_path(url, target);
+    return url;
+}
+}
+
+std::string PageContext::configured_href(std::string_view from, const std::string& link,
+                                         std::string_view deployment_root) const
+{
+    if (is_external_url(link))
+        return link;
+    const auto suffix = link.find_first_of("?#");
+    auto decoded = decode_url_path(std::string_view(link).substr(0, suffix));
+    if (!decoded)
+        return link;
+    resolve_markdown_output(*decoded, routes);
+    auto url = output_href(from, *decoded, deployment_root);
+    if (suffix != link.npos)
+        url.append(link, suffix);
+    return url;
+}
+
 PageHead PageContext::base_head(std::string_view path, std::string_view deployment_root) const
 {
-    const auto href = [&](std::string_view output) {
-        if (deployment_root.empty())
-            return relative_href(path, output);
-        std::string url(deployment_root);
-        append_url_path(url, output);
-        return url;
-    };
-    const auto configured_href = [&](const std::string& link) {
-        if (is_external_url(link))
-            return link;
-        const auto suffix = link.find_first_of("?#");
-        auto decoded = decode_url_path(std::string_view(link).substr(0, suffix));
-        if (!decoded)
-            return link;
-        resolve_markdown_output(*decoded, routes);
-        auto url = href(*decoded);
-        if (suffix != link.npos)
-            url.append(link, suffix);
-        return url;
-    };
-
     PageHead head{.language = site.language, .site_title = site.title};
     auto& header = head.header;
-    header.home_href = href("index.html");
+    header.home_href = output_href(path, "index.html", deployment_root);
     header.brand_text = site.theme.brand.text.value_or(site.title);
     if (site.theme.brand.image)
-        header.brand_image = configured_href(*site.theme.brand.image);
-    const auto current_href = href(path);
+        header.brand_image = configured_href(path, *site.theme.brand.image, deployment_root);
+    const auto current_href = output_href(path, path, deployment_root);
     for (const auto& item : site.navigation)
     {
-        auto url = configured_href(item.link);
+        auto url = configured_href(path, item.link, deployment_root);
         const bool current = std::string_view(url).substr(0, url.find_first_of("?#")) == current_href;
         header.navigation.links.push_back({item.text, std::move(url), current ? "page" : ""});
     }
@@ -47,9 +54,9 @@ PageHead PageContext::base_head(std::string_view path, std::string_view deployme
     for (const auto& asset : theme_assets())
     {
         if (asset.output_path.ends_with(".css"))
-            head.stylesheets.push_back(href(asset.output_path));
+            head.stylesheets.push_back(output_href(path, asset.output_path, deployment_root));
         else if (asset.output_path.ends_with(".js"))
-            head.scripts.push_back(href(asset.output_path));
+            head.scripts.push_back(output_href(path, asset.output_path, deployment_root));
     }
     return head;
 }
