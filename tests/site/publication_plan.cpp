@@ -62,6 +62,60 @@ void check_case_only_change(const fs::path& root)
             "Linux should distinguish case-only output changes");
 #endif
 }
+
+void check_occupied_addition(const fs::path& root)
+{
+    const auto content = root / "content";
+    const auto output = root / "public";
+    const auto manifest = root / ".public.folio-manifest.json";
+    fs::create_directories(content / "notes");
+    write_file(content / "index.md", "# First publication");
+    require(publish_site(root, output).has_value(), "expected an initial publication");
+    const auto old_page = read_bytes(output / "index.html");
+    const auto old_manifest = read_bytes(manifest);
+
+    fs::create_directory(output / "notes");
+    const auto target = output / "notes" / "guide.html";
+    write_file(target, "user file");
+    write_file(content / "notes" / "guide.md", "# Guide");
+    write_file(content / "index.md", "# Revised");
+    const auto expect_conflict = [&](std::string_view reason)
+    {
+        const auto preview = plan_site_publication(root, output);
+        const auto publish = publish_site(root, output);
+        require(!preview && !publish, "an occupied addition must block both preview and publication");
+        const auto& error = std::get<std::string>(preview.error());
+        require(error.contains("notes/guide.html") && error.contains(reason) && error == std::get<std::string>(publish.error()),
+                std::format("expected the same path-specific conflict from both entry points, got {}", error));
+        require(read_bytes(manifest) == old_manifest && read_bytes(output / "index.html") == old_page,
+                "preflight changed the previous publication");
+    };
+    expect_conflict("occupied");
+    require(read_bytes(target) == "user file", "the untracked file was altered");
+
+    fs::rename(target, output / "notes" / "mine.txt");
+    const auto clear = plan_site_publication(root, output);
+    require(clear && clear->added == Paths{"notes/guide.html"} && clear->retained == Paths{"index.html"},
+            "a sibling user file should leave the addition available");
+    fs::create_directory(target);
+    expect_conflict("occupied");
+    fs::remove(target);
+
+    fs::rename(output / "notes", output / "saved");
+    write_file(output / "notes", "parent file");
+    expect_conflict("directory");
+    require(read_bytes(output / "notes") == "parent file", "the obstructing parent was altered");
+#ifndef _WIN32
+    fs::remove(output / "notes");
+    fs::create_directory_symlink(output / "saved", output / "notes");
+    expect_conflict("directory");
+    fs::remove(output / "notes");
+    fs::rename(output / "saved", output / "notes");
+    fs::create_symlink(root / "missing", target);
+    expect_conflict("occupied");
+    require(fs::is_symlink(fs::symlink_status(target)), "the dangling link was replaced");
+#endif
+}
 }
 
 int main()
@@ -70,6 +124,7 @@ int main()
     {
         check_renamed_article(site_test::TemporarySite{}.path);
         check_case_only_change(site_test::TemporarySite{}.path);
+        check_occupied_addition(site_test::TemporarySite{}.path);
     }
     catch (const std::exception& error)
     {

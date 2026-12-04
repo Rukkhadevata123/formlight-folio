@@ -55,6 +55,16 @@ export struct PublicationPlan
     std::vector<std::string> stale;
 };
 
+struct PublicationPreflight
+{
+    std::filesystem::path manifest;
+    bool previously_published;
+    PublicationPlan plan;
+};
+
+PublicationPreflight inspect_publication(const SiteOutput& site, const std::filesystem::path& site_root,
+                                         const std::filesystem::path& output_directory);
+
 // Compare output-relative UTF-8 paths with the last successful manifest without writing to disk.
 export std::expected<PublicationPlan, ArticlePageError> plan_site_publication(
     const std::filesystem::path& site_root, const std::filesystem::path& output_directory, ArticlePageOptions options = {});

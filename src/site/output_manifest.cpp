@@ -153,7 +153,7 @@ void validate_manifest_entries(const fs::path& manifest, std::span<const std::st
             throw manifest_error(manifest, std::format("Invalid output path: {}", name));
 }
 
-void write_initial_manifest(const fs::path& manifest, std::span<const std::string_view> files)
+void write_initial_manifest(const fs::path& manifest, std::span<const std::string> files)
 {
     const auto temporary = manifest.parent_path() / std::format(".folio-manifest-{:x}.tmp", std::random_device{}());
     const auto json = nlohmann::json(files).dump(2);

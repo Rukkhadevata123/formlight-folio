@@ -8,16 +8,14 @@ namespace
 {
 namespace fs = std::filesystem;
 
-fs::path prepare_output(const fs::path& site, const fs::path& output)
+void prepare_initial_output(const fs::path& output, const PublicationPreflight& preflight)
 {
-    const auto manifest = output_manifest_path(site, output);
-    if (read_output_manifest(manifest))
-        throw fs::filesystem_error("Output already published", manifest, std::make_error_code(std::errc::file_exists));
+    if (preflight.previously_published)
+        throw fs::filesystem_error("Output already published", preflight.manifest, std::make_error_code(std::errc::file_exists));
     fs::create_directories(output);
     if (!fs::is_empty(output))
         throw fs::filesystem_error("Expected an empty output directory", output,
                                    std::make_error_code(std::errc::invalid_argument));
-    return manifest;
 }
 
 fs::path native_path(std::string_view utf8)
@@ -47,7 +45,7 @@ void stage_files(const SiteOutput& site, const fs::path& assets, const fs::path&
 }
 
 void install_files(const fs::path& staging, const fs::path& output, const fs::path& manifest,
-                   std::span<const std::string_view> files)
+                   std::span<const std::string> files)
 {
     // Snapshot before renaming: changes during directory iteration have unspecified visibility.
     std::vector<fs::path> entries;
@@ -90,7 +88,8 @@ std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
         return std::unexpected(std::move(site.error()));
     try
     {
-        const auto manifest = prepare_output(site_root, output_directory);
+        const auto preflight = inspect_publication(*site, site_root, output_directory);
+        prepare_initial_output(output_directory, preflight);
         const auto staging = output_directory / std::format(".folio-build-{:x}", std::random_device{}());
         if (!fs::create_directory(staging))
             return std::unexpected("Could not reserve a staging directory");
@@ -102,9 +101,8 @@ std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
                     throw fs::filesystem_error("Output directory is no longer empty", output_directory,
                                                std::make_error_code(std::errc::directory_not_empty));
 
-            const auto files = site->manifest_entries(manifest);
             stage_files(*site, site_root / "static", staging);
-            install_files(staging, output_directory, manifest, files);
+            install_files(staging, output_directory, preflight.manifest, preflight.plan.added);
         }
         catch (...)
         {
