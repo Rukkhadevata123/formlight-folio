@@ -12,6 +12,7 @@ export struct Post
     bool show_sidebar = false;
     std::vector<std::string> tags{};
     HtmlFragment title_html{};
+    std::string description{};
     std::string license_name{};
     std::string license_url{};
 };

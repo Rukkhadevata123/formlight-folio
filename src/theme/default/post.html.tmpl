@@ -5,6 +5,9 @@
     @if (post.title_html.empty())
     <h1>@(post.title)</h1>
     @endif
+    @if (!post.description.empty())
+    <p class="article-lead">@(post.description)</p>
+    @endif
     @include(sidebar, post)
     @if (!post.tags.empty())
     <ul class="article-tags">

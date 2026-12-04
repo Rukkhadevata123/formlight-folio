@@ -32,7 +32,8 @@ std::string render_article(const ArticleSource& source, ArticleFrontmatter metad
 {
     auto content = read_markdown_content(source.path, source.markdown, metadata.body_offset, &routes);
     Post post{.title = std::move(metadata.title), .html_content = std::move(content.body_html),
-              .tags = std::move(metadata.tags), .title_html = std::move(content.title_html)};
+              .tags = std::move(metadata.tags), .title_html = std::move(content.title_html),
+              .description = std::move(metadata.description).value_or("")};
     if (const auto* license = effective_license(metadata, site_license))
     {
         post.license_name = license->name;

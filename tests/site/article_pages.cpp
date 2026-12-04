@@ -58,6 +58,44 @@ bool check_order_and_drafts()
            preview->diagnostics[2].source_path == "draft.md" && preview->diagnostics[2].reference.target == "missing.md";
 }
 
+bool check_descriptions()
+{
+    const std::array sources{
+        ArticleSource{"note.md", "+++\ndescription = '　笔记 & <em>示例</em>　'\n+++\n# A *note*"},
+        ArticleSource{"page.md", "+++\narticle = false\ndescription = 'About this site'\n+++\nBody."},
+        ArticleSource{"missing.md", "# No description"},
+        ArticleSource{"blank.md", "+++\ndescription = '　 '\n+++\nBody."}
+    };
+    SiteConfig config;
+    config.description = "Site summary";
+    const auto pages = build_article_pages(sources, {}, config);
+    if (!pages)
+        return false;
+
+    for (const auto& [path, text] : {std::pair{"note.html", "笔记 &amp; &lt;em&gt;示例&lt;/em&gt;"},
+                                     std::pair{"page.html", "About this site"}})
+    {
+        const auto& html = pages->html_by_path.at(path);
+        const auto title_end = html.find("</h1>");
+        if (title_end == html.npos)
+            return false;
+        const auto next = html.find_first_not_of(" \t\r\n", title_end + 5);
+        const auto lead = std::format("<p class=\"article-lead\">{}</p>", text);
+        if (next == html.npos || !std::string_view(html).substr(next).starts_with(lead))
+        {
+            std::cerr << "Expected escaped description immediately after the title in " << path << '\n';
+            return false;
+        }
+    }
+    for (const auto path : {"missing.html", "blank.html"})
+        if (pages->html_by_path.at(path).contains("class=\"article-lead\""))
+        {
+            std::cerr << "Unexpected description in " << path << '\n';
+            return false;
+        }
+    return true;
+}
+
 bool check_input_errors()
 {
     std::array sources{ArticleSource{"one.md", ""}, ArticleSource{"two.md", "+++\nurl = 'one.html'\n+++\n"}};
@@ -79,5 +117,5 @@ bool check_input_errors()
 
 int main()
 {
-    return check_order_and_drafts() && check_input_errors() ? 0 : 1;
+    return check_order_and_drafts() && check_descriptions() && check_input_errors() ? 0 : 1;
 }
