@@ -45,7 +45,9 @@ struct SiteOutput
 std::expected<SiteOutput, ArticlePageError> build_site_output(
     const std::filesystem::path& site_root, ArticlePageOptions options);
 
-// Publish into an empty or new directory and return the article link diagnostics.
+void write_initial_manifest(const std::filesystem::path& output_directory, std::vector<std::string_view> files);
+
+// Publish into a new or empty directory; the sibling .<directory>.folio-manifest.json records success.
 export std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
     const std::filesystem::path& site_root, const std::filesystem::path& output_directory, ArticlePageOptions options = {});
 }

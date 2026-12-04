@@ -1,0 +1,87 @@
+#include <nlohmann/json.hpp>
+#include "site_fixture.hpp"
+
+import formlight.folio.article_pages;
+
+namespace
+{
+using namespace site_test;
+using namespace formlight::folio;
+
+std::string read_manifest(const fs::path& path)
+{
+    std::ifstream file(path, std::ios::binary);
+    require(file.is_open(), "expected a successful output manifest");
+    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
+void check_inventory(const fs::path& root)
+{
+    fs::create_directories(root / "content" / "posts");
+    fs::create_directories(root / "static" / u8"图片");
+    write_file(root / "content" / "posts" / "guide.md", "+++\nurl = 'docs/guide.html'\n+++\n[Missing](missing.md)");
+    write_file(root / "content" / "draft.md", "+++\ndraft = true\n+++\n");
+    write_file(root / "static" / "attachment", "");
+    write_file(root / "static" / u8"图片/a b.png", "image");
+    ArticlePageOptions options{.additional_files = {"feed.xml"}, .static_files = {"virtual.css"}};
+
+    for (const auto* name : {"public", "second"})
+    {
+        const auto output = root / name;
+        const auto result = publish_site(root, output / ".", options);
+        require(result && result->size() == 1, "a link warning should still allow a successful publication");
+        const auto bytes = read_manifest(root / std::format(".{}.folio-manifest.json", name));
+        const auto paths = nlohmann::json::parse(bytes).get<std::vector<std::string>>();
+        require(paths == std::vector<std::string>{"attachment", "docs/guide.html", "图片/a b.png"},
+                "expected sorted relative output paths for published articles and physical static files");
+
+        std::vector<std::string> actual;
+        for (const auto& entry : fs::recursive_directory_iterator(output))
+        {
+            if (entry.is_regular_file())
+            {
+                const auto path = entry.path().lexically_relative(output).generic_u8string();
+                actual.emplace_back(path.begin(), path.end());
+            }
+        }
+        std::ranges::sort(actual);
+        require(actual == paths, "manifest and output tree differ");
+    }
+    require(read_manifest(root / ".public.folio-manifest.json") == read_manifest(root / ".second.folio-manifest.json"),
+            "independent publications of the same inputs should produce identical manifest bytes");
+}
+
+void check_commit_failure(const fs::path& root)
+{
+    fs::create_directory(root / "content");
+    write_file(root / "content" / "a.md", "# Article");
+    const auto manifest = root / ".public.folio-manifest.json";
+    const auto output = root / "public";
+    fs::create_directory(output);
+    write_file(manifest, "keep existing state");
+    require(!publish_site(root, output) && fs::is_empty(output), "a blocked manifest must leave no installed files");
+    require(read_manifest(manifest) == "keep existing state", "existing state was overwritten");
+
+    fs::remove(manifest);
+    write_file(root / "content" / "z.md", "+++\nurl = '" + std::string(300, 'z') + ".html'\n+++\n");
+    require(!publish_site(root, output) && !fs::exists(manifest), "a failed page write should leave no success manifest");
+    fs::remove(root / "content" / "z.md");
+    fs::remove(root / "content" / "a.md");
+    require(publish_site(root, output).has_value() && fs::is_empty(output), "expected an empty publication on retry");
+    require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json::array(), "expected an empty manifest array");
+}
+}
+
+int main()
+{
+    try
+    {
+        check_inventory(site_test::TemporarySite{}.path);
+        check_commit_failure(site_test::TemporarySite{}.path);
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

@@ -57,8 +57,10 @@ fs::path native_path(std::string_view utf8)
     return fs::path(std::u8string(utf8.begin(), utf8.end()));
 }
 
-void stage_files(const SiteOutput& site, const fs::path& assets, const fs::path& staging)
+std::vector<std::string_view> stage_files(const SiteOutput& site, const fs::path& assets, const fs::path& staging)
 {
+    std::vector<std::string_view> files;
+    files.reserve(site.pages.html_by_path.size() + site.static_files.size());
     for (const auto& [name, html] : site.pages.html_by_path)
     {
         const auto target = staging / native_path(name);
@@ -68,6 +70,7 @@ void stage_files(const SiteOutput& site, const fs::path& assets, const fs::path&
         file.close();
         if (!file)
             throw fs::filesystem_error("Could not write article", target, std::make_error_code(std::errc::io_error));
+        files.push_back(name);
     }
     for (const auto& name : site.static_files)
     {
@@ -75,10 +78,12 @@ void stage_files(const SiteOutput& site, const fs::path& assets, const fs::path&
         const auto target = staging / relative;
         fs::create_directories(target.parent_path());
         fs::copy_file(assets / relative, target);
+        files.push_back(name);
     }
+    return files;
 }
 
-void install_files(const fs::path& staging, const fs::path& output)
+void install_files(const fs::path& staging, const fs::path& output, std::vector<std::string_view> files)
 {
     // Snapshot before renaming: changes during directory iteration have unspecified visibility.
     std::vector<fs::path> entries;
@@ -96,9 +101,13 @@ void install_files(const fs::path& staging, const fs::path& output)
             fs::rename(staging / name, output / name);
             ++installed;
         }
+        fs::remove(staging);
+        write_initial_manifest(output, std::move(files));
     }
-    catch (const fs::filesystem_error&)
+    catch (...)
     {
+        if (installed > 0)
+            fs::create_directory(staging);
         while (installed > 0)
         {
             const auto& name = entries[--installed];
@@ -129,15 +138,14 @@ std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
                     throw fs::filesystem_error("Output directory is no longer empty", output_directory,
                                                std::make_error_code(std::errc::directory_not_empty));
 
-            stage_files(*site, site_root / "static", staging);
-            install_files(staging, output_directory);
+            auto files = stage_files(*site, site_root / "static", staging);
+            install_files(staging, output_directory, std::move(files));
         }
         catch (...)
         {
             fs::remove_all(staging);
             throw;
         }
-        fs::remove(staging);
     }
     catch (const std::exception& error)
     {

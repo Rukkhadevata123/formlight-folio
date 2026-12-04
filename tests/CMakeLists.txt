@@ -34,6 +34,7 @@ add_folio_test(content_directory site/content_directory.cpp formlight_site)
 add_folio_test(static_directory site/static_directory.cpp formlight_site)
 add_folio_test(output_conflicts site/output_conflicts.cpp formlight_site)
 add_folio_test(publish_site site/publish_site.cpp formlight_site)
+add_folio_test(output_manifest site/output_manifest.cpp formlight_site nlohmann_json)
 
 add_executable(render_post_test theme/render_post.cpp)
 target_link_libraries(render_post_test PRIVATE formlight_theme)
