@@ -40,10 +40,24 @@ struct SiteOutput
 {
     ArticlePages pages;
     StaticFilePaths static_files; // Files discovered on disk and available to copy.
+
+    // Views borrow this build's article and static path strings in manifest order.
+    std::vector<std::string_view> manifest_entries(const std::filesystem::path& manifest) const &;
 };
 
 std::expected<SiteOutput, ArticlePageError> build_site_output(
     const std::filesystem::path& site_root, ArticlePageOptions options);
+
+export struct PublicationPlan
+{
+    std::vector<std::string> added;
+    std::vector<std::string> retained; // Present in both publications, even if the contents changed.
+    std::vector<std::string> stale;
+};
+
+// Compare output-relative UTF-8 paths with the last successful manifest without writing to disk.
+export std::expected<PublicationPlan, ArticlePageError> plan_site_publication(
+    const std::filesystem::path& site_root, const std::filesystem::path& output_directory, ArticlePageOptions options = {});
 
 // Publish into a new or empty directory; the sibling .<directory>.folio-manifest.json records success.
 export std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(

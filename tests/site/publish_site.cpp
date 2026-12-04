@@ -8,13 +8,6 @@ using namespace site_test;
 using namespace formlight::folio;
 using namespace std::string_view_literals;
 
-std::string read_bytes(const fs::path& path)
-{
-    std::ifstream input(path, std::ios::binary);
-    require(input.is_open(), "expected a readable published file");
-    return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
-}
-
 void check_publication(const fs::path& root)
 {
     const auto content = root / "content";

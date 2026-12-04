@@ -59,16 +59,37 @@ void install_initial_manifest(const fs::path& temporary, const fs::path& manifes
 }
 }
 
-fs::path output_manifest_path(fs::path output)
+fs::path output_manifest_path(const fs::path& site, const fs::path& output)
 {
-    if (output == output.root_path())
+    if (output.empty())
+        throw std::invalid_argument("Expected an output directory");
+    const auto absolute = fs::absolute(output);
+    auto destination = fs::weakly_canonical(absolute);
+    for (const auto* name : {"content", "static"})
+    {
+        const auto input = fs::weakly_canonical(fs::absolute(site / name));
+        const auto same_component = [](const fs::path& a, const fs::path& b) { return compare_output_paths(a, b) == 0; };
+        if (std::ranges::mismatch(destination, input, same_component).in2 == input.end())
+            throw fs::filesystem_error("Output is inside a site input directory", output, input,
+                                       std::make_error_code(std::errc::invalid_argument));
+    }
+    auto prefix = absolute.root_path();
+    for (const auto& part : absolute.relative_path())
+    {
+        prefix /= part;
+        const auto status = fs::symlink_status(prefix);
+        if (fs::exists(status) && !fs::is_directory(status))
+            throw fs::filesystem_error("Expected an output directory without links", prefix,
+                                       std::make_error_code(std::errc::not_a_directory));
+    }
+    if (destination == destination.root_path())
         throw std::invalid_argument("The output manifest requires a directory with a sibling path");
-    if (!output.has_filename())
-        output = output.parent_path();
+    if (!destination.has_filename())
+        destination = destination.parent_path();
     fs::path filename(".");
-    filename += output.filename();
+    filename += destination.filename();
     filename += ".folio-manifest.json";
-    return output.parent_path() / filename;
+    return destination.parent_path() / filename;
 }
 
 std::optional<OutputManifest> read_output_manifest(const fs::path& manifest)
@@ -125,14 +146,16 @@ std::optional<OutputManifest> read_output_manifest(const fs::path& manifest)
     return files;
 }
 
-void write_initial_manifest(const fs::path& manifest, std::vector<std::string_view> files)
+void validate_manifest_entries(const fs::path& manifest, std::span<const std::string_view> files)
 {
-    const auto temporary = manifest.parent_path() / std::format(".folio-manifest-{:x}.tmp", std::random_device{}());
-
     for (const auto name : files)
         if (!valid_manifest_path(name))
             throw manifest_error(manifest, std::format("Invalid output path: {}", name));
-    std::ranges::sort(files);
+}
+
+void write_initial_manifest(const fs::path& manifest, std::span<const std::string_view> files)
+{
+    const auto temporary = manifest.parent_path() / std::format(".folio-manifest-{:x}.tmp", std::random_device{}());
     const auto json = nlohmann::json(files).dump(2);
     std::ofstream stream(temporary, std::ios::binary | std::ios::noreplace);
     if (!stream)

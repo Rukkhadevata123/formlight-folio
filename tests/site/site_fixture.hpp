@@ -41,4 +41,11 @@ inline void write_file(const fs::path& path, std::string_view source)
     file.close();
 }
 
+inline std::string read_bytes(const fs::path& path)
+{
+    std::ifstream input(path, std::ios::binary);
+    require(input.is_open(), "expected a readable file");
+    return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+
 } // namespace site_test

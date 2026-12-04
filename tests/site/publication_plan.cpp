@@ -1,0 +1,79 @@
+#include "site_fixture.hpp"
+
+import formlight.folio.article_pages;
+
+namespace
+{
+using namespace site_test;
+using namespace formlight::folio;
+using Paths = std::vector<std::string>;
+
+void check_renamed_article(const fs::path& root)
+{
+    const auto content = root / "content";
+    const auto assets = root / "static";
+    const auto output = root / "public";
+    const auto manifest = root / ".public.folio-manifest.json";
+    fs::create_directories(content / "notes");
+    fs::create_directory(assets);
+    write_file(content / "notes" / "old.md", "# Guide");
+    write_file(content / "index.md", "# Home");
+    write_file(content / "draft.md", "+++\ndraft = true\n+++\n");
+    write_file(assets / u8"图.png", "old image");
+    ArticlePageOptions options{.additional_files = {"feed.xml"}, .static_files = {"virtual.css"}};
+
+    const auto first = plan_site_publication(root, output, options);
+    require(first && first->added == Paths{"index.html", "notes/old.html", "图.png"} &&
+            first->retained.empty() && first->stale.empty(), "first plan should add only files that will be published");
+    require(!fs::exists(output) && !fs::exists(manifest), "planning an initial publication wrote to disk");
+    require(publish_site(root, output, options).has_value(), "expected an initial publication");
+
+    const auto original_manifest = read_bytes(manifest);
+    fs::rename(content / "notes" / "old.md", content / "notes" / "new.md");
+    write_file(assets / u8"图.png", "new image");
+    write_file(output / "notes" / "mine.txt", "keep me");
+    const auto plan = plan_site_publication(root, output / ".", options);
+    require(plan && plan->added == Paths{"notes/new.html"} && plan->stale == Paths{"notes/old.html"},
+            "only the renamed article should be added and its previous output marked stale");
+    require(plan->retained == Paths{"index.html", "图.png"}, "a changed static file still retains its published path");
+    require(fs::exists(output / "notes" / "old.html") && !fs::exists(output / "notes" / "new.html") &&
+            read_bytes(output / "notes" / "mine.txt") == "keep me" && read_bytes(output / u8"图.png") == "old image" &&
+            read_bytes(manifest) == original_manifest, "planning modified the previous publication");
+
+    write_file(manifest, R"(["../escape"])");
+    const auto invalid = plan_site_publication(root, output);
+    require(!invalid && std::get<std::string>(invalid.error()).contains("entry 1"), "planning must validate the previous manifest");
+}
+
+void check_case_only_change(const fs::path& root)
+{
+    fs::create_directory(root / "content");
+    write_file(root / "content" / "guide.md", "+++\nurl = 'notes/Guide.html'\n+++\n");
+    const auto output = root / "public";
+    require(publish_site(root, output).has_value(), "expected an initial publication");
+    write_file(root / "content" / "guide.md", "+++\nurl = 'notes/guide.html'\n+++\n");
+    const auto plan = plan_site_publication(root, output);
+    require(plan.has_value(), "expected a plan for a case-only change");
+#ifdef _WIN32
+    require(plan->retained == Paths{"notes/guide.html"} && plan->added.empty() && plan->stale.empty(),
+            "Windows should retain the path with its current spelling");
+#else
+    require(plan->added == Paths{"notes/guide.html"} && plan->stale == Paths{"notes/Guide.html"} && plan->retained.empty(),
+            "Linux should distinguish case-only output changes");
+#endif
+}
+}
+
+int main()
+{
+    try
+    {
+        check_renamed_article(site_test::TemporarySite{}.path);
+        check_case_only_change(site_test::TemporarySite{}.path);
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}
