@@ -1,12 +1,6 @@
-module;
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#endif
-
 module formlight.folio.article_routes;
 import formlight.folio.frontmatter;
+import formlight.folio.output_path;
 import std;
 
 namespace formlight::folio
@@ -18,18 +12,6 @@ struct OutputOwner
     std::string source;
     std::string_view output;
 };
-
-#ifdef _WIN32
-struct OutputPathLess
-{
-    bool operator()(const std::filesystem::path& left, const std::filesystem::path& right) const
-    {
-        return CompareStringOrdinal(left.c_str(), -1, right.c_str(), -1, TRUE) == CSTR_LESS_THAN;
-    }
-};
-#else
-using OutputPathLess = std::less<>;
-#endif
 
 using OutputOwners = std::map<std::filesystem::path, OutputOwner, OutputPathLess>;
 

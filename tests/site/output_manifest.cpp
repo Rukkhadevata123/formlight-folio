@@ -70,6 +70,62 @@ void check_commit_failure(const fs::path& root)
     require(publish_site(root, output).has_value() && fs::is_empty(output), "expected an empty publication on retry");
     require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json::array(), "expected an empty manifest array");
 }
+
+void check_previous_manifest(const fs::path& root)
+{
+    fs::create_directory(root / "content");
+    const auto manifest = root / ".public.folio-manifest.json";
+    const auto output = root / "public";
+    const auto check = [&](std::string_view json, std::string_view detail)
+    {
+        write_file(manifest, json);
+        const auto result = publish_site(root, output / ".");
+        require(!result, "expected preflight to stop before publication");
+        const auto* error = std::get_if<std::string>(&result.error());
+        require(error && error->contains(".public.folio-manifest.json") && error->contains(detail),
+                std::format("expected '{}' in the error for [{}], got {}", detail, json, error ? *error : "no message"));
+        require(read_manifest(manifest) == json, "preflight changed the existing manifest");
+    };
+
+    check("[", "invalid JSON");
+    check(R"(["docs/../outside.txt"])", "entry 1");
+    require(!fs::exists(output), "invalid state should not create the output directory");
+    fs::create_directory(output);
+    write_file(output / "keep.txt", "existing output");
+    write_file(root / "outside.txt", "outside output");
+    check(R"({"files":[]})", "array");
+    check(R"(["ok.html", 1])", "entry 2");
+    for (const auto path : {"../outside.txt", "a/../../outside.txt", "./a", "/outside", "", "a//b", "dir/"})
+        check(nlohmann::json::array({"ok.html", path}).dump(), "entry 2");
+    check(R"(["a\u0000b"])", "entry 1");
+    check(R"(["guide.html","guide.html"])", "Duplicate");
+    check(R"(["docs/guide.html","docs"])", "required as a directory");
+#ifdef _WIN32
+    for (const auto path : {"C:/outside", "..\\outside", "docs/.. /outside", "data:stream", "NUL.txt"})
+        check(nlohmann::json::array({path}).dump(), "entry 1");
+    check(R"(["Ä.html","ä.HTML"])", "Duplicate");
+#else
+    check(R"(["Ä.html","ä.HTML"])", "already published");
+#endif
+    check("[] trailing", "invalid JSON");
+    check(std::string("[]\0trailing", 11), "invalid JSON");
+    check(R"(["图片/a b.png","plain"])", "already published");
+    check("[]", "already published");
+    require(read_manifest(output / "keep.txt") == "existing output" && read_manifest(root / "outside.txt") == "outside output",
+            "preflight changed an existing file");
+    fs::remove(manifest);
+    fs::create_directory(manifest);
+    const auto blocked = publish_site(root, output);
+    require(!blocked && std::get<std::string>(blocked.error()).contains("regular output manifest"),
+            "a directory at the manifest location must be reported");
+#ifndef _WIN32
+    fs::remove(manifest);
+    fs::create_symlink(root / "outside.txt", manifest);
+    const auto linked = publish_site(root, output);
+    require(!linked && std::get<std::string>(linked.error()).contains("regular output manifest"),
+            "the reader followed a linked manifest");
+#endif
+}
 }
 
 int main()
@@ -78,6 +134,7 @@ int main()
     {
         check_inventory(site_test::TemporarySite{}.path);
         check_commit_failure(site_test::TemporarySite{}.path);
+        check_previous_manifest(site_test::TemporarySite{}.path);
     }
     catch (const std::exception& error)
     {

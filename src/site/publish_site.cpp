@@ -1,11 +1,6 @@
-module;
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#endif
-
 module formlight.folio.article_pages;
+import formlight.folio.output_manifest;
+import formlight.folio.output_path;
 import std;
 
 namespace formlight::folio
@@ -16,14 +11,10 @@ namespace fs = std::filesystem;
 
 bool same_component(const fs::path& left, const fs::path& right)
 {
-#ifdef _WIN32
-    return CompareStringOrdinal(left.c_str(), -1, right.c_str(), -1, TRUE) == CSTR_EQUAL;
-#else
-    return left == right;
-#endif
+    return compare_output_paths(left, right) == 0;
 }
 
-void prepare_output(const fs::path& site, const fs::path& output)
+fs::path prepare_output(const fs::path& site, const fs::path& output)
 {
     if (output.empty())
         throw std::invalid_argument("Expected an output directory");
@@ -46,10 +37,14 @@ void prepare_output(const fs::path& site, const fs::path& output)
             throw fs::filesystem_error("Expected an output directory without links", prefix,
                                        std::make_error_code(std::errc::not_a_directory));
     }
+    const auto manifest = output_manifest_path(destination);
+    if (read_output_manifest(manifest))
+        throw fs::filesystem_error("Output already published", manifest, std::make_error_code(std::errc::file_exists));
     fs::create_directories(output);
     if (!fs::is_empty(output))
         throw fs::filesystem_error("Expected an empty output directory", output,
                                    std::make_error_code(std::errc::invalid_argument));
+    return manifest;
 }
 
 fs::path native_path(std::string_view utf8)
@@ -83,7 +78,8 @@ std::vector<std::string_view> stage_files(const SiteOutput& site, const fs::path
     return files;
 }
 
-void install_files(const fs::path& staging, const fs::path& output, std::vector<std::string_view> files)
+void install_files(const fs::path& staging, const fs::path& output, const fs::path& manifest,
+                   std::vector<std::string_view> files)
 {
     // Snapshot before renaming: changes during directory iteration have unspecified visibility.
     std::vector<fs::path> entries;
@@ -102,7 +98,7 @@ void install_files(const fs::path& staging, const fs::path& output, std::vector<
             ++installed;
         }
         fs::remove(staging);
-        write_initial_manifest(output, std::move(files));
+        write_initial_manifest(manifest, std::move(files));
     }
     catch (...)
     {
@@ -126,7 +122,7 @@ std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
         return std::unexpected(std::move(site.error()));
     try
     {
-        prepare_output(site_root, output_directory);
+        const auto manifest = prepare_output(site_root, output_directory);
         const auto staging = output_directory / std::format(".folio-build-{:x}", std::random_device{}());
         if (!fs::create_directory(staging))
             return std::unexpected("Could not reserve a staging directory");
@@ -139,7 +135,7 @@ std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
                                                std::make_error_code(std::errc::directory_not_empty));
 
             auto files = stage_files(*site, site_root / "static", staging);
-            install_files(staging, output_directory, std::move(files));
+            install_files(staging, output_directory, manifest, std::move(files));
         }
         catch (...)
         {

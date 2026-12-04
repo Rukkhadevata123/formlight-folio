@@ -3,6 +3,7 @@ target_sources(formlight_html PUBLIC FILE_SET CXX_MODULES FILES render/html_writ
 
 # Metadata and configuration readers share the TOML, text and URL rules.
 add_library(formlight_inputs STATIC
+    content/output_path.cpp
     content/source_text.cpp
     content/links/content_urls.cpp
     content/metadata/frontmatter.cpp
@@ -13,6 +14,7 @@ add_library(formlight_inputs STATIC
     site/config/theme_config.cpp
 )
 target_sources(formlight_inputs PUBLIC FILE_SET CXX_MODULES FILES
+    content/output_path.cppm
     content/source_text.cppm
     content/links/content_urls.cppm
     content/metadata/frontmatter.cppm
@@ -60,4 +62,5 @@ target_link_libraries(formlight_markdown PUBLIC formlight_inputs formlight_html 
 add_subdirectory(theme)
 add_library(formlight_site STATIC site/article_pages.cpp site/content_directory.cpp site/output_manifest.cpp site/publish_site.cpp)
 target_sources(formlight_site PUBLIC FILE_SET CXX_MODULES FILES site/article_pages.cppm)
+target_sources(formlight_site PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES site/output_manifest.cppm)
 target_link_libraries(formlight_site PUBLIC formlight_markdown PRIVATE formlight_theme nlohmann_json)

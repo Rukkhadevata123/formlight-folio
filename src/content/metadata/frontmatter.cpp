@@ -4,6 +4,7 @@ module;
 module formlight.folio.frontmatter;
 import formlight.folio.license_toml;
 import formlight.folio.content_urls;
+import formlight.folio.output_path;
 import formlight.folio.source_text;
 import formlight.folio.toml_values;
 import std;
@@ -17,20 +18,6 @@ char ascii_lower(char c)
     return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
 }
 
-bool reserved_device(std::string_view segment)
-{
-    // Windows device names are reserved even when followed by a file extension.
-    std::string stem(segment.substr(0, segment.find('.')));
-    std::ranges::transform(stem, stem.begin(), ascii_lower);
-    if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul")
-        return true;
-    if (!stem.starts_with("com") && !stem.starts_with("lpt"))
-        return false;
-    const auto number = std::string_view(stem).substr(3);
-    return (number.size() == 1 && number.front() >= '1' && number.front() <= '9') ||
-           number == "\xc2\xb9" || number == "\xc2\xb2" || number == "\xc2\xb3";
-}
-
 bool valid_output_path(std::string_view path)
 {
     constexpr std::string_view extension = ".html";
@@ -42,7 +29,7 @@ bool valid_output_path(std::string_view path)
     for (auto part : path | std::views::split('/'))
     {
         const std::string_view segment(part);
-        if (segment.empty() || segment.ends_with('.') || segment.ends_with(' ') || reserved_device(segment))
+        if (segment.empty() || segment.ends_with('.') || segment.ends_with(' ') || is_windows_device_name(segment))
             return false;
     }
     return true;

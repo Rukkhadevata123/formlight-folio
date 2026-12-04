@@ -229,7 +229,8 @@ int main()
 
     for (std::string_view url : {"", "../a.html", "//host/a.html", "a//b.html", "a/./b.html", "a.md",
                                  "file.html#fragment", "a?q.html", "a%20b.html", "a\\b.html", "C:/a.html",
-                                 "dir./a.html", "dir /a.html", "NUL.html", "lpt\u00b2/file.html"})
+                                 "dir./a.html", "dir /a.html", "NUL.html", "nul .html", "CONOUT$/a.html",
+                                 "lpt\u00b2/file.html"})
         if (!error_at(std::format("+++\nurl = '{}'\n+++", url), 2, 7, "url"))
             return 1;
     return 0;
