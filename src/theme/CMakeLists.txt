@@ -28,16 +28,22 @@ set(stylesheets razorfolio.css code.css search.css mermaid.css math.css images.c
 list(TRANSFORM stylesheets PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/styles/")
 set(scripts theme.js pagination.js)
 list(TRANSFORM scripts PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/")
-set(content_scripts vendor/highlight.min.js code-blocks.js mermaid.js.in)
+set(content_scripts vendor/highlight.min.js code-blocks.js mermaid.js.in math.js.in)
 list(TRANSFORM content_scripts PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/")
-set(other_assets highlight-LICENSE.txt mermaid.tiny.js mermaid-LICENSE.txt)
-list(TRANSFORM other_assets PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/vendor/")
+set(vendor_dir "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/vendor")
+# The vendored distribution includes WOFF2, WOFF and TTF versions of each face.
+file(GLOB katex_fonts CONFIGURE_DEPENDS "${vendor_dir}/katex/fonts/*.woff2"
+    "${vendor_dir}/katex/fonts/*.woff" "${vendor_dir}/katex/fonts/*.ttf")
+set(other_assets highlight-LICENSE.txt mermaid.tiny.js mermaid-LICENSE.txt
+    katex/katex.min.js katex/LICENSE.txt katex/katex.min.css.in)
+list(TRANSFORM other_assets PREPEND "${vendor_dir}/")
+list(PREPEND other_assets ${katex_fonts})
 set(asset_source "${CMAKE_CURRENT_BINARY_DIR}/theme_assets.generated.cpp")
 set(embed_script "${PROJECT_SOURCE_DIR}/cmake/EmbedThemeAssets.cmake")
 add_custom_command(
     OUTPUT "${asset_source}"
     COMMAND "${CMAKE_COMMAND}" "-Dstylesheet=${stylesheets}" "-Dscript=${scripts}"
-            "-Dcontent_script=${content_scripts}" "-Dother=${other_assets}" "-DOUTPUT=${asset_source}" -P "${embed_script}"
+            "-Dcontent_script=${content_scripts}" "-Dother=${other_assets}" "-Dvendor_dir=${vendor_dir}" "-DOUTPUT=${asset_source}" -P "${embed_script}"
     DEPENDS ${stylesheets} ${scripts} ${content_scripts} ${other_assets} "${embed_script}"
     VERBATIM
 )

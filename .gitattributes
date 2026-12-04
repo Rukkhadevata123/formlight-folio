@@ -5,3 +5,5 @@ tests/theme/expected/*.html text eol=lf
 src/theme/default/scripts/vendor/* text eol=crlf
 src/theme/default/scripts/*.js.in text eol=crlf
 src/theme/default/scripts/vendor/mermaid.tiny.js text eol=lf
+src/theme/default/scripts/vendor/katex/* text eol=lf
+src/theme/default/scripts/vendor/katex/fonts/* binary
