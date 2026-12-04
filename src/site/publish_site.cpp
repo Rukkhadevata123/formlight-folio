@@ -1,5 +1,7 @@
 module formlight.folio.article_pages;
 import formlight.folio.output_manifest;
+import formlight.folio.output_path;
+import formlight.folio.publication_io;
 import std;
 
 namespace formlight::folio
@@ -8,14 +10,26 @@ namespace
 {
 namespace fs = std::filesystem;
 
-void prepare_initial_output(const fs::path& output, const PublicationPreflight& preflight)
+fs::path reserve_staging(const fs::path& output, const PublicationPreflight& preflight)
 {
-    if (preflight.previously_published)
-        throw fs::filesystem_error("Output already published", preflight.manifest, std::make_error_code(std::errc::file_exists));
     fs::create_directories(output);
-    if (!fs::is_empty(output))
+    if (!preflight.previously_published && !fs::is_empty(output))
         throw fs::filesystem_error("Expected an empty output directory", output,
                                    std::make_error_code(std::errc::invalid_argument));
+    for (;;)
+    {
+        const fs::path name(std::format(".folio-build-{:x}", std::random_device{}()));
+        const auto collides = [&](const std::string& file) {
+            const auto first = std::string_view(file).substr(0, file.find('/'));
+            return compare_output_paths(name, fs::path(std::u8string(first.begin(), first.end()))) == 0;
+        };
+        const auto& plan = preflight.plan;
+        if (std::ranges::any_of(plan.added, collides) || std::ranges::any_of(plan.retained, collides) ||
+            std::ranges::any_of(plan.stale, collides))
+            continue;
+        if (fs::create_directory(output / name))
+            return output / name;
+    }
 }
 
 fs::path native_path(std::string_view utf8)
@@ -44,40 +58,6 @@ void stage_files(const SiteOutput& site, const fs::path& assets, const fs::path&
     }
 }
 
-void install_files(const fs::path& staging, const fs::path& output, const fs::path& manifest,
-                   std::span<const std::string> files)
-{
-    // Snapshot before renaming: changes during directory iteration have unspecified visibility.
-    std::vector<fs::path> entries;
-    for (const auto& entry : fs::directory_iterator(staging))
-        entries.push_back(entry.path().filename());
-
-    std::size_t installed = 0;
-    try
-    {
-        for (const auto& name : entries)
-        {
-            if (fs::exists(fs::symlink_status(output / name)))
-                throw fs::filesystem_error("Output path already exists", output / name,
-                                           std::make_error_code(std::errc::file_exists));
-            fs::rename(staging / name, output / name);
-            ++installed;
-        }
-        fs::remove(staging);
-        write_initial_manifest(manifest, files);
-    }
-    catch (...)
-    {
-        if (installed > 0)
-            fs::create_directory(staging);
-        while (installed > 0)
-        {
-            const auto& name = entries[--installed];
-            fs::rename(output / name, staging / name);
-        }
-        throw;
-    }
-}
 } // namespace
 
 std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
@@ -88,27 +68,23 @@ std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
         return std::unexpected(std::move(site.error()));
     try
     {
-        const auto preflight = inspect_publication(*site, site_root, output_directory);
-        prepare_initial_output(output_directory, preflight);
-        const auto staging = output_directory / std::format(".folio-build-{:x}", std::random_device{}());
-        if (!fs::create_directory(staging))
-            return std::unexpected("Could not reserve a staging directory");
+        const auto manifest = output_manifest_path(site_root, output_directory);
+        fs::path lock_path = manifest;
+        lock_path += ".lock";
+        fs::create_directories(manifest.parent_path());
+        const PublicationLock lock(lock_path);
+        const auto preflight = inspect_publication(*site, manifest, output_directory);
+        const auto staging = reserve_staging(output_directory, preflight);
         try
         {
-            // Concurrent publishers can both observe an empty destination before either creates its staging directory.
-            for (const auto& entry : fs::directory_iterator(output_directory))
-                if (entry.path().filename() != staging.filename())
-                    throw fs::filesystem_error("Output directory is no longer empty", output_directory,
-                                               std::make_error_code(std::errc::directory_not_empty));
-
-            stage_files(*site, site_root / "static", staging);
-            install_files(staging, output_directory, preflight.manifest, preflight.plan.added);
+            stage_files(*site, site_root / "static", staging / "current");
         }
         catch (...)
         {
             fs::remove_all(staging);
             throw;
         }
+        commit_staged_publication(staging, output_directory, preflight);
     }
     catch (const std::exception& error)
     {

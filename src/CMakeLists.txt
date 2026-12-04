@@ -64,9 +64,12 @@ add_library(formlight_site STATIC
     site/article_pages.cpp
     site/content_directory.cpp
     site/output_manifest.cpp
+    site/publication_io.cpp
+    site/publication_install.cpp
     site/publication_plan.cpp
     site/publish_site.cpp
 )
 target_sources(formlight_site PUBLIC FILE_SET CXX_MODULES FILES site/article_pages.cppm)
-target_sources(formlight_site PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES site/output_manifest.cppm)
+target_sources(formlight_site PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES
+    site/output_manifest.cppm site/publication_io.cppm)
 target_link_libraries(formlight_site PUBLIC formlight_markdown PRIVATE formlight_theme nlohmann_json)

@@ -13,6 +13,7 @@ std::string output_name(const fs::path& relative)
     const auto utf8 = relative.generic_u8string();
     return {utf8.begin(), utf8.end()};
 }
+} // namespace
 
 fs::file_status output_path_status(const fs::path& output, const fs::path& relative)
 {
@@ -31,6 +32,8 @@ fs::file_status output_path_status(const fs::path& output, const fs::path& relat
     return fs::symlink_status(parent / relative.filename());
 }
 
+namespace
+{
 void check_previous_paths(const fs::path& output, const OutputManifest& previous)
 {
     for (const auto& relative : previous)
@@ -52,9 +55,8 @@ std::vector<std::string_view> SiteOutput::manifest_entries(const fs::path& manif
     return files;
 }
 
-PublicationPreflight inspect_publication(const SiteOutput& site, const fs::path& site_root, const fs::path& output)
+PublicationPreflight inspect_publication(const SiteOutput& site, const fs::path& manifest, const fs::path& output)
 {
-    const auto manifest = output_manifest_path(site_root, output);
     auto previous = read_output_manifest(manifest);
     const bool output_exists = fs::exists(output);
     if (output_exists && previous)
@@ -65,10 +67,26 @@ PublicationPreflight inspect_publication(const SiteOutput& site, const fs::path&
     {
         fs::path path(std::u8string(name.begin(), name.end()));
         path.make_preferred();
-        if (previous && previous->erase(path))
+        if (previous)
         {
-            plan.retained.emplace_back(name);
-            continue;
+            const auto owned = previous->find(path);
+            if (owned != previous->end())
+            {
+#ifdef _WIN32
+                // A case-sensitive directory can contain two physical files for one manifest key.
+                if (output_exists && *owned != path)
+                {
+                    const bool old_exists = fs::exists(output_path_status(output, *owned));
+                    const bool new_exists = fs::exists(output_path_status(output, path));
+                    if (old_exists != new_exists || (old_exists && !fs::equivalent(output / *owned, output / path)))
+                        throw fs::filesystem_error("Case-equivalent outputs refer to distinct paths", output / *owned,
+                                                   output / path, std::make_error_code(std::errc::file_exists));
+                }
+#endif
+                previous->erase(owned);
+                plan.retained.emplace_back(name);
+                continue;
+            }
         }
         if (output_exists && fs::exists(output_path_status(output, path)))
             throw fs::filesystem_error(std::format("New output '{}' is already occupied", name), output / path,
@@ -93,7 +111,7 @@ std::expected<PublicationPlan, ArticlePageError> plan_site_publication(
         return std::unexpected(std::move(site.error()));
     try
     {
-        return inspect_publication(*site, site_root, output_directory).plan;
+        return inspect_publication(*site, output_manifest_path(site_root, output_directory), output_directory).plan;
     }
     catch (const std::exception& error)
     {

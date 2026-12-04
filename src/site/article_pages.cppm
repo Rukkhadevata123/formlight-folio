@@ -62,14 +62,17 @@ struct PublicationPreflight
     PublicationPlan plan;
 };
 
-PublicationPreflight inspect_publication(const SiteOutput& site, const std::filesystem::path& site_root,
+PublicationPreflight inspect_publication(const SiteOutput& site, const std::filesystem::path& manifest,
                                          const std::filesystem::path& output_directory);
+std::filesystem::file_status output_path_status(const std::filesystem::path& output, const std::filesystem::path& relative);
+void commit_staged_publication(const std::filesystem::path& staging, const std::filesystem::path& output,
+                               const PublicationPreflight& preflight);
 
 // Compare output-relative UTF-8 paths with the last successful manifest without writing to disk.
 export std::expected<PublicationPlan, ArticlePageError> plan_site_publication(
     const std::filesystem::path& site_root, const std::filesystem::path& output_directory, ArticlePageOptions options = {});
 
-// Publish into a new or empty directory; the sibling .<directory>.folio-manifest.json records success.
+// Update owned files and commit the sibling manifest after all outputs have been installed.
 export std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
     const std::filesystem::path& site_root, const std::filesystem::path& output_directory, ArticlePageOptions options = {});
 }

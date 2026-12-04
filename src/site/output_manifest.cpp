@@ -1,17 +1,9 @@
 module;
 #include <nlohmann/json.hpp>
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#else
-#include <cerrno>
-#include <fcntl.h>
-#include <stdio.h>
-#endif
 
 module formlight.folio.output_manifest;
 import formlight.folio.output_path;
+import formlight.folio.publication_io;
 import std;
 
 namespace formlight::folio
@@ -43,20 +35,6 @@ fs::filesystem_error manifest_error(const fs::path& manifest, std::string detail
     return fs::filesystem_error(std::move(detail), manifest, std::make_error_code(std::errc::invalid_argument));
 }
 
-// A first publication must never replace another output's or the user's existing state.
-void install_initial_manifest(const fs::path& temporary, const fs::path& manifest)
-{
-#ifdef _WIN32
-    if (MoveFileExW(temporary.c_str(), manifest.c_str(), 0))
-        return;
-    const std::error_code error(static_cast<int>(GetLastError()), std::system_category());
-#else
-    if (renameat2(AT_FDCWD, temporary.c_str(), AT_FDCWD, manifest.c_str(), RENAME_NOREPLACE) == 0)
-        return;
-    const std::error_code error(errno, std::generic_category());
-#endif
-    throw fs::filesystem_error("Could not install initial output manifest", manifest, error);
-}
 }
 
 fs::path output_manifest_path(const fs::path& site, const fs::path& output)
@@ -153,7 +131,7 @@ void validate_manifest_entries(const fs::path& manifest, std::span<const std::st
             throw manifest_error(manifest, std::format("Invalid output path: {}", name));
 }
 
-void write_initial_manifest(const fs::path& manifest, std::span<const std::string> files)
+void write_output_manifest(const fs::path& manifest, std::span<const std::string_view> files, InstallMode mode)
 {
     const auto temporary = manifest.parent_path() / std::format(".folio-manifest-{:x}.tmp", std::random_device{}());
     const auto json = nlohmann::json(files).dump(2);
@@ -167,7 +145,7 @@ void write_initial_manifest(const fs::path& manifest, std::span<const std::strin
         stream.close();
         if (!stream)
             throw fs::filesystem_error("Could not write output manifest", temporary, std::make_error_code(std::errc::io_error));
-        install_initial_manifest(temporary, manifest);
+        install_file(temporary, manifest, mode);
     }
     catch (...)
     {

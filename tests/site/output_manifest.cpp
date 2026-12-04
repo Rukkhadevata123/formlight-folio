@@ -104,13 +104,20 @@ void check_previous_manifest(const fs::path& root)
     for (const auto path : {"C:/outside", "..\\outside", "docs/.. /outside", "data:stream", "NUL.txt"})
         check(nlohmann::json::array({path}).dump(), "entry 1");
     check(R"(["Ä.html","ä.HTML"])", "Duplicate");
-#else
-    check(R"(["Ä.html","ä.HTML"])", "already published");
 #endif
     check("[] trailing", "invalid JSON");
     check(std::string("[]\0trailing", 11), "invalid JSON");
-    check(R"(["图片/a b.png","plain"])", "already published");
-    check("[]", "already published");
+    const auto check_valid = [&](std::string_view json)
+    {
+        write_file(manifest, json);
+        require(publish_site(root, output).has_value(), "a valid previous manifest should allow repeat publication");
+        require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json::array(), "expected an empty current inventory");
+    };
+#ifndef _WIN32
+    check_valid(R"(["Ä.html","ä.HTML"])");
+#endif
+    check_valid(R"(["图片/a b.png","plain"])");
+    check_valid("[]");
     require(read_manifest(output / "keep.txt") == "existing output" && read_manifest(root / "outside.txt") == "outside output",
             "preflight changed an existing file");
     fs::remove(manifest);
