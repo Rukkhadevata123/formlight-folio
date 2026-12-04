@@ -16,6 +16,9 @@ export struct ArticleLink
 export std::string relative_href(std::string_view from_page, std::string_view to_page);
 export bool is_markdown_path(std::string_view path);
 
+// Map a decoded, site-relative Markdown source path to its published file.
+export void resolve_markdown_output(std::string& path, const ArticleRoutes& routes);
+
 // Resolve a Markdown href or image src from the source directory to the referring article's published location.
 export ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string_view source_page,
                                         const MarkdownReference& reference);

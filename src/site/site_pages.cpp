@@ -35,14 +35,13 @@ std::string not_found_root(const SiteConfig& site, const SitePageOptions& option
     return root;
 }
 
-HtmlWriter not_found_html(const SiteConfig& site, const SitePageOptions& options, const Archives& archives)
+HtmlWriter not_found_html(const PageContext& context, const SitePageOptions& options, const Archives& archives)
 {
-    const auto root = not_found_root(site, options);
+    const auto root = not_found_root(context.site, options);
     const NotFoundPage page{root + "index.html", archives.navigation(not_found_path, root)};
-    PageHead head{.language = site.language, .site_title = site.title, .noindex = true};
-    for (const auto& sheet : theme_stylesheets())
-        head.stylesheets.push_back(root + std::string(sheet.output_path));
-    const auto title = std::format("404 · 页面未找到 — {}", site.title);
+    auto head = context.base_head(not_found_path, root);
+    head.noindex = true;
+    const auto title = std::format("404 · 页面未找到 — {}", context.site.title);
     HtmlWriter out;
     render_not_found(out, page, {head, title, {}, {}, "not-found-shell"});
     return out;
@@ -69,10 +68,10 @@ const NamedLicense* effective_license(const ArticleFrontmatter& page, const Lice
 }
 
 std::string render_article(const ListedArticle& entry, MarkdownContent content,
-                           const SiteConfig& site, const Archives& archives)
+                           const PageContext& context, const Archives& archives)
 {
     const auto& metadata = *entry.page;
-    auto head = make_page_head(site, metadata.output_path, metadata.article ? "article" : "website",
+    auto head = context.page_head(metadata.output_path, metadata.article ? "article" : "website",
                                metadata.description, metadata.share_image, metadata.draft);
     Post post{.title = metadata.title, .html_content = std::move(content.body_html),
               .terms = archives.links(metadata, metadata.output_path), .title_html = std::move(content.title_html),
@@ -84,7 +83,7 @@ std::string render_article(const ListedArticle& entry, MarkdownContent content,
         post.updated_date = std::format("{:%F}", *metadata.updated);
     if (metadata.article)
         post.reading_minutes = std::to_string(content.reading_minutes);
-    if (const auto* license = effective_license(metadata, site.license))
+    if (const auto* license = effective_license(metadata, context.site.license))
     {
         post.license_name = license->name;
         if (license->url)
@@ -136,21 +135,22 @@ std::expected<SitePages, SitePageError> build_site_pages(
     generated.append_range(home_paths);
     generated.emplace_back(not_found_path);
     std::vector<std::string_view> theme_paths;
-    for (const auto& sheet : theme_stylesheets())
+    for (const auto& asset : theme_assets())
     {
-        theme_paths.push_back(sheet.source_path);
-        theme_paths.push_back(sheet.output_path);
+        theme_paths.push_back(asset.source_path);
+        theme_paths.push_back(asset.output_path);
     }
     const auto routes = make_article_routes(*metadata, options.include_drafts, options.static_files, generated, theme_paths);
     if (!routes)
         return std::unexpected(routes.error());
 
+    const PageContext context{config, *routes};
     SitePages result;
     PublishedTargets published;
-    for (const auto& sheet : theme_stylesheets())
+    for (const auto& asset : theme_assets())
     {
-        result.assets.emplace(sheet.output_path, sheet.bytes);
-        published.add_file(std::string(sheet.output_path));
+        result.assets.emplace(asset.output_path, asset.bytes);
+        published.add_file(std::string(asset.output_path));
     }
     for (const auto& path : options.static_files)
         published.add_file(path);
@@ -164,15 +164,15 @@ std::expected<SitePages, SitePageError> build_site_pages(
         references.emplace(source.path, read_markdown_references(source.markdown, article.body_offset));
         auto content = read_markdown_content(source.path, source.markdown, article.body_offset, &*routes);
         entry.reading_minutes = content.reading_minutes;
-        auto html = render_article(entry, std::move(content), config, archives);
+        auto html = render_article(entry, std::move(content), context, archives);
         published.add_page(article.output_path, html);
         result.html_by_path.emplace(article.output_path, std::move(html));
     }
 
     const ListingOutput listings{result.html_by_path, published};
-    render_home_pages(listings, ordered, home_paths, config, archives);
-    render_archive_pages(listings, archives, config);
-    listings.add(not_found_path, not_found_html(config, options, archives));
+    render_home_pages(listings, ordered, home_paths, context, archives);
+    render_archive_pages(listings, archives, context);
+    listings.add(not_found_path, not_found_html(context, options, archives));
 
     for (const auto& [path, refs] : references)
     {

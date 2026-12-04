@@ -142,7 +142,7 @@ std::vector<ArchiveSection> year_sections(ArticleList ordered)
 }
 
 void render_detail(HtmlWriter& out, std::string_view name, const ArchiveGroup& group,
-                   const Archives& archives, const SiteConfig& site)
+                   const Archives& archives, const PageContext& context)
 {
     const auto& path = group.detail_path;
     TagPage page{.name = name, .home_href = relative_href(path, "index.html"), .tags_href = relative_href(path, tag_path),
@@ -150,20 +150,20 @@ void render_detail(HtmlWriter& out, std::string_view name, const ArchiveGroup& g
     for (const auto* entry : group.articles)
         page.cards.push_back(make_card(*entry, path, archives));
 
-    const auto title = std::format("标签：{} — {}", name, site.title);
-    const auto head = make_page_head(site, path, "website");
+    const auto title = std::format("标签：{} — {}", name, context.site.title);
+    const auto head = context.page_head(path, "website");
     render_tag(out, page, {head, title, title, {}, "archive-shell tag-detail"});
 }
 }
 
-void render_archive_pages(ListingOutput output, const Archives& archives, const SiteConfig& site)
+void render_archive_pages(ListingOutput output, const Archives& archives, const PageContext& context)
 {
     const auto publish_index = [&](std::string_view path, std::string_view heading, std::string_view label,
                                    std::string_view css, std::vector<ArchiveSection> sections) {
         ArchivePage page{.heading = heading, .index_label = label, .home_href = relative_href(path, "index.html"),
                          .browse = archives.navigation(path), .sections = std::move(sections)};
-        const auto title = std::format("{} — {}", heading, site.title);
-        const auto head = make_page_head(site, path, "website");
+        const auto title = std::format("{} — {}", heading, context.site.title);
+        const auto head = context.page_head(path, "website");
         HtmlWriter out;
         render_archive(out, page, {head, title, title, {}, css});
         output.add(path, std::move(out));
@@ -179,7 +179,7 @@ void render_archive_pages(ListingOutput output, const Archives& archives, const 
     for (const auto& [name, group] : archives.tags)
     {
         HtmlWriter out;
-        render_detail(out, name, group, archives, site);
+        render_detail(out, name, group, archives, context);
         output.add(group.detail_path, std::move(out));
     }
 }

@@ -9,5 +9,5 @@ export struct ThemeAsset
     std::string_view source_path, output_path, bytes;
 };
 
-export std::span<const ThemeAsset> theme_stylesheets();
+export std::span<const ThemeAsset> theme_assets();
 }

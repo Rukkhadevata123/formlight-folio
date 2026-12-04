@@ -66,6 +66,17 @@ bool is_markdown_path(std::string_view path)
     return ext[0] == '.' && (ext[1] == 'm' || ext[1] == 'M') && (ext[2] == 'd' || ext[2] == 'D');
 }
 
+void resolve_markdown_output(std::string& path, const ArticleRoutes& routes)
+{
+    if (!is_markdown_path(path))
+        return;
+    const auto destination = routes.find(path);
+    if (destination != routes.end())
+        path = destination->second;
+    else
+        path.replace(path.size() - 3, 3, ".html");
+}
+
 ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string_view source_page,
                                  const MarkdownReference& reference)
 {
@@ -85,14 +96,7 @@ ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string_view s
     auto output = source_target(source_page, *decoded);
     if (!output)
         return {reference.target, std::nullopt};
-    if (is_markdown_path(*output))
-    {
-        const auto destination = routes.find(*output);
-        if (destination != routes.end())
-            *output = destination->second;
-        else
-            output->replace(output->size() - 3, 3, ".html");
-    }
+    resolve_markdown_output(*output, routes);
 
     auto href = relative_href(from->second, *output);
     href += target.substr(path.size());

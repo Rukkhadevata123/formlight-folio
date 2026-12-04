@@ -1,1 +1,3 @@
 src/theme/default/styles/*.css text eol=crlf
+src/theme/default/scripts/*.js text eol=crlf
+tests/theme/expected/*.html text eol=lf

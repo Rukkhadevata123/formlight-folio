@@ -8,6 +8,8 @@ endfunction()
 
 add_theme_template(post)
 add_theme_template(layout --layout)
+add_theme_template(header --partial header SiteHeader)
+add_theme_template(navigation_items --partial navigation_items BrowseNav)
 add_theme_template(sidebar --partial sidebar)
 add_theme_template(not_found --partial not_found NotFoundPage)
 add_theme_template(home --partial home HomePage)
@@ -18,12 +20,13 @@ add_theme_template(tag_detail --partial tag_detail TagPage)
 # The list order is the default theme's CSS cascade.
 set(stylesheets razorfolio.css code.css search.css mermaid.css math.css images.css print.css)
 list(TRANSFORM stylesheets PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/styles/")
-set(asset_source "${CMAKE_CURRENT_BINARY_DIR}/stylesheets.generated.cpp")
-set(embed_script "${PROJECT_SOURCE_DIR}/cmake/EmbedStylesheets.cmake")
+set(theme_files ${stylesheets} "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/theme.js")
+set(asset_source "${CMAKE_CURRENT_BINARY_DIR}/theme_assets.generated.cpp")
+set(embed_script "${PROJECT_SOURCE_DIR}/cmake/EmbedThemeAssets.cmake")
 add_custom_command(
     OUTPUT "${asset_source}"
-    COMMAND "${CMAKE_COMMAND}" "-DSTYLESHEETS=${stylesheets}" "-DOUTPUT=${asset_source}" -P "${embed_script}"
-    DEPENDS ${stylesheets} "${embed_script}"
+    COMMAND "${CMAKE_COMMAND}" "-DTHEME_FILES=${theme_files}" "-DOUTPUT=${asset_source}" -P "${embed_script}"
+    DEPENDS ${theme_files} "${embed_script}"
     VERBATIM
 )
 target_sources(formlight_theme PRIVATE "${asset_source}")

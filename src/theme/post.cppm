@@ -5,18 +5,6 @@ import std;
 
 namespace formlight::folio
 {
-export struct PageHead
-{
-    std::string language = "zh-CN";
-    std::string site_title;
-    std::string canonical_url;
-    std::string share_type;
-    std::string share_description;
-    std::string share_image_url;
-    bool noindex = false;
-    std::vector<std::string> stylesheets{};
-};
-
 export struct BrowseLink
 {
     std::string name, href;
@@ -31,6 +19,27 @@ export struct ArticleTerms
 export struct BrowseNav
 {
     std::vector<BrowseLink> links;
+};
+
+export struct SiteHeader
+{
+    std::string home_href = "./index.html";
+    std::string brand_text = "Formlight Folio";
+    std::string brand_image;
+    BrowseNav navigation;
+};
+
+export struct PageHead
+{
+    std::string language = "zh-CN";
+    std::string site_title;
+    std::string canonical_url;
+    std::string share_type;
+    std::string share_description;
+    std::string share_image_url;
+    bool noindex = false;
+    std::vector<std::string> stylesheets{}, scripts{};
+    SiteHeader header{};
 };
 
 export struct PostLink
@@ -140,5 +149,7 @@ void render_layout(HtmlWriter& out, const PageLayout& post, const std::function<
 void render_article_body(HtmlWriter& out, const Post& post);
 void render_partial_home(HtmlWriter& out, const HomePage& post);
 void render_partial_article_card(HtmlWriter& out, const ArticleCard& post);
+void render_partial_header(HtmlWriter& out, const SiteHeader& post);
+void render_partial_navigation_items(HtmlWriter& out, const BrowseNav& post);
 void render_partial_sidebar(HtmlWriter& out, const Post& post);
 }

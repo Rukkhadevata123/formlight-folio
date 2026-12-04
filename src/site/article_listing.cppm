@@ -1,7 +1,7 @@
 export module formlight.folio.article_listing;
 
 import formlight.folio.link_diagnostics;
-import formlight.folio.site_config;
+import formlight.folio.page_head;
 import formlight.folio.frontmatter;
 import formlight.folio.post;
 import std;
@@ -64,6 +64,6 @@ export struct ListingOutput
 export ArticleCard make_card(const ListedArticle& entry, std::string_view from, const Archives& archives);
 export std::vector<std::string> home_page_paths(std::size_t article_count, std::size_t page_size);
 export void render_home_pages(ListingOutput output, ArticleList articles,
-                              std::span<const std::string> paths, const SiteConfig& site, const Archives& archives);
-export void render_archive_pages(ListingOutput output, const Archives& archives, const SiteConfig& site);
+                              std::span<const std::string> paths, const PageContext& context, const Archives& archives);
+export void render_archive_pages(ListingOutput output, const Archives& archives, const PageContext& context);
 }

@@ -74,8 +74,8 @@ void check_failed_manifest_commit(const fs::path& root)
 #ifndef _WIN32
     // Long paths let the inventory exceed the largest staged asset with few files.
     std::size_t largest_file = 4096;
-    for (const auto& sheet : theme_stylesheets())
-        largest_file = std::max(largest_file, sheet.bytes.size());
+    for (const auto& asset : theme_assets())
+        largest_file = std::max(largest_file, asset.bytes.size());
     auto deep = assets;
     for (int i = 0; i < 6; ++i)
         deep /= std::string(200, 'd');

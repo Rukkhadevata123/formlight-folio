@@ -62,6 +62,7 @@ target_link_libraries(formlight_markdown PUBLIC formlight_inputs formlight_html 
 add_subdirectory(theme)
 add_library(formlight_site STATIC
     site/site_pages.cpp
+    site/page_head.cpp
     site/article_navigation.cpp
     site/archive_pages.cpp
     site/home_pages.cpp

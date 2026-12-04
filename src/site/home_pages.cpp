@@ -33,13 +33,13 @@ ArticleCard make_card(const ListedArticle& entry, std::string_view from, const A
 }
 
 void render_home_pages(ListingOutput output, ArticleList articles,
-                       std::span<const std::string> paths, const SiteConfig& site, const Archives& archives)
+                       std::span<const std::string> paths, const PageContext& context, const Archives& archives)
 {
-    const auto size = static_cast<std::size_t>(site.page_size);
+    const auto size = static_cast<std::size_t>(context.site.page_size);
     for (std::size_t i = 0; i < paths.size(); ++i)
     {
         const auto& path = paths[i];
-        HomePage home{.site_title = site.title, .description = site.description ? std::string_view(*site.description) : "",
+        HomePage home{.site_title = context.site.title, .description = context.site.description ? std::string_view(*context.site.description) : "",
                       .current = std::to_string(i + 1), .total = std::to_string(paths.size()), .paginated = paths.size() > 1,
                       .browse = archives.navigation(path)};
         if (i > 0)
@@ -57,8 +57,8 @@ void render_home_pages(ListingOutput output, ArticleList articles,
             home.cards.push_back(make_card(*article, path, archives));
         articles = articles.subspan(group.size());
 
-        const auto title = i == 0 ? site.title : std::format("{} — 第 {} 页", site.title, i + 1);
-        const auto head = make_page_head(site, path, "website");
+        const auto title = i == 0 ? context.site.title : std::format("{} — 第 {} 页", context.site.title, i + 1);
+        const auto head = context.page_head(path, "website");
         HtmlWriter out;
         render_home(out, home, {head, title, title, home.description, "home-page"});
         output.add(path, std::move(out));

@@ -1,12 +1,13 @@
 # Fingerprint the exact bytes that are embedded, including line endings.
 set(code "module formlight.folio.theme_assets;\nimport std;\nnamespace formlight::folio {\n")
-string(APPEND code "std::span<const ThemeAsset> theme_stylesheets() {\n"
-    "    using namespace std::string_view_literals;\n    static constexpr ThemeAsset sheets[]{\n")
-foreach(file IN LISTS STYLESHEETS)
-    get_filename_component(stem "${file}" NAME_WE)
+string(APPEND code "std::span<const ThemeAsset> theme_assets() {\n"
+    "    using namespace std::string_view_literals;\n    static constexpr ThemeAsset assets[]{\n")
+foreach(file IN LISTS THEME_FILES)
+    get_filename_component(stem "${file}" NAME_WLE)
+    get_filename_component(ext "${file}" LAST_EXT)
     file(SHA256 "${file}" digest)
     string(SUBSTRING "${digest}" 0 16 fingerprint)
-    string(APPEND code "        {\"assets/${stem}.css\", \"assets/${stem}.${fingerprint}.css\", \"\"\n")
+    string(APPEND code "        {\"assets/${stem}${ext}\", \"assets/${stem}.${fingerprint}${ext}\", \"\"\n")
 
     file(READ "${file}" bytes HEX)
     string(LENGTH "${bytes}" length)
@@ -20,5 +21,5 @@ foreach(file IN LISTS STYLESHEETS)
     endwhile()
     string(APPEND code "            \"\"sv},\n")
 endforeach()
-string(APPEND code "    };\n    return sheets;\n}\n}\n")
+string(APPEND code "    };\n    return assets;\n}\n}\n")
 file(CONFIGURE OUTPUT "${OUTPUT}" CONTENT "${code}" @ONLY NEWLINE_STYLE UNIX)

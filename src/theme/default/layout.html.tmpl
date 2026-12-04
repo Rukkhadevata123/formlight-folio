@@ -34,8 +34,12 @@
             if (seed === "atri" || seed === "yoimiya" || seed === "forest" || seed === "gentoo") document.documentElement.dataset.seed = seed;
         } catch { }
     </script>
+    @for (const auto& href : post.head.scripts)
+    <script src="@(href)" defer></script>
+    @endfor
 </head>
 <body>
+@include(header, post.head.header)
 <main id="rf-main" tabindex="-1" class="@(post.css_class)">
     @body
 </main>
