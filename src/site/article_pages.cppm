@@ -67,6 +67,11 @@ PublicationPreflight inspect_publication(const SiteOutput& site, const std::file
 std::filesystem::file_status output_path_status(const std::filesystem::path& output, const std::filesystem::path& relative);
 void commit_staged_publication(const std::filesystem::path& staging, const std::filesystem::path& output,
                                const PublicationPreflight& preflight);
+std::filesystem::path begin_publication(const std::filesystem::path& output, const PublicationPreflight& preflight);
+void record_staged_additions(const std::filesystem::path& staging, const PublicationPreflight& preflight);
+void finish_publication(const std::filesystem::path& staging, const std::filesystem::path& manifest);
+void recover_publication(const std::filesystem::path& output, const std::filesystem::path& manifest);
+std::filesystem::path pending_publication_path(std::filesystem::path manifest);
 
 // Compare output-relative UTF-8 paths with the last successful manifest without writing to disk.
 export std::expected<PublicationPlan, ArticlePageError> plan_site_publication(

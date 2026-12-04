@@ -67,6 +67,7 @@ add_library(formlight_site STATIC
     site/publication_io.cpp
     site/publication_install.cpp
     site/publication_plan.cpp
+    site/publication_recovery.cpp
     site/publish_site.cpp
 )
 target_sources(formlight_site PUBLIC FILE_SET CXX_MODULES FILES site/article_pages.cppm)

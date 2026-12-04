@@ -68,6 +68,8 @@ void check_failed_manifest_commit(const fs::path& root)
     fs::create_directory(assets);
     write_file(assets / "retained", "first");
     write_file(assets / "stale", "restore me");
+    write_file(assets / std::string(120, 'b'), "");
+    write_file(assets / std::string(120, 'c'), "");
     require(publish_site(root, output).has_value(), "initial publication for rollback failed");
     const auto previous = read_bytes(manifest);
     write_file(output / "mine", "user data");
@@ -83,11 +85,11 @@ void check_failed_manifest_commit(const fs::path& root)
     const auto failed = publish_site(root, output);
     fs::permissions(manifest, permissions);
 #else
-    // Only the final JSON exceeds 64 bytes; all staged files and backups fit.
+    // Only the final inventory exceeds 256 bytes; the pending record and staged files fit.
     struct rlimit original{};
     require(getrlimit(RLIMIT_FSIZE, &original) == 0, "cannot read file size limit");
     const auto handler = std::signal(SIGXFSZ, SIG_IGN);
-    const struct rlimit limit{64, original.rlim_max};
+    const struct rlimit limit{256, original.rlim_max};
     require(handler != SIG_ERR && setrlimit(RLIMIT_FSIZE, &limit) == 0, "cannot set test file size limit");
     const auto failed = publish_site(root, output);
     require(setrlimit(RLIMIT_FSIZE, &original) == 0, "cannot restore file size limit");

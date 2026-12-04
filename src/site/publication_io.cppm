@@ -17,4 +17,6 @@ private:
 
 export enum class InstallMode { create, replace };
 export void install_file(const std::filesystem::path& source, const std::filesystem::path& destination, InstallMode mode);
+// Renaming a staged file preserves its identity, size and last write time.
+export std::string publication_file_identity(const std::filesystem::path& path);
 }

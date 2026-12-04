@@ -74,4 +74,33 @@ void install_file(const fs::path& source, const fs::path& destination, InstallMo
 #endif
     throw fs::filesystem_error("Could not install publication file", source, destination, error);
 }
+
+std::string publication_file_identity(const fs::path& path)
+{
+#ifdef _WIN32
+    const auto handle = CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                    nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    if (handle == INVALID_HANDLE_VALUE)
+        throw fs::filesystem_error("Could not identify publication file", path, {static_cast<int>(GetLastError()), std::system_category()});
+    BY_HANDLE_FILE_INFORMATION info{};
+    const auto ok = GetFileInformationByHandle(handle, &info);
+    const auto error = GetLastError();
+    CloseHandle(handle);
+    if (!ok)
+        throw fs::filesystem_error("Could not identify publication file", path, {static_cast<int>(error), std::system_category()});
+    if (info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))
+        throw fs::filesystem_error("Expected a regular publication file", path, std::make_error_code(std::errc::invalid_argument));
+    return std::format("{:x}-{:x}.{:x}-{:x}.{:x}-{:x}.{:x}", info.dwVolumeSerialNumber, info.nFileIndexHigh,
+                       info.nFileIndexLow, info.nFileSizeHigh, info.nFileSizeLow,
+                       info.ftLastWriteTime.dwHighDateTime, info.ftLastWriteTime.dwLowDateTime);
+#else
+    struct stat info{};
+    if (lstat(path.c_str(), &info) != 0)
+        throw fs::filesystem_error("Could not identify publication file", path, {errno, std::generic_category()});
+    if (!S_ISREG(info.st_mode))
+        throw fs::filesystem_error("Expected a regular publication file", path, std::make_error_code(std::errc::invalid_argument));
+    return std::format("{:x}-{:x}-{:x}-{:x}.{:x}", info.st_dev, info.st_ino, info.st_size,
+                       info.st_mtim.tv_sec, info.st_mtim.tv_nsec);
+#endif
+}
 }

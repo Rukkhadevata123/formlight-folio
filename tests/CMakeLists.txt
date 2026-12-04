@@ -39,6 +39,17 @@ add_folio_test(publication_plan site/publication_plan.cpp formlight_site)
 add_folio_test(previous_outputs site/previous_outputs.cpp formlight_site)
 add_folio_test(republish_site site/republish_site.cpp formlight_site nlohmann_json)
 
+add_executable(publication_restart_worker site/publication_restart.cpp site/interrupt_move.cpp)
+target_link_libraries(publication_restart_worker PRIVATE formlight_site nlohmann_json)
+if(NOT WIN32)
+    target_link_options(publication_restart_worker PRIVATE "LINKER:--wrap=renameat2")
+endif()
+foreach(scenario restart restart_conflict restart_committed restart_first restart_invalid)
+    add_test(NAME publication_${scenario} COMMAND ${CMAKE_COMMAND}
+        "-DWORKER=$<TARGET_FILE:publication_restart_worker>" "-DSCENARIO=${scenario}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/site/publication_restart.cmake")
+endforeach()
+
 add_executable(render_post_test theme/render_post.cpp)
 target_link_libraries(render_post_test PRIVATE formlight_theme)
 add_test(NAME render_post COMMAND render_post_test "${CMAKE_CURRENT_SOURCE_DIR}/theme/expected")

@@ -111,7 +111,11 @@ std::expected<PublicationPlan, ArticlePageError> plan_site_publication(
         return std::unexpected(std::move(site.error()));
     try
     {
-        return inspect_publication(*site, output_manifest_path(site_root, output_directory), output_directory).plan;
+        const auto manifest = output_manifest_path(site_root, output_directory);
+        if (fs::exists(fs::symlink_status(pending_publication_path(manifest))))
+            throw fs::filesystem_error("Publication pending; retry publishing before previewing", manifest,
+                                       std::make_error_code(std::errc::operation_in_progress));
+        return inspect_publication(*site, manifest, output_directory).plan;
     }
     catch (const std::exception& error)
     {

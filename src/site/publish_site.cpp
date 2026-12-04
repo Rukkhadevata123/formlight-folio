@@ -1,6 +1,5 @@
 module formlight.folio.article_pages;
 import formlight.folio.output_manifest;
-import formlight.folio.output_path;
 import formlight.folio.publication_io;
 import std;
 
@@ -9,28 +8,6 @@ namespace formlight::folio
 namespace
 {
 namespace fs = std::filesystem;
-
-fs::path reserve_staging(const fs::path& output, const PublicationPreflight& preflight)
-{
-    fs::create_directories(output);
-    if (!preflight.previously_published && !fs::is_empty(output))
-        throw fs::filesystem_error("Expected an empty output directory", output,
-                                   std::make_error_code(std::errc::invalid_argument));
-    for (;;)
-    {
-        const fs::path name(std::format(".folio-build-{:x}", std::random_device{}()));
-        const auto collides = [&](const std::string& file) {
-            const auto first = std::string_view(file).substr(0, file.find('/'));
-            return compare_output_paths(name, fs::path(std::u8string(first.begin(), first.end()))) == 0;
-        };
-        const auto& plan = preflight.plan;
-        if (std::ranges::any_of(plan.added, collides) || std::ranges::any_of(plan.retained, collides) ||
-            std::ranges::any_of(plan.stale, collides))
-            continue;
-        if (fs::create_directory(output / name))
-            return output / name;
-    }
-}
 
 fs::path native_path(std::string_view utf8)
 {
@@ -73,15 +50,17 @@ std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
         lock_path += ".lock";
         fs::create_directories(manifest.parent_path());
         const PublicationLock lock(lock_path);
+        recover_publication(output_directory, manifest);
         const auto preflight = inspect_publication(*site, manifest, output_directory);
-        const auto staging = reserve_staging(output_directory, preflight);
+        const auto staging = begin_publication(output_directory, preflight);
         try
         {
             stage_files(*site, site_root / "static", staging / "current");
+            record_staged_additions(staging, preflight);
         }
         catch (...)
         {
-            fs::remove_all(staging);
+            finish_publication(staging, manifest);
             throw;
         }
         commit_staged_publication(staging, output_directory, preflight);

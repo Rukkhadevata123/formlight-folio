@@ -134,7 +134,7 @@ void commit_staged_publication(const fs::path& staging, const fs::path& output, 
         try
         {
             changes.rollback();
-            fs::remove_all(staging);
+            finish_publication(staging, preflight.manifest);
         }
         catch (const std::exception& recovery)
         {
@@ -142,9 +142,6 @@ void commit_staged_publication(const fs::path& staging, const fs::path& output, 
         }
         throw;
     }
-    std::error_code cleanup;
-    fs::remove_all(staging, cleanup);
-    if (cleanup)
-        throw fs::filesystem_error("Publication committed but staging cleanup failed", staging, cleanup);
+    finish_publication(staging, preflight.manifest);
 }
 }

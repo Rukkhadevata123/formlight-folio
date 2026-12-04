@@ -70,7 +70,9 @@ fs::path output_manifest_path(const fs::path& site, const fs::path& output)
     return destination.parent_path() / filename;
 }
 
-std::optional<OutputManifest> read_output_manifest(const fs::path& manifest)
+namespace
+{
+std::optional<nlohmann::json> read_state_json(const fs::path& manifest)
 {
     const auto status = fs::symlink_status(manifest);
     if (status.type() == fs::file_type::not_found)
@@ -88,15 +90,23 @@ std::optional<OutputManifest> read_output_manifest(const fs::path& manifest)
         throw fs::filesystem_error("Could not read output manifest", manifest, std::make_error_code(std::errc::io_error));
     if (!input.eof())
         throw manifest_error(manifest, "invalid JSON: unexpected NUL");
-    nlohmann::json json;
     try
     {
-        json = nlohmann::json::parse(source);
+        return nlohmann::json::parse(source);
     }
     catch (const nlohmann::json::exception& error)
     {
         throw manifest_error(manifest, std::format("invalid JSON: {}", error.what()));
     }
+}
+}
+
+std::optional<OutputManifest> read_output_manifest(const fs::path& manifest)
+{
+    const auto document = read_state_json(manifest);
+    if (!document)
+        return std::nullopt;
+    const auto& json = *document;
     if (!json.is_array())
         throw manifest_error(manifest, "Expected an array of output file paths");
 
@@ -131,10 +141,12 @@ void validate_manifest_entries(const fs::path& manifest, std::span<const std::st
             throw manifest_error(manifest, std::format("Invalid output path: {}", name));
 }
 
-void write_output_manifest(const fs::path& manifest, std::span<const std::string_view> files, InstallMode mode)
+namespace
+{
+void write_state_json(const fs::path& manifest, const nlohmann::json& document, InstallMode mode)
 {
     const auto temporary = manifest.parent_path() / std::format(".folio-manifest-{:x}.tmp", std::random_device{}());
-    const auto json = nlohmann::json(files).dump(2);
+    const auto json = document.dump(2);
     std::ofstream stream(temporary, std::ios::binary | std::ios::noreplace);
     if (!stream)
         throw fs::filesystem_error("Could not create temporary output manifest", temporary,
@@ -152,5 +164,44 @@ void write_output_manifest(const fs::path& manifest, std::span<const std::string
         fs::remove(temporary);
         throw;
     }
+}
+}
+
+void write_output_manifest(const fs::path& manifest, std::span<const std::string_view> files, InstallMode mode)
+{
+    write_state_json(manifest, nlohmann::json(files), mode);
+}
+
+void write_pending_publication(const fs::path& path, const PendingPublication& pending, InstallMode mode)
+{
+    write_state_json(path, {{"staging", pending.staging}, {"additions", pending.additions}}, mode);
+}
+
+std::optional<PendingPublication> read_pending_publication(const fs::path& path)
+{
+    const auto doc = read_state_json(path);
+    if (!doc)
+        return std::nullopt;
+    if (!doc->is_object() || doc->size() != 2 || !doc->contains("staging") || !doc->at("staging").is_string() ||
+        !doc->contains("additions") || !doc->at("additions").is_object())
+        throw manifest_error(path, "Invalid pending publication");
+    PendingPublication pending{doc->at("staging").get<std::string>(), {}};
+    constexpr std::string_view prefix = ".folio-build-";
+    if (!pending.staging.starts_with(prefix) || pending.staging.size() <= prefix.size() ||
+        pending.staging.size() > prefix.size() + 8 ||
+        pending.staging.find_first_not_of("0123456789abcdef", prefix.size()) != std::string::npos)
+        throw manifest_error(path, "Invalid pending staging directory");
+    for (const auto& [name, identity] : doc->at("additions").items())
+    {
+        const auto* id = identity.get_ptr<const std::string*>();
+        if (!valid_manifest_path(name) || !id || id->empty() || id->size() > 128 ||
+            id->find_first_not_of("0123456789abcdef.-") != std::string::npos)
+            throw manifest_error(path, "Invalid pending output entry");
+        const auto first = std::string_view(name).substr(0, name.find('/'));
+        if (compare_output_paths(fs::path(std::u8string(first.begin(), first.end())), pending.staging) == 0)
+            throw manifest_error(path, "Pending output overlaps its staging directory");
+        pending.additions.emplace(name, *id);
+    }
+    return pending;
 }
 } // namespace formlight::folio
