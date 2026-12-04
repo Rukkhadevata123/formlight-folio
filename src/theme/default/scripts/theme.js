@@ -196,9 +196,11 @@
     const backToTop = document.querySelector('[data-back-to-top]');
     if (backToTop) {
         backToTop.hidden = false;
-        backToTop.addEventListener('click', () => {
+        backToTop.addEventListener('click', event => {
+            // Keyboard and assistive activation should resume navigation at the top.
+            if (event.detail === 0) document.querySelector('.skip')?.focus({ preventScroll: true });
             const smooth = matchMedia('(prefers-reduced-motion: no-preference)').matches;
-            window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+            window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'instant' });
         });
     }
     let scrollChromeScheduled = false;
@@ -210,7 +212,9 @@
             progressBar.style.width = pct + '%';
         }
         if (backToTop) {
-            backToTop.classList.toggle('is-visible', window.scrollY > 320);
+            const visible = window.scrollY > 320;
+            backToTop.classList.toggle('is-visible', visible);
+            backToTop.toggleAttribute('inert', !visible);
         }
     }
     function scheduleScrollChrome() {
@@ -220,6 +224,8 @@
     }
     addEventListener('scroll', scheduleScrollChrome, { passive: true });
     addEventListener('resize', scheduleScrollChrome);
+    // Images and disclosure panels can change the scroll range without a scroll or window resize.
+    new ResizeObserver(scheduleScrollChrome).observe(document.body);
     updateScrollChrome();
 
     function revealSidebarArticle(container) {

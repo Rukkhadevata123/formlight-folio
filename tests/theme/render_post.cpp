@@ -6,15 +6,16 @@ namespace
 bool matches_page(const formlight::folio::Post& post, const std::filesystem::path& expected_path)
 {
     std::ifstream expected(expected_path, std::ios::binary);
-    std::ifstream layout(expected_path.parent_path() / "layout-start.html", std::ios::binary);
-    if (!expected || !layout)
+    std::ifstream start(expected_path.parent_path() / "layout-start.html", std::ios::binary);
+    std::ifstream end(expected_path.parent_path() / "layout-end.html", std::ios::binary);
+    if (!expected || !start || !end)
     {
         std::cerr << "Cannot read " << expected_path.string() << '\n';
         return false;
     }
 
     std::ostringstream contents;
-    contents << layout.rdbuf() << expected.rdbuf();
+    contents << start.rdbuf() << expected.rdbuf() << end.rdbuf();
     formlight::folio::HtmlWriter out;
     formlight::folio::render_post(out, post);
     if (out.view() != contents.view())

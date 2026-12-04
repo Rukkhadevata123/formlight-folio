@@ -39,9 +39,13 @@
     @endfor
 </head>
 <body>
+<div class="reading-progress" data-reading-progress aria-hidden="true"></div>
 @include(header, post.head.header)
 <main id="rf-main" tabindex="-1" class="@(post.css_class)">
     @body
 </main>
+<button type="button" class="back-to-top" data-back-to-top aria-label="回到顶部" title="回到顶部" hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+</button>
 </body>
 </html>
