@@ -15,6 +15,7 @@ export struct Post
     std::string description{};
     std::string publication_date{};
     std::string updated_date{};
+    std::string reading_minutes{};
     std::string license_name{};
     std::string license_url{};
 };

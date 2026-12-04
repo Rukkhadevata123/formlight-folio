@@ -164,6 +164,44 @@ bool check_article_dates()
     return true;
 }
 
+bool check_reading_time()
+{
+    std::string body;
+    for (int i = 0; i < 301; ++i)
+        body += "字";
+
+    const std::array sources{
+        ArticleSource{"empty.md", ""},
+        ArticleSource{"dated.md", "+++\ndate = 2025-01-01\nupdated = 2025-01-02\n+++\n" + body},
+        ArticleSource{"page.md", "+++\narticle = false\nupdated = 2025-01-02\n+++\n" + body}
+    };
+    const auto pages = build_article_pages(sources);
+    if (!pages)
+        return false;
+
+    constexpr std::string_view badge = "<span class=\"article-date article-reading-time\">";
+    for (const auto& [path, minutes] : {std::pair{"empty.html", 1}, std::pair{"dated.html", 2}})
+    {
+        const auto& html = pages->html_by_path.at(path);
+        const auto bar = html.find("<div class=\"article-meta-bar\">");
+        const auto clock = html.find(badge, bar);
+        const auto label = html.find(std::format("预计阅读 {} 分钟", minutes), clock);
+        const auto end = html.find("</span>", clock);
+        if (label == html.npos || !(clock < label && label < end && end < html.find("</div>", bar)))
+        {
+            std::cerr << "Expected " << minutes << " reading minutes inside the metadata bar in " << path << '\n';
+            return false;
+        }
+    }
+    const auto& dated = pages->html_by_path.at("dated.html");
+    if (dated.find("article-updated") >= dated.find(badge) || pages->html_by_path.at("page.html").contains(badge))
+    {
+        std::cerr << "Reading time must follow the dates and appear on articles only\n";
+        return false;
+    }
+    return true;
+}
+
 bool check_input_errors()
 {
     std::array sources{ArticleSource{"one.md", ""}, ArticleSource{"two.md", "+++\nurl = 'one.html'\n+++\n"}};
@@ -185,5 +223,6 @@ bool check_input_errors()
 
 int main()
 {
-    return check_order_and_drafts() && check_descriptions() && check_article_dates() && check_input_errors() ? 0 : 1;
+    return check_order_and_drafts() && check_descriptions() && check_article_dates() &&
+           check_reading_time() && check_input_errors() ? 0 : 1;
 }

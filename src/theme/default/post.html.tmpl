@@ -8,7 +8,7 @@
     @if (!post.description.empty())
     <p class="article-lead">@(post.description)</p>
     @endif
-    @if (!post.publication_date.empty() || !post.updated_date.empty())
+    @if (!post.publication_date.empty() || !post.updated_date.empty() || !post.reading_minutes.empty())
     <div class="article-meta-bar">
         @if (!post.publication_date.empty())
         <span class="article-date">
@@ -18,6 +18,12 @@
         @endif
         @if (!post.updated_date.empty())
         <span class="article-date article-updated">更新于 <time datetime="@(post.updated_date)">@(post.updated_date)</time></span>
+        @endif
+        @if (!post.reading_minutes.empty())
+        <span class="article-date article-reading-time">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            预计阅读 @(post.reading_minutes) 分钟
+        </span>
         @endif
     </div>
     @endif

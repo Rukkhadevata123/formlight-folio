@@ -38,6 +38,8 @@ std::string render_article(const ArticleSource& source, ArticleFrontmatter metad
         post.publication_date = std::format("{:%F}", *metadata.date);
     if (metadata.updated)
         post.updated_date = std::format("{:%F}", *metadata.updated);
+    if (metadata.article)
+        post.reading_minutes = std::to_string(content.reading_minutes);
     if (const auto* license = effective_license(metadata, site_license))
     {
         post.license_name = license->name;
