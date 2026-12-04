@@ -5,6 +5,16 @@ import std;
 
 namespace formlight::folio
 {
+export struct PageHead
+{
+    std::string language = "zh-CN";
+    std::string site_title;
+    std::string canonical_url;
+    std::string share_type;
+    std::string share_description;
+    std::string share_image_url;
+};
+
 export struct Post
 {
     std::string title;
@@ -19,6 +29,7 @@ export struct Post
     std::string license_name{};
     std::string license_url{};
     bool draft = false;
+    PageHead head{};
 };
 
 export void render_post(HtmlWriter& out, const Post& post);

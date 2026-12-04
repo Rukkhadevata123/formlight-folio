@@ -40,7 +40,11 @@ bool is_identifier(std::string_view name)
 
 bool is_post_member(std::string_view expression)
 {
-    return expression.starts_with("post.") && is_identifier(expression.substr(5));
+    if (!expression.starts_with("post.") || expression.ends_with('.'))
+        return false;
+    return std::ranges::all_of(expression.substr(5) | std::views::split('.'), [](auto member) {
+        return is_identifier(std::string_view(member));
+    });
 }
 
 struct Directive

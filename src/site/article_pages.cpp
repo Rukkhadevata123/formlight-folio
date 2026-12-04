@@ -1,4 +1,5 @@
 module formlight.folio.article_pages;
+import formlight.folio.content_urls;
 import formlight.folio.markdown_content;
 import formlight.folio.post;
 import std;
@@ -27,20 +28,41 @@ const NamedLicense* effective_license(const ArticleFrontmatter& page, const Lice
     return std::get_if<NamedLicense>(inherits ? &site_license : &page.license);
 }
 
-std::string render_article(const ArticleSource& source, ArticleFrontmatter metadata, const ArticleRoutes& routes,
-                           const License& site_license)
+PageHead make_page_head(const SiteConfig& site, const ArticleFrontmatter& page)
+{
+    PageHead head{.language = site.language, .site_title = site.title};
+    if (page.draft || !site.url)
+        return head;
+
+    head.canonical_url = *site.url;
+    if (page.output_path != "index.html")
+        append_url_path(head.canonical_url, page.output_path);
+    head.share_type = page.article ? "article" : "website";
+    const auto& description = page.description ? page.description : site.description;
+    if (description)
+        head.share_description = *description;
+    const auto& image = page.share_image ? page.share_image : site.share_image;
+    if (image)
+        head.share_image_url = is_external_url(*image) ? *image : *site.url + *image;
+    return head;
+}
+
+std::pair<std::string, std::string> render_article(const ArticleSource& source, ArticleFrontmatter metadata,
+                                                   const ArticleRoutes& routes, const SiteConfig& site)
 {
     auto content = read_markdown_content(source.path, source.markdown, metadata.body_offset, &routes);
+    auto head = make_page_head(site, metadata);
     Post post{.title = std::move(metadata.title), .html_content = std::move(content.body_html),
               .tags = std::move(metadata.tags), .title_html = std::move(content.title_html),
-              .description = std::move(metadata.description).value_or(""), .draft = metadata.draft};
+              .description = std::move(metadata.description).value_or(""), .draft = metadata.draft,
+              .head = std::move(head)};
     if (metadata.article && metadata.date)
         post.publication_date = std::format("{:%F}", *metadata.date);
     if (metadata.updated)
         post.updated_date = std::format("{:%F}", *metadata.updated);
     if (metadata.article)
         post.reading_minutes = std::to_string(content.reading_minutes);
-    if (const auto* license = effective_license(metadata, site_license))
+    if (const auto* license = effective_license(metadata, site.license))
     {
         post.license_name = license->name;
         if (license->url)
@@ -49,7 +71,7 @@ std::string render_article(const ArticleSource& source, ArticleFrontmatter metad
 
     HtmlWriter out;
     render_post(out, post);
-    return std::move(out).take_string();
+    return {std::move(metadata.output_path), std::move(out).take_string()};
 }
 }
 
@@ -78,8 +100,7 @@ std::expected<ArticlePages, ArticlePageError> build_article_pages(
             continue;
 
         references.emplace(source.path, read_markdown_references(source.markdown, article.body_offset));
-        auto output_path = std::move(article.output_path);
-        auto html = render_article(source, std::move(article), *routes, config.license);
+        auto [output_path, html] = render_article(source, std::move(article), *routes, config);
         published.add_page(output_path, html);
         result.html_by_path.emplace(std::move(output_path), std::move(html));
     }
