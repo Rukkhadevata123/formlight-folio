@@ -1,4 +1,5 @@
-module formlight.folio.article_pages;
+module formlight.folio.publication;
+import :transaction;
 import formlight.folio.output_manifest;
 import formlight.folio.publication_io;
 import std;
@@ -36,6 +37,26 @@ void stage_files(const SiteOutput& site, const fs::path& assets, const fs::path&
 }
 
 } // namespace
+
+std::expected<PublicationPlan, ArticlePageError> plan_site_publication(
+    const fs::path& site_root, const fs::path& output_directory, ArticlePageOptions options)
+{
+    auto site = build_site_output(site_root, std::move(options));
+    if (!site)
+        return std::unexpected(std::move(site.error()));
+    try
+    {
+        const auto manifest = output_manifest_path(site_root, output_directory);
+        if (fs::exists(fs::symlink_status(pending_publication_path(manifest))))
+            throw fs::filesystem_error("Publication pending; retry publishing before previewing", manifest,
+                                       std::make_error_code(std::errc::operation_in_progress));
+        return inspect_publication(*site, manifest, output_directory).plan;
+    }
+    catch (const std::exception& error)
+    {
+        return std::unexpected(std::string(error.what()));
+    }
+}
 
 std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
     const fs::path& site_root, const fs::path& output_directory, ArticlePageOptions options)

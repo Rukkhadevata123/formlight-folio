@@ -1,6 +1,6 @@
 #include "../site_fixture.hpp"
 
-import formlight.folio.article_pages;
+import formlight.folio.publication;
 
 namespace
 {

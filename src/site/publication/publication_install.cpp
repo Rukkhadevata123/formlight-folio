@@ -1,4 +1,5 @@
-module formlight.folio.article_pages;
+module formlight.folio.publication;
+import :transaction;
 import formlight.folio.output_manifest;
 import formlight.folio.publication_io;
 import std;

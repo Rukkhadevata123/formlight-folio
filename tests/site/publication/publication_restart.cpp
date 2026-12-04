@@ -1,7 +1,7 @@
 #include <nlohmann/json.hpp>
 #include "../site_fixture.hpp"
 #include "interrupt_move.hpp"
-import formlight.folio.article_pages;
+import formlight.folio.publication;
 
 namespace
 {
