@@ -1,0 +1,23 @@
+<div class="@(post.classes)">
+    @if (!post.article.sidebar.empty())
+    <aside class="site-sidebar card">
+        <h2>浏览</h2>
+        @include(sidebar, post.article.sidebar)
+    </aside>
+    @endif
+    <div class="article-surface card">
+        @if (!post.article.sidebar.empty())
+        <details class="mobile-sidebar">
+            <summary>浏览文章</summary>
+            @include(sidebar, post.article.sidebar)
+        </details>
+        @endif
+        @include(post, post.article)
+    </div>
+    @if (!post.article.toc.empty())
+    <aside class="page-toc">
+        <h2>此页内容</h2>
+        @include(toc, post.article)
+    </aside>
+    @endif
+</div>

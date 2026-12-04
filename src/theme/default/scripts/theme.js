@@ -278,9 +278,8 @@
     for (const region of managedRegions) regionObserver.observe(region);
 
     const articleBody = document.querySelector('.article-body');
-    const headings = [...document.querySelectorAll('.article-body :is(h2, h3, h4, h5, h6)[id]')];
     const tocLinks = [...document.querySelectorAll('[data-toc] a')];
-    if (!headings.length || !tocLinks.length) return;
+    if (!articleBody || !tocLinks.length) return;
 
     const grid = document.querySelector('.article-grid');
     const mobileToc = document.querySelector('.mobile-toc');
@@ -293,6 +292,11 @@
         if (!linksByHeading.has(id)) linksByHeading.set(id, []);
         linksByHeading.get(id).push(link);
     }
+
+    // Raw author HTML can include additional headings with IDs outside the generated TOC.
+    const headings = [...articleBody.querySelectorAll(':is(h2, h3, h4, h5, h6)[id]')]
+        .filter(heading => linksByHeading.has(heading.id));
+    if (!headings.length) return;
 
     let scheduled = false;
     let currentHeading;

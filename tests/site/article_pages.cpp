@@ -84,7 +84,7 @@ std::string header_after_title(std::string_view html)
 {
     constexpr std::string_view title_end = "</h1>";
     const auto title = html.find(title_end);
-    const auto body = html.find(R"(<div id="article-body")");
+    const auto body = html.find("</header>", title);
     if (title == html.npos || body == html.npos || title >= body)
         throw std::runtime_error("Expected an H1 followed by the article body");
     const auto end = std::min(body, html.find(R"(<ul class="article-tags")", title));

@@ -1,49 +1,69 @@
-<article class="post">
-    @if (!post.title_html.empty())
-    @raw(post.title_html)
-    @endif
-    @if (post.title_html.empty())
-    <h1>@(post.title)</h1>
-    @endif
-    @if (!post.description.empty())
-    <p class="article-lead">@(post.description)</p>
-    @endif
-    @if (post.draft || !post.terms.categories.empty() || !post.publication_date.empty() || !post.updated_date.empty() || !post.reading_minutes.empty())
-    <div class="article-meta-bar">
-        @if (post.draft)
-        <span class="draft-label tonal-badge draft-badge">草稿 · 仅供开发预览</span>
+<article>
+    <header class="article-header">
+        <div class="article-tools">
+            <nav class="breadcrumb" aria-label="站点导航">
+                <a class="tonal-btn back-btn" href="@(post.head.header.home_href)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    <span>返回首页</span>
+                </a>
+            </nav>
+            <button class="tonal-btn" type="button" data-print-article hidden>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                <span>打印文章</span>
+            </button>
+        </div>
+        <p class="print-status" data-print-status role="status" hidden></p>
+        @if (!post.title_html.empty())
+        @raw(post.title_html)
         @endif
-        @if (!post.terms.categories.empty())
-        <ul class="article-categories" aria-label="文章分类">
-            @for (const auto& category : post.terms.categories)
-            <li><a class="tonal-badge" href="@(category.href)">@(category.name)</a></li>
+        @if (post.title_html.empty())
+        <h1>@(post.title)</h1>
+        @endif
+        @if (!post.description.empty())
+        <p class="article-lead">@(post.description)</p>
+        @endif
+        @if (post.draft || !post.terms.categories.empty() || !post.publication_date.empty() || !post.updated_date.empty() || !post.reading_minutes.empty())
+        <div class="article-meta-bar">
+            @if (post.draft)
+            <span class="draft-label tonal-badge draft-badge">草稿 · 仅供开发预览</span>
+            @endif
+            @if (!post.terms.categories.empty())
+            <ul class="article-categories" aria-label="文章分类">
+                @for (const auto& category : post.terms.categories)
+                <li><a class="tonal-badge" href="@(category.href)">@(category.name)</a></li>
+                @endfor
+            </ul>
+            @endif
+            @if (!post.publication_date.empty())
+            <span class="article-date">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                <time datetime="@(post.publication_date)">@(post.publication_date)</time>
+            </span>
+            @endif
+            @if (!post.updated_date.empty())
+            <span class="article-date article-updated">更新于 <time datetime="@(post.updated_date)">@(post.updated_date)</time></span>
+            @endif
+            @if (!post.reading_minutes.empty())
+            <span class="article-date article-reading-time">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                预计阅读 @(post.reading_minutes) 分钟
+            </span>
+            @endif
+        </div>
+        @endif
+        @if (!post.terms.tags.empty())
+        <ul class="article-tags" aria-label="文章标签">
+            @for (const auto& tag : post.terms.tags)
+            <li><a class="tag-chip" href="@(tag.href)">#@(tag.name)</a></li>
             @endfor
         </ul>
         @endif
-        @if (!post.publication_date.empty())
-        <span class="article-date">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-            <time datetime="@(post.publication_date)">@(post.publication_date)</time>
-        </span>
-        @endif
-        @if (!post.updated_date.empty())
-        <span class="article-date article-updated">更新于 <time datetime="@(post.updated_date)">@(post.updated_date)</time></span>
-        @endif
-        @if (!post.reading_minutes.empty())
-        <span class="article-date article-reading-time">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            预计阅读 @(post.reading_minutes) 分钟
-        </span>
-        @endif
-    </div>
-    @endif
-    @include(sidebar, post)
-    @if (!post.terms.tags.empty())
-    <ul class="article-tags" aria-label="文章标签">
-        @for (const auto& tag : post.terms.tags)
-        <li><a class="tag-chip" href="@(tag.href)">#@(tag.name)</a></li>
-        @endfor
-    </ul>
+    </header>
+    @if (!post.toc.empty())
+    <details class="mobile-toc">
+        <summary><span>此页内容</span><span class="toc-current" aria-hidden="true"></span></summary>
+        @include(toc, post)
+    </details>
     @endif
     <div id="article-body" class="article-body">@raw(post.html_content)</div>
     @if (!post.license_name.empty())

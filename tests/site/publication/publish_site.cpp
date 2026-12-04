@@ -55,8 +55,17 @@ void check_publication(const fs::path& root)
     for (const auto name : {"draft.html", "about.html"})
         require(read_bytes(preview / name).contains("draft-badge"), std::format("missing draft badge in {}", name));
     const auto live = read_bytes(preview / "entry.html");
-    require(!live.contains("draft-badge") && live == read_bytes(output / "entry.html"),
-            "published article changed between preview and formal output");
+    const auto formal = read_bytes(output / "entry.html");
+    const auto article = [](std::string_view html) {
+        const auto start = html.find("<article>");
+        const auto end = html.find("</article>", start);
+        require(end != html.npos, "missing published article");
+        return html.substr(start, end - start);
+    };
+    require(!live.contains("draft-badge") && article(live) == article(formal),
+            "article content changed between preview and formal output");
+    require(live.contains("sidebar-draft") && !formal.contains("sidebar-draft"),
+            "only the preview sidebar should include draft articles");
 }
 
 void check_destinations(const fs::path& root)

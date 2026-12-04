@@ -20,7 +20,9 @@ bool matches_body(std::string_view source, std::size_t offset, std::string_view 
     if (start != page.view().npos)
     {
         const auto before_body = page.view().substr(0, start);
-        if (!before_body.contains(std::format("<article class=\"post\">\n    {}\n", title)) ||
+        const auto header_start = before_body.find("<header class=\"article-header\">");
+        const auto header_end = before_body.find("</header>", header_start);
+        if (header_end == before_body.npos || !before_body.substr(header_start, header_end - header_start).contains(title) ||
             before_body.find("<h1") != before_body.rfind("<h1") ||
             !before_body.contains("<title>Article</title>"))
         {

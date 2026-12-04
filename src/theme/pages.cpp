@@ -6,7 +6,13 @@ namespace formlight::folio
 void render_post(HtmlWriter& out, const Post& post)
 {
     const auto title = post.head.site_title.empty() ? post.title : std::format("{} — {}", post.title, post.head.site_title);
-    render_layout(out, {post.head, title, post.title, post.description, "article-page"}, [&] { render_article_body(out, post); });
+    ArticleLayout layout{post, "article-grid"};
+    if (post.toc.empty())
+        layout.classes += " without-toc";
+    if (post.sidebar.empty())
+        layout.classes += " without-sidebar";
+    render_layout(out, {post.head, title, post.title, post.description, "article-page"},
+                  [&] { render_partial_article_layout(out, layout); });
 }
 
 void render_not_found(HtmlWriter& out, const NotFoundPage& page, const PageLayout& layout)

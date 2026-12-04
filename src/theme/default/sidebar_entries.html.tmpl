@@ -1,0 +1,17 @@
+<ul>
+    @for (const auto& entry : post.entries)
+    <li>
+        @if (entry.current.empty())
+        <a href="@(entry.href)">
+        @endif
+        @if (!entry.current.empty())
+        <a href="@(entry.href)" aria-current="@(entry.current)">
+        @endif
+            @(entry.title)
+            @if (entry.draft)
+            <span class="sidebar-draft">草稿</span>
+            @endif
+        </a>
+    </li>
+    @endfor
+</ul>

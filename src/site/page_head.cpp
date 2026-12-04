@@ -35,6 +35,20 @@ std::string PageContext::configured_href(std::string_view from, const std::strin
     return url;
 }
 
+BrowseNav PageContext::navigation(std::string_view from, std::span<const NavigationItem> items,
+                                  std::string_view deployment_root) const
+{
+    BrowseNav nav;
+    const auto current_href = output_href(from, from, deployment_root);
+    for (const auto& item : items)
+    {
+        auto url = configured_href(from, item.link, deployment_root);
+        const bool current = std::string_view(url).substr(0, url.find_first_of("?#")) == current_href;
+        nav.links.push_back({item.text, std::move(url), current ? "page" : ""});
+    }
+    return nav;
+}
+
 PageHead PageContext::base_head(std::string_view path, std::string_view deployment_root) const
 {
     PageHead head{.language = site.language, .site_title = site.title};
@@ -43,13 +57,7 @@ PageHead PageContext::base_head(std::string_view path, std::string_view deployme
     header.brand_text = site.theme.brand.text.value_or(site.title);
     if (site.theme.brand.image)
         header.brand_image = configured_href(path, *site.theme.brand.image, deployment_root);
-    const auto current_href = output_href(path, path, deployment_root);
-    for (const auto& item : site.navigation)
-    {
-        auto url = configured_href(path, item.link, deployment_root);
-        const bool current = std::string_view(url).substr(0, url.find_first_of("?#")) == current_href;
-        header.navigation.links.push_back({item.text, std::move(url), current ? "page" : ""});
-    }
+    header.navigation = navigation(path, site.navigation, deployment_root);
 
     for (const auto& asset : theme_assets())
     {

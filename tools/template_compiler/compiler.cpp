@@ -276,7 +276,7 @@ std::string compile_post_template(std::string_view source, std::string_view sour
     else if (is_layout)
         code += "void render_layout(HtmlWriter& out, const PageLayout& post, const std::function<void()>& body) {\n";
     else
-        code += "void render_article_body(HtmlWriter& out, const Post& post) {\n";
+        code += "void render_partial_post(HtmlWriter& out, const Post& post) {\n";
     code += "    using namespace std::string_view_literals;\n";
 
     const auto filename = cpp_string_literal(source_name);

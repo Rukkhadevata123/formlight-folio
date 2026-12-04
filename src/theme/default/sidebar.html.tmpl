@@ -1,3 +1,36 @@
-@if (post.show_sidebar)
-    <aside class="sidebar"><a href="#article-body">正文</a></aside>
-@endif
+<nav class="sidebar-navigation" aria-label="文章浏览">
+    @if (!post.starred.entries.empty())
+    <section class="sidebar-starred" aria-label="精选文章">
+        <h3>精选文章 <span class="sidebar-count" aria-label="@(post.starred.count) 篇文章">@(post.starred.count)</span></h3>
+        @include(sidebar_entries, post.starred)
+    </section>
+    @endif
+    @for (const auto& group : post.categories)
+    @if (group.current_class.empty())
+    <details class="sidebar-category">
+        <summary>
+    @endif
+    @if (!group.current_class.empty())
+    <details class="sidebar-category" open>
+        <summary class="@(group.current_class)">
+    @endif
+            <span class="sidebar-category-name">@(group.name)</span>
+            <span class="sidebar-count" aria-label="@(group.count) 篇文章">@(group.count)</span>
+        </summary>
+        @include(sidebar_entries, group)
+    </details>
+    @endfor
+    @if (!post.shortcuts.links.empty())
+    <div class="sidebar-shortcuts">
+        <p>快捷链接</p>
+        @for (const auto& link : post.shortcuts.links)
+        @if (link.current.empty())
+        <a href="@(link.href)">@(link.name)</a>
+        @endif
+        @if (!link.current.empty())
+        <a href="@(link.href)" aria-current="@(link.current)">@(link.name)</a>
+        @endif
+        @endfor
+    </div>
+    @endif
+</nav>

@@ -54,11 +54,38 @@ export struct PostNavigation
     std::vector<PostLink> related;
 };
 
+export struct SidebarEntry
+{
+    std::string href, title, current;
+    bool draft{};
+};
+
+export struct SidebarGroup
+{
+    std::string_view name;
+    std::string count, current_class;
+    std::vector<SidebarEntry> entries;
+};
+
+export struct ArticleSidebar
+{
+    SidebarGroup starred;
+    std::vector<SidebarGroup> categories;
+    BrowseNav shortcuts;
+    bool empty() const { return categories.empty() && starred.entries.empty() && shortcuts.links.empty(); }
+};
+
+export struct PageHeading
+{
+    std::string level, text, href;
+};
+
 export struct Post
 {
     std::string title;
     HtmlFragment html_content{};
-    bool show_sidebar = false;
+    ArticleSidebar sidebar{};
+    std::vector<PageHeading> toc{};
     ArticleTerms terms{};
     HtmlFragment title_html{};
     std::string description{};
@@ -176,7 +203,6 @@ export void render_not_found(HtmlWriter& out, const NotFoundPage& page, const Pa
 void render_partial_not_found(HtmlWriter& out, const NotFoundPage& post);
 export void render_home(HtmlWriter& out, const HomePage& home, const PageLayout& layout);
 void render_layout(HtmlWriter& out, const PageLayout& post, const std::function<void()>& body);
-void render_article_body(HtmlWriter& out, const Post& post);
 void render_partial_home_hero(HtmlWriter& out, const HomePage& post);
 void render_partial_home_sidebar(HtmlWriter& out, const HomeSidebar& post);
 void render_partial_profile(HtmlWriter& out, const AuthorProfile& post);
@@ -184,5 +210,14 @@ void render_partial_home(HtmlWriter& out, const HomePage& post);
 void render_partial_article_card(HtmlWriter& out, const ArticleCard& post);
 void render_partial_header(HtmlWriter& out, const SiteHeader& post);
 void render_partial_navigation_items(HtmlWriter& out, const BrowseNav& post);
-void render_partial_sidebar(HtmlWriter& out, const Post& post);
+struct ArticleLayout
+{
+    const Post& article;
+    std::string classes;
+};
+void render_partial_article_layout(HtmlWriter& out, const ArticleLayout& post);
+void render_partial_post(HtmlWriter& out, const Post& post);
+void render_partial_toc(HtmlWriter& out, const Post& post);
+void render_partial_sidebar(HtmlWriter& out, const ArticleSidebar& post);
+void render_partial_sidebar_entries(HtmlWriter& out, const SidebarGroup& post);
 }

@@ -36,11 +36,11 @@ int main(int argc, char* argv[])
     if (!matches_page(post, directory / "without-sidebar.html"))
         return 1;
 
-    post.show_sidebar = true;
+    post.sidebar.shortcuts.links.push_back({"正文", "#article-body"});
     if (!matches_page(post, directory / "with-sidebar.html"))
         return 1;
 
-    post.show_sidebar = false;
+    post.sidebar = {};
     post.terms.tags = {{"C++", "./cpp.html"}, {"<em>A & B</em>", "./tags.html?q=1&b=2"}, {"C++", "./cpp.html"}};
     return matches_page(post, directory / "with-tags.html") ? 0 : 1;
 }

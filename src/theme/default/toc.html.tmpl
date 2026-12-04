@@ -1,0 +1,5 @@
+<nav data-toc aria-label="文章目录">
+    @for (const auto& heading : post.toc)
+    <a class="level-@(heading.level)" href="@(heading.href)">@(heading.text)</a>
+    @endfor
+</nav>

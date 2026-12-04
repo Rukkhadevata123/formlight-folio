@@ -45,7 +45,7 @@ bool check_article_page()
     auto content = read_markdown_content(page, source, 0, &routes);
     Post post{"Example", std::move(content.body_html)};
     post.title_html = std::move(content.title_html);
-    post.show_sidebar = true;
+    post.sidebar.shortcuts.links.push_back({"正文", "#article-body"});
     HtmlWriter out;
     render_post(out, post);
 

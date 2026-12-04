@@ -1,6 +1,7 @@
 module formlight.folio.article_listing;
 import formlight.folio.article_links;
 import formlight.folio.post;
+import formlight.folio.page_head;
 import std;
 
 namespace formlight::folio
@@ -23,6 +24,32 @@ bool more_relevant(const RankedMatch& a, const RankedMatch& b)
         return a.second.shares_category;
     return a.first < b.first;
 }
+}
+
+ArticleSidebar Archives::article_sidebar(const ListedArticle& current, const PageContext& context) const
+{
+    const auto& path = current.page->output_path;
+    const auto group_for = [&](std::string_view name, ArticleList list) {
+        SidebarGroup group{.name = name, .count = std::to_string(list.size())};
+        for (const auto* entry : list)
+        {
+            const bool active = entry == &current;
+            if (active)
+                group.current_class = "is-current";
+            const auto& page = *entry->page;
+            group.entries.push_back({relative_href(path, page.output_path), page.title, active ? "page" : "", page.draft});
+        }
+        return group;
+    };
+
+    ArticleSidebar sidebar;
+    sidebar.starred = group_for("精选文章", starred);
+    for (const auto& [name, group] : categories)
+        sidebar.categories.push_back(group_for(name, group.articles));
+    if (!uncategorized.empty())
+        sidebar.categories.push_back(group_for("未分类", uncategorized));
+    sidebar.shortcuts = context.navigation(path, context.site.theme.sidebar);
+    return sidebar;
 }
 
 PostNavigation Archives::post_navigation(const ListedArticle& current) const

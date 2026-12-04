@@ -43,8 +43,9 @@ export struct Archives
     ArticleList articles;
     ArchiveGroups categories, tags;
     std::vector<const ListedArticle*> starred;
-    std::size_t uncategorized{};
+    std::vector<const ListedArticle*> uncategorized;
     explicit Archives(ArticleList ordered);
+    ArticleSidebar article_sidebar(const ListedArticle& current, const PageContext& context) const;
     HomeSidebar home_sidebar(std::string_view from) const;
     ArticleTerms links(const ArticleFrontmatter& page, std::string_view from) const;
     PostNavigation post_navigation(const ListedArticle& current) const;

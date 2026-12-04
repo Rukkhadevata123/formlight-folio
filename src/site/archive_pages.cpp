@@ -31,7 +31,7 @@ Archives::Archives(ArticleList ordered) : articles(ordered)
         if (article->page->star)
             starred.push_back(article);
         if (article->page->categories.empty())
-            ++uncategorized;
+            uncategorized.push_back(article);
         for (const auto& name : article->page->categories)
         {
             auto [it, inserted] = categories.try_emplace(name);
@@ -60,8 +60,8 @@ HomeSidebar Archives::home_sidebar(std::string_view from) const
 
     for (const auto& [name, group] : categories)
         sidebar.categories.push_back({name, std::to_string(group.articles.size())});
-    if (uncategorized > 0)
-        sidebar.categories.push_back({"未分类", std::to_string(uncategorized)});
+    if (!uncategorized.empty())
+        sidebar.categories.push_back({"未分类", std::to_string(uncategorized.size())});
     return sidebar;
 }
 

@@ -6,6 +6,7 @@ import formlight.folio.content_urls;
 import formlight.folio.markdown_content;
 import formlight.folio.post;
 import formlight.folio.theme_assets;
+import formlight.folio.source_text;
 import std;
 
 namespace formlight::folio
@@ -74,9 +75,16 @@ std::string render_article(const ListedArticle& entry, MarkdownContent content,
     auto head = context.page_head(metadata.output_path, metadata.article ? "article" : "website",
                                metadata.description, metadata.share_image, metadata.draft);
     Post post{.title = metadata.title, .html_content = std::move(content.body_html),
+              .sidebar = archives.article_sidebar(entry, context),
               .terms = archives.links(metadata, metadata.output_path), .title_html = std::move(content.title_html),
               .description = metadata.description.value_or(""), .draft = metadata.draft,
               .head = std::move(head), .navigation = archives.post_navigation(entry)};
+    for (auto& heading : make_table_of_contents(content.headings))
+    {
+        if (trim_unicode_space(heading.text).empty())
+            heading.text = "未命名标题";
+        post.toc.push_back({std::to_string(heading.level), std::move(heading.text), std::move(heading.href)});
+    }
     if (metadata.article && metadata.date)
         post.publication_date = std::format("{:%F}", *metadata.date);
     if (metadata.updated)
