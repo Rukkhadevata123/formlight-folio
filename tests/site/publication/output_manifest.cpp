@@ -1,5 +1,6 @@
 #include <nlohmann/json.hpp>
 #include "../site_fixture.hpp"
+#include "expected_outputs.hpp"
 
 import formlight.folio.publication;
 
@@ -32,7 +33,7 @@ void check_inventory(const fs::path& root)
         require(result && result->size() == 1, "a link warning should still allow a successful publication");
         const auto bytes = read_manifest(root / std::format(".{}.folio-manifest.json", name));
         const auto paths = nlohmann::json::parse(bytes).get<std::vector<std::string>>();
-        require(paths == std::vector<std::string>{"404.html", "archives.html", "attachment", "docs/guide.html", "index.html", "图片/a b.png"},
+        require(paths == with_theme({"404.html", "archives.html", "attachment", "docs/guide.html", "index.html", "图片/a b.png"}),
                 "expected sorted relative output paths for published articles and physical static files");
 
         std::vector<std::string> actual;
@@ -68,7 +69,7 @@ void check_commit_failure(const fs::path& root)
     fs::remove(root / "content" / "z.md");
     fs::remove(root / "content" / "a.md");
     require(publish_site(root, output).has_value() && fs::exists(output / "index.html"), "expected the empty site home on retry");
-    require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json::array({"404.html", "index.html"}), "expected an empty-site manifest array");
+    require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json(with_theme({"404.html", "index.html"})), "expected an empty-site manifest array");
 }
 
 void check_previous_manifest(const fs::path& root)
@@ -111,10 +112,10 @@ void check_previous_manifest(const fs::path& root)
     {
         write_file(manifest, json);
         require(publish_site(root, output).has_value(), "a valid previous manifest should allow repeat publication");
-        require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json::array({"404.html", "index.html"}), "expected an empty-site current inventory");
+        require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json(with_theme({"404.html", "index.html"})), "expected an empty-site current inventory");
         // Each sample describes an independent previous publication.
-        fs::remove(output / "index.html");
-        fs::remove(output / "404.html");
+        for (const auto& file : with_theme({"index.html", "404.html"}))
+            fs::remove(output / file);
     };
 #ifndef _WIN32
     check_valid(R"(["Ä.html","ä.HTML"])");

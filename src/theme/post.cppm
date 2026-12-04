@@ -14,6 +14,7 @@ export struct PageHead
     std::string share_description;
     std::string share_image_url;
     bool noindex = false;
+    std::vector<std::string> stylesheets{};
 };
 
 export struct BrowseLink

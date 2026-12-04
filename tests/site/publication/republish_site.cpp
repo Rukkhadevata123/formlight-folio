@@ -7,6 +7,7 @@
 #include <unistd.h>
 #endif
 #include "../site_fixture.hpp"
+#include "expected_outputs.hpp"
 
 import formlight.folio.publication;
 
@@ -49,7 +50,7 @@ void republish(const fs::path& root)
     require(!fs::exists(output / "notes" / "old.html") && !fs::exists(output / "obsolete"), "stale outputs survived");
     require(read_bytes(output / "notes" / "mine.txt") == "keep this", "untracked sibling was modified");
     const auto files = nlohmann::json::parse(read_bytes(manifest));
-    require(files == nlohmann::json::array({"404.html", "archives.html", "entry.html", "image.png", "index.html", "notes/new.html", "recreated"}) &&
+    require(files == nlohmann::json(with_theme({"404.html", "archives.html", "entry.html", "image.png", "index.html", "notes/new.html", "recreated"})) &&
             read_bytes(manifest) != old_manifest, "incorrect replacement manifest");
 
     fs::remove(output / "recreated");
@@ -71,9 +72,17 @@ void check_failed_manifest_commit(const fs::path& root)
     write_file(assets / std::string(120, 'b'), "");
     write_file(assets / std::string(120, 'c'), "");
 #ifndef _WIN32
-    // Keep the inventory larger than every staged file, including the generated home page.
-    for (int i = 0; i < 40; ++i)
-        write_file(assets / (std::string(120, 'd') + std::to_string(i)), "");
+    // Long paths let the inventory exceed the largest staged asset with few files.
+    std::size_t largest_file = 4096;
+    for (const auto& sheet : theme_stylesheets())
+        largest_file = std::max(largest_file, sheet.bytes.size());
+    auto deep = assets;
+    for (int i = 0; i < 6; ++i)
+        deep /= std::string(200, 'd');
+    fs::create_directories(deep);
+    const auto count = largest_file / deep.lexically_relative(assets).generic_string().size() + 1;
+    for (std::size_t i = 0; i < count; ++i)
+        write_file(deep / std::to_string(i), "");
 #endif
     require(publish_site(root, output).has_value(), "initial publication for rollback failed");
     const auto previous = read_bytes(manifest);
@@ -90,11 +99,11 @@ void check_failed_manifest_commit(const fs::path& root)
     const auto failed = publish_site(root, output);
     fs::permissions(manifest, permissions);
 #else
-    // Only the final inventory exceeds 4096 bytes; the pending record and staged files fit.
+    // The new inventory is longer than the previous one; the staged files and pending record fit.
     struct rlimit original{};
     require(getrlimit(RLIMIT_FSIZE, &original) == 0, "cannot read file size limit");
     const auto handler = std::signal(SIGXFSZ, SIG_IGN);
-    const struct rlimit limit{4096, original.rlim_max};
+    const struct rlimit limit{previous.size(), original.rlim_max};
     require(handler != SIG_ERR && setrlimit(RLIMIT_FSIZE, &limit) == 0, "cannot set test file size limit");
     const auto failed = publish_site(root, output);
     require(setrlimit(RLIMIT_FSIZE, &original) == 0, "cannot restore file size limit");

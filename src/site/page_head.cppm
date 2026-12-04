@@ -2,6 +2,8 @@ export module formlight.folio.page_head;
 import formlight.folio.content_urls;
 import formlight.folio.site_config;
 import formlight.folio.post;
+import formlight.folio.article_links;
+import formlight.folio.theme_assets;
 import std;
 
 namespace formlight::folio
@@ -11,6 +13,8 @@ export PageHead make_page_head(const SiteConfig& site, std::string_view path, st
                                const std::optional<std::string>& image = {}, bool draft = false)
 {
     PageHead head{.language = site.language, .site_title = site.title};
+    for (const auto& sheet : theme_stylesheets())
+        head.stylesheets.push_back(relative_href(path, sheet.output_path));
     if (draft || !site.url)
         return head;
 

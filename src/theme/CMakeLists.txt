@@ -15,5 +15,17 @@ add_theme_template(article_card --partial article_card ArticleCard)
 add_theme_template(browse_links --partial browse_links BrowseNav)
 add_theme_template(archive --partial archive ArchivePage)
 add_theme_template(tag_detail --partial tag_detail TagPage)
-target_sources(formlight_theme PUBLIC FILE_SET CXX_MODULES FILES post.cppm)
+# The list order is the default theme's CSS cascade.
+set(stylesheets razorfolio.css code.css search.css mermaid.css math.css images.css print.css)
+list(TRANSFORM stylesheets PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/styles/")
+set(asset_source "${CMAKE_CURRENT_BINARY_DIR}/stylesheets.generated.cpp")
+set(embed_script "${PROJECT_SOURCE_DIR}/cmake/EmbedStylesheets.cmake")
+add_custom_command(
+    OUTPUT "${asset_source}"
+    COMMAND "${CMAKE_COMMAND}" "-DSTYLESHEETS=${stylesheets}" "-DOUTPUT=${asset_source}" -P "${embed_script}"
+    DEPENDS ${stylesheets} "${embed_script}"
+    VERBATIM
+)
+target_sources(formlight_theme PRIVATE "${asset_source}")
+target_sources(formlight_theme PUBLIC FILE_SET CXX_MODULES FILES post.cppm assets.cppm)
 target_link_libraries(formlight_theme PUBLIC formlight_html)

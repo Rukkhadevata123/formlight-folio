@@ -1,9 +1,17 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-seed="atri">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>&lt;em&gt;A &amp; B&lt;/em&gt; &quot;&#39;</title>
+    <script>
+        try {
+            const mode = localStorage.getItem("razorfolio-color-mode");
+            if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
+            const seed = localStorage.getItem("razorfolio-color-seed");
+            if (seed === "atri" || seed === "yoimiya" || seed === "forest" || seed === "gentoo") document.documentElement.dataset.seed = seed;
+        } catch { }
+    </script>
 </head>
 <body>
 <main id="rf-main" tabindex="-1" class="article-page">

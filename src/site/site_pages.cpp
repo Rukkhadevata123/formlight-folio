@@ -5,6 +5,7 @@ import formlight.folio.article_links;
 import formlight.folio.content_urls;
 import formlight.folio.markdown_content;
 import formlight.folio.post;
+import formlight.folio.theme_assets;
 import std;
 
 namespace formlight::folio
@@ -38,7 +39,9 @@ HtmlWriter not_found_html(const SiteConfig& site, const SitePageOptions& options
 {
     const auto root = not_found_root(site, options);
     const NotFoundPage page{root + "index.html", archives.navigation(not_found_path, root)};
-    const PageHead head{.language = site.language, .site_title = site.title, .noindex = true};
+    PageHead head{.language = site.language, .site_title = site.title, .noindex = true};
+    for (const auto& sheet : theme_stylesheets())
+        head.stylesheets.push_back(root + std::string(sheet.output_path));
     const auto title = std::format("404 · 页面未找到 — {}", site.title);
     HtmlWriter out;
     render_not_found(out, page, {head, title, {}, {}, "not-found-shell"});
@@ -132,12 +135,23 @@ std::expected<SitePages, SitePageError> build_site_pages(
     auto generated = archives.paths();
     generated.append_range(home_paths);
     generated.emplace_back(not_found_path);
-    const auto routes = make_article_routes(*metadata, options.include_drafts, options.static_files, generated);
+    std::vector<std::string_view> theme_paths;
+    for (const auto& sheet : theme_stylesheets())
+    {
+        theme_paths.push_back(sheet.source_path);
+        theme_paths.push_back(sheet.output_path);
+    }
+    const auto routes = make_article_routes(*metadata, options.include_drafts, options.static_files, generated, theme_paths);
     if (!routes)
         return std::unexpected(routes.error());
 
     SitePages result;
     PublishedTargets published;
+    for (const auto& sheet : theme_stylesheets())
+    {
+        result.assets.emplace(sheet.output_path, sheet.bytes);
+        published.add_file(std::string(sheet.output_path));
+    }
     for (const auto& path : options.static_files)
         published.add_file(path);
     for (const auto& path : options.additional_files)

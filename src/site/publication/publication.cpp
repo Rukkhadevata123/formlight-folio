@@ -15,18 +15,22 @@ fs::path native_path(std::string_view utf8)
     return fs::path(std::u8string(utf8.begin(), utf8.end()));
 }
 
+void write_output(const fs::path& target, std::string_view bytes)
+{
+    fs::create_directories(target.parent_path());
+    std::ofstream file(target, std::ios::binary | std::ios::noreplace);
+    file << bytes;
+    file.close();
+    if (!file)
+        throw fs::filesystem_error("Could not write output", target, std::make_error_code(std::errc::io_error));
+}
+
 void stage_files(const SiteOutput& site, const fs::path& assets, const fs::path& staging)
 {
     for (const auto& [name, html] : site.pages.html_by_path)
-    {
-        const auto target = staging / native_path(name);
-        fs::create_directories(target.parent_path());
-        std::ofstream file(target, std::ios::binary | std::ios::noreplace);
-        file << html;
-        file.close();
-        if (!file)
-            throw fs::filesystem_error("Could not write article", target, std::make_error_code(std::errc::io_error));
-    }
+        write_output(staging / native_path(name), html);
+    for (const auto& [name, bytes] : site.pages.assets)
+        write_output(staging / native_path(name), bytes);
     for (const auto& name : site.static_files)
     {
         const auto relative = native_path(name);

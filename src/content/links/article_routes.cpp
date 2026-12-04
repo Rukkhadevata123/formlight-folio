@@ -29,7 +29,8 @@ std::expected<void, std::string> claim_output(OutputOwners& owners, OutputOwner 
 
 std::expected<ArticleRoutes, std::string> make_article_routes(const ArticleFrontmatterByPath& pages, bool include_drafts,
                                                               const StaticFilePaths& static_files,
-                                                              std::span<const std::string> generated_pages)
+                                                              std::span<const std::string> generated_pages,
+                                                              std::span<const std::string_view> theme_paths)
 {
     ArticleRoutes routes;
     OutputOwners owners;
@@ -51,6 +52,10 @@ std::expected<ArticleRoutes, std::string> make_article_routes(const ArticleFront
 
     for (const auto& path : generated_pages)
         if (auto result = claim_output(owners, {"generated page " + path, path}); !result)
+            return std::unexpected(std::move(result.error()));
+
+    for (const auto path : theme_paths)
+        if (auto result = claim_output(owners, {std::format("default theme {}", path), path}); !result)
             return std::unexpected(std::move(result.error()));
 
     for (const auto& [file, child] : owners)

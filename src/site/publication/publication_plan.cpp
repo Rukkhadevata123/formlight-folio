@@ -50,8 +50,11 @@ void check_previous_paths(const fs::path& output, const OutputManifest& previous
 std::vector<std::string_view> manifest_entries(const SiteOutput& site, const fs::path& manifest)
 {
     std::vector<std::string_view> files;
-    files.reserve(site.pages.html_by_path.size() + site.static_files.size());
-    std::ranges::merge(site.pages.html_by_path | std::views::keys, site.static_files, std::back_inserter(files));
+    files.reserve(site.pages.html_by_path.size() + site.pages.assets.size() + site.static_files.size());
+    files.append_range(site.pages.html_by_path | std::views::keys);
+    files.append_range(site.pages.assets | std::views::keys);
+    files.append_range(site.static_files);
+    std::ranges::sort(files);
     validate_manifest_entries(manifest, files);
     return files;
 }

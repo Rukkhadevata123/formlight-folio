@@ -24,6 +24,8 @@ export struct SitePageOptions
 export struct SitePages
 {
     std::map<std::string, std::string, std::less<>> html_by_path;
+    // Embedded output paths and bytes have static storage duration.
+    std::map<std::string_view, std::string_view> assets;
     std::vector<LinkTargetDiagnostic> diagnostics;
 };
 

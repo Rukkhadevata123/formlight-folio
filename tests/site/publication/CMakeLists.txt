@@ -1,11 +1,11 @@
 add_folio_test(publish_site publish_site.cpp formlight_site)
-add_folio_test(output_manifest output_manifest.cpp formlight_site nlohmann_json)
-add_folio_test(publication_plan publication_plan.cpp formlight_site)
+add_folio_test(output_manifest output_manifest.cpp formlight_site formlight_theme nlohmann_json)
+add_folio_test(publication_plan publication_plan.cpp formlight_site formlight_theme)
 add_folio_test(previous_outputs previous_outputs.cpp formlight_site)
-add_folio_test(republish_site republish_site.cpp formlight_site nlohmann_json)
+add_folio_test(republish_site republish_site.cpp formlight_site formlight_theme nlohmann_json)
 
 add_executable(publication_restart_worker publication_restart.cpp interrupt_move.cpp)
-target_link_libraries(publication_restart_worker PRIVATE formlight_site nlohmann_json)
+target_link_libraries(publication_restart_worker PRIVATE formlight_site formlight_theme nlohmann_json)
 
 function(add_restart_test name)
     add_test(NAME ${name} COMMAND ${CMAKE_COMMAND}

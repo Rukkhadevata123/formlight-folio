@@ -39,6 +39,10 @@ add_folio_test(content_directory site/content_directory.cpp formlight_site)
 add_folio_test(static_directory site/static_directory.cpp formlight_site)
 add_folio_test(output_conflicts site/output_conflicts.cpp formlight_site)
 
+add_executable(theme_stylesheets_test theme/stylesheets.cpp)
+target_link_libraries(theme_stylesheets_test PRIVATE formlight_site hash_library)
+add_test(NAME theme_stylesheets COMMAND theme_stylesheets_test "${PROJECT_SOURCE_DIR}/src/theme/default/styles")
+
 add_subdirectory(site/publication)
 
 add_executable(render_post_test theme/render_post.cpp)

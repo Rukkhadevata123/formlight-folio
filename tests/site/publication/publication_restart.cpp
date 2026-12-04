@@ -1,5 +1,6 @@
 #include <nlohmann/json.hpp>
 #include "../site_fixture.hpp"
+#include "expected_outputs.hpp"
 #include "interrupt_move.hpp"
 import formlight.folio.publication;
 
@@ -54,9 +55,9 @@ void retry_renames()
         require(read_bytes(output / path) == html, "incorrect recovered page");
 
     require(read_bytes(output / "mine.txt") == "user bytes", "recovery changed an unmanaged file");
-    require(nlohmann::json::parse(read_bytes(manifest)) == nlohmann::json::array({"404.html", "archives.html", "index.html", "new-a.html", "new-z.html"}),
+    require(nlohmann::json::parse(read_bytes(manifest)) == nlohmann::json(with_theme({"404.html", "archives.html", "index.html", "new-a.html", "new-z.html"})),
             "incorrect final manifest");
-    require(std::ranges::distance(fs::directory_iterator(output)) == 6, "unexpected files after recovery");
+    require(std::ranges::distance(fs::directory_iterator(output)) == 7, "unexpected files after recovery");
     require(!fs::exists(pending), "pending record survived a successful retry");
 
     for (const fs::path fresh : {"fresh-a", "fresh-b"})

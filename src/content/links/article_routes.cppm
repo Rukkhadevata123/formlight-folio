@@ -15,5 +15,6 @@ export using StaticFilePaths = std::set<std::string, std::less<>>;
 export std::expected<ArticleRoutes, std::string> make_article_routes(const ArticleFrontmatterByPath& pages,
                                                                      bool include_drafts = false,
                                                                      const StaticFilePaths& static_files = {},
-                                                                     std::span<const std::string> generated_pages = {});
+                                                                     std::span<const std::string> generated_pages = {},
+                                                                     std::span<const std::string_view> theme_paths = {});
 }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="@(post.head.language)">
+<html lang="@(post.head.language)" data-seed="atri">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,6 +23,17 @@
     <meta property="og:image" content="@(post.head.share_image_url)">
         @endif
     @endif
+    @for (const auto& href : post.head.stylesheets)
+    <link rel="stylesheet" href="@(href)">
+    @endfor
+    <script>
+        try {
+            const mode = localStorage.getItem("razorfolio-color-mode");
+            if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
+            const seed = localStorage.getItem("razorfolio-color-seed");
+            if (seed === "atri" || seed === "yoimiya" || seed === "forest" || seed === "gentoo") document.documentElement.dataset.seed = seed;
+        } catch { }
+    </script>
 </head>
 <body>
 <main id="rf-main" tabindex="-1" class="@(post.css_class)">
