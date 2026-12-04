@@ -34,6 +34,8 @@ std::string render_article(const ArticleSource& source, ArticleFrontmatter metad
     Post post{.title = std::move(metadata.title), .html_content = std::move(content.body_html),
               .tags = std::move(metadata.tags), .title_html = std::move(content.title_html),
               .description = std::move(metadata.description).value_or("")};
+    if (metadata.article && metadata.date)
+        post.publication_date = std::format("{:%F}", *metadata.date);
     if (const auto* license = effective_license(metadata, site_license))
     {
         post.license_name = license->name;

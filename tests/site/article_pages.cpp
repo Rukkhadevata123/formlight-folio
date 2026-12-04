@@ -96,6 +96,43 @@ bool check_descriptions()
     return true;
 }
 
+bool check_publication_dates()
+{
+    const std::array sources{
+        ArticleSource{"leap.md", "+++\ndate = 2000-02-29\nupdated = 2001-03-01\ntags = ['Notes']\n+++\n# Leap day"},
+        ArticleSource{"early.md", "+++\ndate = 0001-01-02\n+++\n# Early date"},
+        ArticleSource{"undated.md", "# Undated"},
+        ArticleSource{"updated.md", "+++\nupdated = 2025-03-01\n+++\n# Updated only"},
+        ArticleSource{"page.md", "+++\narticle = false\ndate = 2025-03-01\n+++\n# Page"}
+    };
+    const auto pages = build_article_pages(sources);
+    if (!pages)
+        return false;
+
+    constexpr std::string_view badge = "<span class=\"article-date\">";
+    for (const auto& [path, date] : {std::pair{"leap.html", "2000-02-29"}, std::pair{"early.html", "0001-01-02"}})
+    {
+        const auto& html = pages->html_by_path.at(path);
+        const auto start = html.find(badge);
+        const auto end = html.find("</span>", start);
+        const auto time = std::format("<time datetime=\"{0}\">{0}</time>", date);
+        const auto markup = start == html.npos ? std::string_view{} : std::string_view(html).substr(start, end - start);
+        if (end == html.npos || !markup.contains(time) || !markup.contains("<svg width=\"14\" height=\"14\"") ||
+            !markup.contains("aria-hidden=\"true\""))
+        {
+            std::cerr << "Expected publication date " << date << " in " << path << '\n';
+            return false;
+        }
+    }
+    for (const auto path : {"undated.html", "updated.html", "page.html"})
+        if (pages->html_by_path.at(path).contains(badge))
+        {
+            std::cerr << "Unexpected publication date in " << path << '\n';
+            return false;
+        }
+    return true;
+}
+
 bool check_input_errors()
 {
     std::array sources{ArticleSource{"one.md", ""}, ArticleSource{"two.md", "+++\nurl = 'one.html'\n+++\n"}};
@@ -117,5 +154,5 @@ bool check_input_errors()
 
 int main()
 {
-    return check_order_and_drafts() && check_descriptions() && check_input_errors() ? 0 : 1;
+    return check_order_and_drafts() && check_descriptions() && check_publication_dates() && check_input_errors() ? 0 : 1;
 }
