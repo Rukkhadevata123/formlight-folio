@@ -14,6 +14,7 @@ export struct Post
     HtmlFragment title_html{};
     std::string description{};
     std::string publication_date{};
+    std::string updated_date{};
     std::string license_name{};
     std::string license_url{};
 };

@@ -96,14 +96,16 @@ bool check_descriptions()
     return true;
 }
 
-bool check_publication_dates()
+bool check_article_dates()
 {
     const std::array sources{
         ArticleSource{"leap.md", "+++\ndate = 2000-02-29\nupdated = 2001-03-01\ntags = ['Notes']\n+++\n# Leap day"},
         ArticleSource{"early.md", "+++\ndate = 0001-01-02\n+++\n# Early date"},
         ArticleSource{"undated.md", "# Undated"},
         ArticleSource{"updated.md", "+++\nupdated = 2025-03-01\n+++\n# Updated only"},
-        ArticleSource{"page.md", "+++\narticle = false\ndate = 2025-03-01\n+++\n# Page"}
+        ArticleSource{"page.md", "+++\narticle = false\ndate = 2025-03-01\n+++\n# Page"},
+        ArticleSource{"page-updated.md", "+++\narticle = false\nupdated = 0001-01-02\n+++\n# Updated page"},
+        ArticleSource{"same-day.md", "+++\ndate = 2024-02-29\nupdated = 2024-02-29\n+++\n# Same day"}
     };
     const auto pages = build_article_pages(sources);
     if (!pages)
@@ -124,12 +126,41 @@ bool check_publication_dates()
             return false;
         }
     }
-    for (const auto path : {"undated.html", "updated.html", "page.html"})
+    for (const auto path : {"undated.html", "updated.html", "page.html", "page-updated.html"})
         if (pages->html_by_path.at(path).contains(badge))
         {
             std::cerr << "Unexpected publication date in " << path << '\n';
             return false;
         }
+
+    for (const auto& [path, date] : {std::pair{"leap.html", "2001-03-01"}, std::pair{"updated.html", "2025-03-01"},
+                                     std::pair{"page-updated.html", "0001-01-02"}, std::pair{"same-day.html", "2024-02-29"}})
+    {
+        const auto& html = pages->html_by_path.at(path);
+        const auto update = std::format("<span class=\"article-date article-updated\">更新于 <time datetime=\"{0}\">{0}</time></span>", date);
+        const auto bar = html.find("<div class=\"article-meta-bar\">");
+        const auto label = html.find(update);
+        if (!(bar < label && label < html.find("</div>", bar)))
+        {
+            std::cerr << "Expected update date " << date << " inside the metadata bar in " << path << '\n';
+            return false;
+        }
+    }
+    for (const auto path : {"early.html", "undated.html", "page.html"})
+        if (pages->html_by_path.at(path).contains("article-updated"))
+        {
+            std::cerr << "Unexpected update date in " << path << '\n';
+            return false;
+        }
+    for (const auto path : {"leap.html", "same-day.html"})
+    {
+        const auto& html = pages->html_by_path.at(path);
+        if (html.find(badge) >= html.find("article-updated"))
+        {
+            std::cerr << "Expected publication date before update date in " << path << '\n';
+            return false;
+        }
+    }
     return true;
 }
 
@@ -154,5 +185,5 @@ bool check_input_errors()
 
 int main()
 {
-    return check_order_and_drafts() && check_descriptions() && check_publication_dates() && check_input_errors() ? 0 : 1;
+    return check_order_and_drafts() && check_descriptions() && check_article_dates() && check_input_errors() ? 0 : 1;
 }

@@ -112,7 +112,7 @@ std::optional<RangeLoop> parse_range_loop(std::string_view header)
     return RangeLoop{item, range};
 }
 
-bool is_condition(std::string_view value)
+bool is_condition_term(std::string_view value)
 {
     if (is_post_member(value))
         return true;
@@ -123,6 +123,14 @@ bool is_condition(std::string_view value)
     if (value.starts_with('!'))
         value = trim_horizontal(value.substr(1));
     return is_post_member(value);
+}
+
+bool is_condition(std::string_view expression)
+{
+    auto terms = expression | std::views::split(std::string_view{"||"});
+    return !expression.empty() && std::ranges::all_of(terms, [](auto term) {
+        return is_condition_term(trim_horizontal(std::string_view(term)));
+    });
 }
 
 class ControlBlocks
