@@ -63,6 +63,7 @@ add_subdirectory(theme)
 add_library(formlight_site STATIC
     site/site_pages.cpp
     site/site_metadata.cpp
+    site/fingerprinted_file.cpp
     site/search_index.cpp
     site/page_head.cpp
     site/article_navigation.cpp

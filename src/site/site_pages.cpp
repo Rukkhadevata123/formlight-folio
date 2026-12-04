@@ -111,6 +111,13 @@ std::string render_article(const ListedArticle& entry, MarkdownContent content,
 std::expected<SitePages, SitePageError> build_site_pages(
     std::span<const ArticleSource> sources, const SitePageOptions& options, const SiteConfig& config)
 {
+    return render_site_pages(sources, options, config, {});
+}
+
+std::expected<SitePages, SitePageError> render_site_pages(
+    std::span<const ArticleSource> sources, const SitePageOptions& options, const SiteConfig& config,
+    std::optional<FingerprintedFile> custom_stylesheet)
+{
     auto metadata = read_article_metadata(sources);
     if (!metadata)
         return std::unexpected(std::move(metadata.error()));
@@ -138,6 +145,7 @@ std::expected<SitePages, SitePageError> build_site_pages(
     for (const auto& [source, entry, content] : pages)
         documents.push_back({entry.page->title, content.search_text, entry.sort_href, entry.page->tags});
     SitePages result;
+    result.custom_stylesheet = std::move(custom_stylesheet);
     result.search_index = make_search_index(std::move(documents));
 
     std::vector<ListedArticle*> ordered;
@@ -167,6 +175,8 @@ std::expected<SitePages, SitePageError> build_site_pages(
         generated.append_range(result.xml_by_path | std::views::keys);
     }
     generated.emplace_back(not_found_path);
+    if (result.custom_stylesheet)
+        generated.push_back(result.custom_stylesheet->path);
     for (const auto path : result.search_index.paths())
         generated.emplace_back(path);
     std::vector<std::string_view> theme_paths;
@@ -178,17 +188,16 @@ std::expected<SitePages, SitePageError> build_site_pages(
     if (auto valid = validate_output_paths(*metadata, options.include_drafts, options.static_files, generated, theme_paths); !valid)
         return std::unexpected(std::move(valid.error()));
 
-    const PageContext context{config, routes, result.search_index.path, publish_metadata ? feed_path : ""};
+    const PageContext context{
+        .site = config, .routes = routes, .search_index_path = result.search_index.path,
+        .feed_path = publish_metadata ? feed_path : "",
+        .custom_stylesheet_path = result.custom_stylesheet ? std::string_view(result.custom_stylesheet->path) : "",
+        .favicon_path = find_static_file(options.static_files, "favicon.svg"),
+    };
     PublishedTargets published;
-    for (const auto& [path, xml] : result.xml_by_path)
-        published.add_file(path);
-    for (const auto path : result.search_index.paths())
-        published.add_file(std::string(path));
     for (const auto& asset : theme_assets())
-    {
         result.assets.emplace(asset.output_path, asset.bytes);
-        published.add_file(std::string(asset.output_path));
-    }
+    result.for_each_generated_file([&](std::string_view path, std::string_view) { published.add_file(std::string(path)); });
     for (const auto& path : options.static_files)
         published.add_file(path);
     for (const auto& path : options.additional_files)

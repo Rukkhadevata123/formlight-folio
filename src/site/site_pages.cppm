@@ -21,11 +21,14 @@ export struct SitePageOptions
     StaticFilePaths static_files;
 };
 
-export struct SearchIndex
+export struct FingerprintedFile
 {
-    std::string path, bytes;
-    std::array<std::string_view, 2> paths() const & { return {"search-index.json", path}; }
+    std::string alias, path, bytes;
+    std::array<std::string_view, 2> paths() const & { return {alias, path}; }
 };
+
+FingerprintedFile fingerprint_file(std::string_view filename, std::string bytes);
+std::string_view find_static_file(const StaticFilePaths& files, std::string_view filename);
 
 struct SearchDocument
 {
@@ -33,13 +36,14 @@ struct SearchDocument
     std::span<const std::string> tags;
 };
 
-SearchIndex make_search_index(std::vector<SearchDocument> documents);
+FingerprintedFile make_search_index(std::vector<SearchDocument> documents);
 
 export struct SitePages
 {
     std::map<std::string, std::string, std::less<>> html_by_path;
     std::map<std::string, std::string> xml_by_path;
-    SearchIndex search_index;
+    FingerprintedFile search_index;
+    std::optional<FingerprintedFile> custom_stylesheet;
     // Embedded output paths and bytes have static storage duration.
     std::map<std::string_view, std::string_view> assets;
     std::vector<LinkTargetDiagnostic> diagnostics;
@@ -53,6 +57,9 @@ export struct SitePages
             visit(path, xml);
         for (const auto path : search_index.paths())
             visit(path, search_index.bytes);
+        if (custom_stylesheet)
+            for (const auto path : custom_stylesheet->paths())
+                visit(path, custom_stylesheet->bytes);
         for (const auto& [path, bytes] : assets)
             visit(path, bytes);
     }
@@ -65,11 +72,15 @@ export using SitePageError = std::variant<FrontmatterError, std::string, SiteCon
 export std::expected<SitePages, SitePageError> build_site_pages(
     std::span<const ArticleSource> sources, const SitePageOptions& options = {}, const SiteConfig& config = {});
 
+std::expected<SitePages, SitePageError> render_site_pages(
+    std::span<const ArticleSource> sources, const SitePageOptions& options, const SiteConfig& config,
+    std::optional<FingerprintedFile> custom_stylesheet);
+
 // Read content/, generate the home listing and register the optional static/ tree at the published site root.
 export std::expected<SitePages, SitePageError> build_site_pages_from_site(
     const std::filesystem::path& site_root, SitePageOptions options = {});
 
-// A directory build also supplies the on-disk static files available for publication.
+// Static files still to copy from disk, alongside the outputs already held in memory.
 export struct SiteOutput
 {
     SitePages pages;

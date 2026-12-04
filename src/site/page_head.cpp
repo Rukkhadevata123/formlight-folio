@@ -73,6 +73,10 @@ PageHead PageContext::base_head(std::string_view path, std::string_view deployme
         else if (asset.kind == ThemeAssetKind::script)
             head.scripts.push_back(output_href(path, asset.output_path, deployment_root));
     }
+    if (!custom_stylesheet_path.empty())
+        head.stylesheets.push_back(output_href(path, custom_stylesheet_path, deployment_root));
+    if (!favicon_path.empty())
+        head.favicon_href = output_href(path, favicon_path, deployment_root);
     return head;
 }
 

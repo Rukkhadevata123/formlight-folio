@@ -7,6 +7,9 @@
     @if (post.head.noindex)
     <meta name="robots" content="noindex">
     @endif
+    @if (!post.head.favicon_href.empty())
+    <link rel="icon" type="image/svg+xml" href="@(post.head.favicon_href)">
+    @endif
     @if (!post.description.empty())
     <meta name="description" content="@(post.description)">
     @endif

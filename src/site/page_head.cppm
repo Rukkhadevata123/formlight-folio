@@ -13,7 +13,7 @@ export struct PageContext
 {
     const SiteConfig& site;
     const ArticleRoutes& routes;
-    std::string_view search_index_path, feed_path;
+    std::string_view search_index_path, feed_path, custom_stylesheet_path, favicon_path;
 
     std::string configured_href(std::string_view from, const std::string& link, std::string_view deployment_root = {}) const;
     BrowseNav navigation(std::string_view from, std::span<const NavigationItem> items,
