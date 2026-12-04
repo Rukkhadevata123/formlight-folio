@@ -61,9 +61,9 @@ PageHead PageContext::base_head(std::string_view path, std::string_view deployme
 
     for (const auto& asset : theme_assets())
     {
-        if (asset.output_path.ends_with(".css"))
+        if (asset.kind == ThemeAssetKind::stylesheet)
             head.stylesheets.push_back(output_href(path, asset.output_path, deployment_root));
-        else if (asset.output_path.ends_with(".js"))
+        else if (asset.kind == ThemeAssetKind::script)
             head.scripts.push_back(output_href(path, asset.output_path, deployment_root));
     }
     return head;

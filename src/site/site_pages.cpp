@@ -79,6 +79,9 @@ std::string render_article(const ListedArticle& entry, MarkdownContent content,
               .terms = archives.links(metadata, metadata.output_path), .title_html = std::move(content.title_html),
               .description = metadata.description.value_or(""), .draft = metadata.draft,
               .head = std::move(head), .navigation = archives.post_navigation(entry)};
+    for (const auto& asset : theme_assets())
+        if (asset.kind == ThemeAssetKind::content_script)
+            post.content_scripts.push_back(relative_href(metadata.output_path, asset.output_path));
     for (auto& heading : make_table_of_contents(content.headings))
     {
         if (trim_unicode_space(heading.text).empty())

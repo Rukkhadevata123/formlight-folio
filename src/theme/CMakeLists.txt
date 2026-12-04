@@ -28,13 +28,16 @@ set(stylesheets razorfolio.css code.css search.css mermaid.css math.css images.c
 list(TRANSFORM stylesheets PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/styles/")
 set(scripts theme.js pagination.js)
 list(TRANSFORM scripts PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/")
-set(theme_files ${stylesheets} ${scripts})
+set(content_scripts vendor/highlight.min.js code-blocks.js)
+list(TRANSFORM content_scripts PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/")
+set(licenses "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/vendor/highlight-LICENSE.txt")
 set(asset_source "${CMAKE_CURRENT_BINARY_DIR}/theme_assets.generated.cpp")
 set(embed_script "${PROJECT_SOURCE_DIR}/cmake/EmbedThemeAssets.cmake")
 add_custom_command(
     OUTPUT "${asset_source}"
-    COMMAND "${CMAKE_COMMAND}" "-DTHEME_FILES=${theme_files}" "-DOUTPUT=${asset_source}" -P "${embed_script}"
-    DEPENDS ${theme_files} "${embed_script}"
+    COMMAND "${CMAKE_COMMAND}" "-Dstylesheet=${stylesheets}" "-Dscript=${scripts}"
+            "-Dcontent_script=${content_scripts}" "-Dother=${licenses}" "-DOUTPUT=${asset_source}" -P "${embed_script}"
+    DEPENDS ${stylesheets} ${scripts} ${content_scripts} ${licenses} "${embed_script}"
     VERBATIM
 )
 target_sources(formlight_theme PRIVATE "${asset_source}")

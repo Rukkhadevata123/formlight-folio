@@ -21,3 +21,6 @@
     </aside>
     @endif
 </div>
+@for (const auto& href : post.article.content_scripts)
+<script src="@(href)" defer></script>
+@endfor

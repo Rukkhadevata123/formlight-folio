@@ -36,21 +36,22 @@ void check_assets(const fs::path& root, const fs::path& sources)
 {
     fs::create_directories(root / "content");
     const auto output = root / "public";
-    std::vector<std::string> paths;
     std::map<std::string, std::string> expected_bytes;
-    for (const auto* stem : {"razorfolio", "code", "search", "mermaid", "math", "images", "print"})
-    {
-        auto bytes = read_bytes(sources / (std::string(stem) + ".css"));
-        paths.push_back(std::format("assets/{}.{}.css", stem, SHA256{}(bytes).substr(0, 16)));
-        expected_bytes.emplace(paths.back(), std::move(bytes));
-    }
-    std::vector<std::string> scripts;
-    for (const auto* stem : {"theme", "pagination"})
-    {
-        auto bytes = read_bytes(sources.parent_path() / "scripts" / (std::string(stem) + ".js"));
-        scripts.push_back(std::format("assets/{}.{}.js", stem, SHA256{}(bytes).substr(0, 16)));
-        expected_bytes.emplace(scripts.back(), std::move(bytes));
-    }
+    const auto asset_path = [&](const fs::path& source) {
+        auto bytes = read_bytes(source);
+        const auto path = std::format("assets/{}.{}{}", source.stem().string(), SHA256{}(bytes).substr(0, 16),
+                                      source.extension().string());
+        expected_bytes.emplace(path, std::move(bytes));
+        return path;
+    };
+    std::vector<std::string> paths;
+    for (const auto* file : {"razorfolio.css", "code.css", "search.css", "mermaid.css", "math.css", "images.css", "print.css"})
+        paths.push_back(asset_path(sources / file));
+
+    const auto js = sources.parent_path() / "scripts";
+    const std::array scripts{asset_path(js / "theme.js"), asset_path(js / "pagination.js")};
+    const std::array content_scripts{asset_path(js / "vendor/highlight.min.js"), asset_path(js / "code-blocks.js")};
+    asset_path(js / "vendor/highlight-LICENSE.txt");
     write_file(root / "theme.toml", "[brand]\ntext = 'Ink & Paper'\nimage = 'icons/a b.svg'");
     write_file(root / "content/note.md", "+++\nurl = 'docs/deep/note.html'\n+++\n[CSS](" + paths.front() + ")");
     for (auto mount : {"/", "/blog/"})
@@ -63,6 +64,17 @@ void check_assets(const fs::path& root, const fs::path& sources)
         check_links(output / "docs/deep/note.html", "../../", paths, scripts);
         check_links(output / "404.html", mount, paths, scripts);
         const auto post = read_bytes(output / "docs/deep/note.html");
+        auto after_article = post.find("</article>");
+        require(after_article != post.npos, "missing article");
+        for (const auto& script : content_scripts)
+        {
+            const auto tag = std::format(R"(<script src="../../{}" defer></script>)", script);
+            const auto position = post.find(tag);
+            require(position != post.npos && position > after_article, "incorrect article script order: " + script);
+            after_article = position;
+            for (const auto* path : {"index.html", "404.html"})
+                require(!read_bytes(output / path).contains(script), std::format("{} loaded {}", path, script));
+        }
         require(post.contains(R"(class="brand" href="../../index.html")") && post.contains("Ink &amp; Paper") &&
                 post.contains(R"(src="../../icons/a%20b.svg")"), "expected nested brand link, text and image");
         const std::string current = R"(<a href="./note.html?q=1#part" aria-current="page">Note</a>)";

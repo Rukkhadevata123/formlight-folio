@@ -97,6 +97,7 @@ export struct Post
     bool draft = false;
     PageHead head{};
     PostNavigation navigation{};
+    std::vector<std::string> content_scripts{};
 };
 
 export void render_post(HtmlWriter& out, const Post& post);
