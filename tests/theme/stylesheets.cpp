@@ -37,20 +37,28 @@ void check_assets(const fs::path& root, const fs::path& sources)
     fs::create_directories(root / "content");
     const auto output = root / "public";
     std::map<std::string, std::string> expected_bytes;
-    const auto asset_path = [&](const fs::path& source) {
-        auto bytes = read_bytes(source);
+    const auto register_asset = [&](const fs::path& source, std::string bytes) {
         const auto path = std::format("assets/{}.{}{}", source.stem().string(), SHA256{}(bytes).substr(0, 16),
                                       source.extension().string());
         expected_bytes.emplace(path, std::move(bytes));
         return path;
     };
+    const auto asset_path = [&](const fs::path& source) { return register_asset(source, read_bytes(source)); };
     std::vector<std::string> paths;
     for (const auto* file : {"razorfolio.css", "code.css", "search.css", "mermaid.css", "math.css", "images.css", "print.css"})
         paths.push_back(asset_path(sources / file));
 
     const auto js = sources.parent_path() / "scripts";
     const std::array scripts{asset_path(js / "theme.js"), asset_path(js / "pagination.js")};
-    const std::array content_scripts{asset_path(js / "vendor/highlight.min.js"), asset_path(js / "code-blocks.js")};
+    const auto runtime = asset_path(js / "vendor/mermaid.tiny.js");
+    auto loader = read_bytes(js / "mermaid.js.in");
+    constexpr std::string_view reference = "@mermaid.tiny.js@";
+    const auto token = loader.find(reference);
+    require(token != loader.npos, "missing Mermaid runtime reference");
+    loader.replace(token, reference.size(), "./" + fs::path(runtime).filename().string());
+    const std::array content_scripts{asset_path(js / "vendor/highlight.min.js"), asset_path(js / "code-blocks.js"),
+                                     register_asset("mermaid.js", std::move(loader))};
+    asset_path(js / "vendor/mermaid-LICENSE.txt");
     asset_path(js / "vendor/highlight-LICENSE.txt");
     write_file(root / "theme.toml", "[brand]\ntext = 'Ink & Paper'\nimage = 'icons/a b.svg'");
     write_file(root / "content/note.md", "+++\nurl = 'docs/deep/note.html'\n+++\n[CSS](" + paths.front() + ")");
@@ -64,6 +72,7 @@ void check_assets(const fs::path& root, const fs::path& sources)
         check_links(output / "docs/deep/note.html", "../../", paths, scripts);
         check_links(output / "404.html", mount, paths, scripts);
         const auto post = read_bytes(output / "docs/deep/note.html");
+        require(!post.contains(runtime), "article should load the Mermaid runtime on demand");
         auto after_article = post.find("</article>");
         require(after_article != post.npos, "missing article");
         for (const auto& script : content_scripts)
