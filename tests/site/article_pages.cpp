@@ -19,7 +19,7 @@ bool check_order_and_drafts()
     const auto forward = build_site_pages(sources, options);
     std::ranges::reverse(sources);
     const auto reverse = build_site_pages(sources, options);
-    if (!forward || !reverse || forward->html_by_path != reverse->html_by_path || forward->html_by_path.size() != 3)
+    if (!forward || !reverse || forward->html_by_path != reverse->html_by_path || forward->html_by_path.size() != 4)
     {
         std::cerr << "The published HTML should be identical in either render order\n";
         return false;
@@ -111,28 +111,28 @@ bool check_page_headers()
         ArticleSource source;
         std::string_view escaped_description;
         std::string metadata;
+        std::size_t published_pages = 3; // Article, home and year archive.
     };
     const Example examples[]{
         {{"note.md", "+++\ndescription = '　笔记 & <em>示例</em>　'\ndate = 2000-02-29\nupdated = 2001-03-01\n"
                      "tags = ['Notes']\n+++\n# A *note*\n\n" + long_body}, "笔记 &amp; &lt;em&gt;示例&lt;/em&gt;",
-         published_on("2000-02-29") + updated_on("2001-03-01") + reading_time(2)},
+         published_on("2000-02-29") + updated_on("2001-03-01") + reading_time(2), 5},
         {{"early.md", "+++\ndate = 0001-01-02\ndescription = '　 '\n+++"}, "", published_on("0001-01-02") + reading_time(1)},
         {{"empty.md", ""}, "", reading_time(1)},
         {{"updated.md", "+++\nupdated = 2025-03-01\n+++"}, "", updated_on("2025-03-01") + reading_time(1)},
         {{"same.md", "+++\ndate = 2024-02-29\nupdated = 2024-02-29\n+++"}, "",
          published_on("2024-02-29") + updated_on("2024-02-29") + reading_time(1)},
-        {{"page.md", "+++\narticle = false\ndescription = 'About this site'\ndate = 2025-03-01\n+++\nBody."}, "About this site", ""},
-        {{"updated-page.md", "+++\narticle = false\nupdated = 0001-01-02\n+++\n" + long_body}, "", updated_on("0001-01-02")},
+        {{"page.md", "+++\narticle = false\ndescription = 'About this site'\ndate = 2025-03-01\n+++\nBody."}, "About this site", "", 2},
+        {{"updated-page.md", "+++\narticle = false\nupdated = 0001-01-02\n+++\n" + long_body}, "", updated_on("0001-01-02"), 2},
         {{"draft.md", "+++\ndraft = true\ndate = 2025-06-01\n+++"}, "", draft + published_on("2025-06-01") + reading_time(1)},
-        {{"draft-page.md", "+++\ndraft = true\narticle = false\n+++"}, "", draft}
+        {{"draft-page.md", "+++\ndraft = true\narticle = false\n+++"}, "", draft, 2}
     };
     SiteConfig config;
     config.description = "Site summary";
-    for (const auto& [source, description, metadata] : examples)
+    for (const auto& [source, description, metadata, published_pages] : examples)
     {
         const auto pages = build_site_pages(std::span(&source, 1), {.include_drafts = true}, config);
-        const auto expected_pages = source.path == "note.md" ? 4u : 2u;
-        if (!pages || pages->html_by_path.size() != expected_pages)
+        if (!pages || pages->html_by_path.size() != published_pages)
         {
             std::cerr << "Unexpected output page count for " << source.path << '\n';
             return false;

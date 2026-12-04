@@ -32,7 +32,7 @@ void check_inventory(const fs::path& root)
         require(result && result->size() == 1, "a link warning should still allow a successful publication");
         const auto bytes = read_manifest(root / std::format(".{}.folio-manifest.json", name));
         const auto paths = nlohmann::json::parse(bytes).get<std::vector<std::string>>();
-        require(paths == std::vector<std::string>{"attachment", "docs/guide.html", "index.html", "图片/a b.png"},
+        require(paths == std::vector<std::string>{"archives.html", "attachment", "docs/guide.html", "index.html", "图片/a b.png"},
                 "expected sorted relative output paths for published articles and physical static files");
 
         std::vector<std::string> actual;

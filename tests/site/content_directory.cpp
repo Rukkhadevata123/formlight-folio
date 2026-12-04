@@ -27,7 +27,7 @@ void check_directory_build(const fs::path& root)
     write_file(content / "entry.md", sources[0].markdown);
 
     const auto valid = build_site_pages_from_site(root);
-    require(valid && valid->html_by_path.size() == 3 && valid->diagnostics.empty(), "expected two linked article pages");
+    require(valid && valid->html_by_path.size() == 4 && valid->diagnostics.empty(), "expected two linked article pages");
     require(valid->html_by_path.at("entry.html").contains("href=\"./manual/guide.html#fn:1\""),
             "the Unicode source path should resolve to the custom URL");
 

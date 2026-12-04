@@ -84,8 +84,9 @@ export struct ArchiveEntry
 
 export struct ArchiveSection
 {
-    std::string_view name, id;
+    std::string name, id;
     std::string href, detail_href, count;
+    std::string_view heading_suffix{};
     std::vector<ArchiveEntry> entries;
 };
 

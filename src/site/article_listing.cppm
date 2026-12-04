@@ -36,9 +36,10 @@ struct OrdinalLess
 
 export using ArchiveGroups = std::map<std::string_view, ArchiveGroup, OrdinalLess>;
 
-// Group names and article pointers borrow the build's stable metadata and listed-article storage.
+// The ordered span, group names and article pointers borrow storage owned by the site build.
 export struct Archives
 {
+    ArticleList articles;
     ArchiveGroups categories, tags;
     explicit Archives(ArticleList ordered);
     ArticleTerms links(const ArticleFrontmatter& page, std::string_view from) const;

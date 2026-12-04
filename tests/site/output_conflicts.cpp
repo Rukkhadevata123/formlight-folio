@@ -53,6 +53,8 @@ void check_conflicts(const fs::path& root)
 #endif
     write_file(article, "+++\nurl = 'index.html'\n+++");
     expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md", "generated listing", "index.html");
+    write_file(article, "+++\nurl = 'archives.html'\n+++");
+    expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md", "generated listing", "archives.html");
     write_file(article, "# Guide");
     write_file(root / "folio.toml", "[site]\npage_size = 1\n");
     write_file(content / "second.md", "# Second");

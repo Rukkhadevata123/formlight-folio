@@ -11,6 +11,7 @@ namespace formlight::folio
 {
 namespace
 {
+constexpr std::string_view year_path = "archives.html";
 constexpr std::string_view category_path = "categories.html";
 constexpr std::string_view tag_path = "tags.html";
 
@@ -23,7 +24,7 @@ std::string group_id(std::string_view prefix, std::string_view name)
 }
 }
 
-Archives::Archives(ArticleList ordered)
+Archives::Archives(ArticleList ordered) : articles(ordered)
 {
     for (const auto* article : ordered)
     {
@@ -62,6 +63,8 @@ ArticleTerms Archives::links(const ArticleFrontmatter& page, std::string_view fr
 BrowseNav Archives::navigation(std::string_view from) const
 {
     BrowseNav nav;
+    if (!articles.empty())
+        nav.links.push_back({"年份归档", relative_href(from, year_path), from == year_path ? "page" : ""});
     if (!categories.empty())
         nav.links.push_back({"分类", relative_href(from, category_path), from == category_path ? "page" : ""});
     if (!tags.empty())
@@ -72,6 +75,8 @@ BrowseNav Archives::navigation(std::string_view from) const
 std::vector<std::string> Archives::paths() const
 {
     std::vector<std::string> paths;
+    if (!articles.empty())
+        paths.emplace_back(year_path);
     if (!categories.empty())
         paths.emplace_back(category_path);
     if (!tags.empty())
@@ -83,33 +88,53 @@ std::vector<std::string> Archives::paths() const
 
 namespace
 {
-void render_index(HtmlWriter& out, const ArchiveGroups& groups, std::string_view path,
-                  const Archives& archives, const SiteConfig& site)
+ArchiveSection make_section(std::string_view name, std::string id, ArticleList articles,
+                            std::string_view from, std::string detail_href = {})
 {
-    const bool tags = path == tag_path;
-    ArchivePage page{
-        .heading = tags ? "标签归档" : "分类归档",
-        .index_label = tags ? "标签索引" : "分类索引",
-        .home_href = relative_href(path, "index.html"),
-        .browse = archives.navigation(path)
+    ArchiveSection section{
+        .name = std::string(name), .id = std::move(id), .detail_href = std::move(detail_href),
+        .count = std::to_string(articles.size())
     };
+    section.href = section.detail_href.empty() ? "#" + section.id : section.detail_href;
+    for (const auto* entry : articles)
+    {
+        const auto& article = *entry->page;
+        section.entries.push_back({relative_href(from, article.output_path),
+                                   article.date ? std::format("{:%F}", *article.date) : "",
+                                   article.title, article.draft});
+    }
+    return section;
+}
+
+std::vector<ArchiveSection> named_sections(const ArchiveGroups& groups, std::string_view from)
+{
+    std::vector<ArchiveSection> sections;
     for (const auto& [name, group] : groups)
     {
-        const auto detail = tags ? relative_href(path, group.detail_path) : std::string{};
-        ArchiveSection section{.name = name, .id = group.id, .href = tags ? detail : "#" + group.id,
-                               .detail_href = detail, .count = std::to_string(group.articles.size())};
-        for (const auto* entry : group.articles)
-        {
-            const auto& article = *entry->page;
-            section.entries.push_back({relative_href(path, article.output_path),
-                                       article.date ? std::format("{:%F}", *article.date) : "",
-                                       article.title, article.draft});
-        }
-        page.sections.push_back(std::move(section));
+        auto detail = group.detail_path.empty() ? std::string{} : relative_href(from, group.detail_path);
+        sections.push_back(make_section(name, group.id, group.articles, from, std::move(detail)));
     }
-    const auto title = std::format("{} — {}", page.heading, site.title);
-    const auto head = make_page_head(site, path, "website");
-    render_archive(out, page, {head, title, title, {}, tags ? "archive-shell tag-archive" : "archive-shell category-archive"});
+    return sections;
+}
+
+std::vector<ArchiveSection> year_sections(ArticleList ordered)
+{
+    const auto year_of = [](const ListedArticle* article) {
+        return article->page->date.transform([](auto date) { return date.year(); });
+    };
+    const auto same_year = [&](const auto* a, const auto* b) { return year_of(a) == year_of(b); };
+
+    std::vector<ArchiveSection> sections;
+    for (auto group : std::views::chunk_by(ordered, same_year))
+    {
+        const auto year = year_of(group.front());
+        const auto label = year ? std::format("{:04}", static_cast<int>(*year)) : "未注明日期";
+        auto section = make_section(label, year ? "year-" + label : "undated", group, year_path);
+        if (year)
+            section.heading_suffix = " 年";
+        sections.push_back(std::move(section));
+    }
+    return sections;
 }
 
 void render_detail(HtmlWriter& out, std::string_view name, const ArchiveGroup& group,
@@ -129,15 +154,24 @@ void render_detail(HtmlWriter& out, std::string_view name, const ArchiveGroup& g
 
 void render_archive_pages(ListingOutput output, const Archives& archives, const SiteConfig& site)
 {
-    for (const auto& [path, groups] : {std::pair{category_path, &archives.categories}, {tag_path, &archives.tags}})
-    {
-        if (!groups->empty())
-        {
-            HtmlWriter out;
-            render_index(out, *groups, path, archives, site);
-            output.add(path, std::move(out));
-        }
-    }
+    const auto publish_index = [&](std::string_view path, std::string_view heading, std::string_view label,
+                                   std::string_view css, std::vector<ArchiveSection> sections) {
+        ArchivePage page{.heading = heading, .index_label = label, .home_href = relative_href(path, "index.html"),
+                         .browse = archives.navigation(path), .sections = std::move(sections)};
+        const auto title = std::format("{} — {}", heading, site.title);
+        const auto head = make_page_head(site, path, "website");
+        HtmlWriter out;
+        render_archive(out, page, {head, title, title, {}, css});
+        output.add(path, std::move(out));
+    };
+    if (!archives.articles.empty())
+        publish_index(year_path, "文章归档", "年份索引", "archive-shell year-archive", year_sections(archives.articles));
+    if (!archives.categories.empty())
+        publish_index(category_path, "分类归档", "分类索引", "archive-shell category-archive",
+                      named_sections(archives.categories, category_path));
+    if (!archives.tags.empty())
+        publish_index(tag_path, "标签归档", "标签索引", "archive-shell tag-archive", named_sections(archives.tags, tag_path));
+
     for (const auto& [name, group] : archives.tags)
     {
         HtmlWriter out;

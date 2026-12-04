@@ -11,7 +11,7 @@
 @for (const auto& group : post.sections)
 <section class="archive-group" aria-labelledby="@(group.id)">
     @if (group.detail_href.empty())
-    <h2 id="@(group.id)">@(group.name) <span class="count">@(group.count) 篇</span></h2>
+    <h2 id="@(group.id)">@(group.name)@(group.heading_suffix) <span class="count">@(group.count) 篇</span></h2>
     @endif
     @if (!group.detail_href.empty())
     <h2 id="@(group.id)"><a href="@(group.detail_href)">@(group.name)</a> <span class="count">@(group.count) 篇</span></h2>
