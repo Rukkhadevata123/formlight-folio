@@ -90,7 +90,8 @@ void check_assets(const fs::path& root, const fs::path& sources)
     replace_asset_url(loader, "mermaid.tiny.js", runtime);
     const std::array content_scripts{asset_path(js / "vendor/highlight.min.js"), asset_path(js / "code-blocks.js"),
                                      expect_asset(expected_bytes, "mermaid.js", std::move(loader)),
-                                     expect_math_assets(expected_bytes, js)};
+                                     expect_math_assets(expected_bytes, js), asset_path(js / "images.js"),
+                                     asset_path(js / "print.js")};
     asset_path(js / "vendor/mermaid-LICENSE.txt");
     asset_path(js / "vendor/highlight-LICENSE.txt");
     write_file(root / "theme.toml", "[brand]\ntext = 'Ink & Paper'\nimage = 'icons/a b.svg'");

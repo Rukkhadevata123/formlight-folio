@@ -2,8 +2,16 @@
     margin: 16mm;
 }
 @media print {
-    :root, :root[data-theme] {
+    :root[data-theme], :root:not([data-theme]) {
         color-scheme: light;
+        --md-surface: #fff;
+        --md-surface-lowest: #fff;
+        --md-surface-low: #fafafa;
+        --md-surface-container: #f3f3f3;
+        --md-on-surface: #000;
+        --md-on-surface-variant: #333;
+        --md-primary: #222;
+        --md-outline-variant: #bbb;
         --text: #000;
         --bg: #fff;
         --surface: #fff;
@@ -25,6 +33,9 @@
     *, *::before, *::after {
         animation: none !important;
         transition: none !important;
+    }
+    :focus-visible {
+        outline: none !important;
     }
     .site-header, .site-sidebar, .page-toc, .mobile-toc, .mobile-sidebar,
     .code-copy-controls, .heading-anchor, .skip, .profile, .home-sidebar, .browse-links,
@@ -132,6 +143,12 @@
     .article-body div.math {
         overflow: visible;
         padding: 0;
+    }
+    .article-body div.math[data-rendered="true"] {
+        container-type: inline-size;
+    }
+    .article-body div.math > .katex-display {
+        font-size: min(1em, calc(100cqi / var(--print-formula-width-em, 1)));
     }
     .mermaid-viewport {
         print-color-adjust: exact;

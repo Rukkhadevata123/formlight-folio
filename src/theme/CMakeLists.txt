@@ -28,7 +28,7 @@ set(stylesheets razorfolio.css code.css search.css mermaid.css math.css images.c
 list(TRANSFORM stylesheets PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/styles/")
 set(scripts theme.js pagination.js)
 list(TRANSFORM scripts PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/")
-set(content_scripts vendor/highlight.min.js code-blocks.js mermaid.js.in math.js.in)
+set(content_scripts vendor/highlight.min.js code-blocks.js mermaid.js.in math.js.in images.js print.js)
 list(TRANSFORM content_scripts PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/")
 set(vendor_dir "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/vendor")
 # The vendored distribution includes WOFF2, WOFF and TTF versions of each face.
