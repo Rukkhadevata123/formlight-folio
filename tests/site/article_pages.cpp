@@ -19,7 +19,7 @@ bool check_order_and_drafts()
     const auto forward = build_site_pages(sources, options);
     std::ranges::reverse(sources);
     const auto reverse = build_site_pages(sources, options);
-    if (!forward || !reverse || forward->html_by_path != reverse->html_by_path || forward->html_by_path.size() != 4)
+    if (!forward || !reverse || forward->html_by_path != reverse->html_by_path || forward->html_by_path.size() != 5)
     {
         std::cerr << "The published HTML should be identical in either render order\n";
         return false;
@@ -111,21 +111,21 @@ bool check_page_headers()
         ArticleSource source;
         std::string_view escaped_description;
         std::string metadata;
-        std::size_t published_pages = 3; // Article, home and year archive.
+        std::size_t published_pages = 4; // Article, home, year archive and 404.
     };
     const Example examples[]{
         {{"note.md", "+++\ndescription = '　笔记 & <em>示例</em>　'\ndate = 2000-02-29\nupdated = 2001-03-01\n"
                      "tags = ['Notes']\n+++\n# A *note*\n\n" + long_body}, "笔记 &amp; &lt;em&gt;示例&lt;/em&gt;",
-         published_on("2000-02-29") + updated_on("2001-03-01") + reading_time(2), 5},
+         published_on("2000-02-29") + updated_on("2001-03-01") + reading_time(2), 6},
         {{"early.md", "+++\ndate = 0001-01-02\ndescription = '　 '\n+++"}, "", published_on("0001-01-02") + reading_time(1)},
         {{"empty.md", ""}, "", reading_time(1)},
         {{"updated.md", "+++\nupdated = 2025-03-01\n+++"}, "", updated_on("2025-03-01") + reading_time(1)},
         {{"same.md", "+++\ndate = 2024-02-29\nupdated = 2024-02-29\n+++"}, "",
          published_on("2024-02-29") + updated_on("2024-02-29") + reading_time(1)},
-        {{"page.md", "+++\narticle = false\ndescription = 'About this site'\ndate = 2025-03-01\n+++\nBody."}, "About this site", "", 2},
-        {{"updated-page.md", "+++\narticle = false\nupdated = 0001-01-02\n+++\n" + long_body}, "", updated_on("0001-01-02"), 2},
+        {{"page.md", "+++\narticle = false\ndescription = 'About this site'\ndate = 2025-03-01\n+++\nBody."}, "About this site", "", 3},
+        {{"updated-page.md", "+++\narticle = false\nupdated = 0001-01-02\n+++\n" + long_body}, "", updated_on("0001-01-02"), 3},
         {{"draft.md", "+++\ndraft = true\ndate = 2025-06-01\n+++"}, "", draft + published_on("2025-06-01") + reading_time(1)},
-        {{"draft-page.md", "+++\ndraft = true\narticle = false\n+++"}, "", draft, 2}
+        {{"draft-page.md", "+++\ndraft = true\narticle = false\n+++"}, "", draft, 3}
     };
     SiteConfig config;
     config.description = "Site summary";

@@ -13,6 +13,7 @@ export struct PageHead
     std::string share_type;
     std::string share_description;
     std::string share_image_url;
+    bool noindex = false;
 };
 
 export struct BrowseLink
@@ -79,6 +80,12 @@ export struct ArticleCard
     bool star, draft;
 };
 
+export struct NotFoundPage
+{
+    std::string home_href;
+    BrowseNav browse;
+};
+
 export struct HomePage
 {
     std::string_view site_title, description;
@@ -125,6 +132,8 @@ void render_partial_archive(HtmlWriter& out, const ArchivePage& post);
 void render_partial_tag_detail(HtmlWriter& out, const TagPage& post);
 void render_partial_browse_links(HtmlWriter& out, const BrowseNav& post);
 
+export void render_not_found(HtmlWriter& out, const NotFoundPage& page, const PageLayout& layout);
+void render_partial_not_found(HtmlWriter& out, const NotFoundPage& post);
 export void render_home(HtmlWriter& out, const HomePage& home, const PageLayout& layout);
 void render_layout(HtmlWriter& out, const PageLayout& post, const std::function<void()>& body);
 void render_article_body(HtmlWriter& out, const Post& post);

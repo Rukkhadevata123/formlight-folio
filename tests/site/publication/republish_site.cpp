@@ -49,7 +49,7 @@ void republish(const fs::path& root)
     require(!fs::exists(output / "notes" / "old.html") && !fs::exists(output / "obsolete"), "stale outputs survived");
     require(read_bytes(output / "notes" / "mine.txt") == "keep this", "untracked sibling was modified");
     const auto files = nlohmann::json::parse(read_bytes(manifest));
-    require(files == nlohmann::json::array({"archives.html", "entry.html", "image.png", "index.html", "notes/new.html", "recreated"}) &&
+    require(files == nlohmann::json::array({"404.html", "archives.html", "entry.html", "image.png", "index.html", "notes/new.html", "recreated"}) &&
             read_bytes(manifest) != old_manifest, "incorrect replacement manifest");
 
     fs::remove(output / "recreated");

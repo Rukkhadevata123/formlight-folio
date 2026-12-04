@@ -22,7 +22,7 @@ void check_renamed_article(const fs::path& root)
     SitePageOptions options{.additional_files = {"feed.xml"}, .static_files = {"virtual.css"}};
 
     const auto first = plan_site_publication(root, output, options);
-    require(first && first->added == Paths{"archives.html", "index.html", "notes/old.html", "图.png"} &&
+    require(first && first->added == Paths{"404.html", "archives.html", "index.html", "notes/old.html", "图.png"} &&
             first->retained.empty() && first->stale.empty(), "first plan should add only files that will be published");
     require(!fs::exists(output) && !fs::exists(manifest), "planning an initial publication wrote to disk");
     require(publish_site(root, output, options).has_value(), "expected an initial publication");
@@ -34,7 +34,7 @@ void check_renamed_article(const fs::path& root)
     const auto plan = plan_site_publication(root, output / ".", options);
     require(plan && plan->added == Paths{"notes/new.html"} && plan->stale == Paths{"notes/old.html"},
             "only the renamed article should be added and its previous output marked stale");
-    require(plan->retained == Paths{"archives.html", "index.html", "图.png"}, "a changed static file still retains its published path");
+    require(plan->retained == Paths{"404.html", "archives.html", "index.html", "图.png"}, "a changed static file still retains its published path");
     require(fs::exists(output / "notes" / "old.html") && !fs::exists(output / "notes" / "new.html") &&
             read_bytes(output / "notes" / "mine.txt") == "keep me" && read_bytes(output / u8"图.png") == "old image" &&
             read_bytes(manifest) == original_manifest, "planning modified the previous publication");
@@ -54,10 +54,10 @@ void check_case_only_change(const fs::path& root)
     const auto plan = plan_site_publication(root, output);
     require(plan.has_value(), "expected a plan for a case-only change");
 #ifdef _WIN32
-    require(plan->retained == Paths{"archives.html", "index.html", "notes/guide.html"} && plan->added.empty() && plan->stale.empty(),
+    require(plan->retained == Paths{"404.html", "archives.html", "index.html", "notes/guide.html"} && plan->added.empty() && plan->stale.empty(),
             "Windows should retain the path with its current spelling");
 #else
-    require(plan->added == Paths{"notes/guide.html"} && plan->stale == Paths{"notes/Guide.html"} && plan->retained == Paths{"archives.html", "index.html"},
+    require(plan->added == Paths{"notes/guide.html"} && plan->stale == Paths{"notes/Guide.html"} && plan->retained == Paths{"404.html", "archives.html", "index.html"},
             "Linux should distinguish case-only output changes");
 #endif
 }
@@ -94,7 +94,7 @@ void check_occupied_addition(const fs::path& root)
 
     fs::rename(target, output / "notes" / "mine.txt");
     const auto clear = plan_site_publication(root, output);
-    require(clear && clear->added == Paths{"notes/guide.html"} && clear->retained == Paths{"archives.html", "entry.html", "index.html"},
+    require(clear && clear->added == Paths{"notes/guide.html"} && clear->retained == Paths{"404.html", "archives.html", "entry.html", "index.html"},
             "a sibling user file should leave the addition available");
     fs::create_directory(target);
     expect_conflict("occupied");

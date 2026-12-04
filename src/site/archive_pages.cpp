@@ -60,15 +60,19 @@ ArticleTerms Archives::links(const ArticleFrontmatter& page, std::string_view fr
     return terms;
 }
 
-BrowseNav Archives::navigation(std::string_view from) const
+BrowseNav Archives::navigation(std::string_view from, std::string_view site_root) const
 {
     BrowseNav nav;
+    const auto add = [&](std::string name, std::string_view path) {
+        auto href = site_root.empty() ? relative_href(from, path) : std::string(site_root).append(path);
+        nav.links.push_back({std::move(name), std::move(href), from == path ? "page" : ""});
+    };
     if (!articles.empty())
-        nav.links.push_back({"年份归档", relative_href(from, year_path), from == year_path ? "page" : ""});
+        add("年份归档", year_path);
     if (!categories.empty())
-        nav.links.push_back({"分类", relative_href(from, category_path), from == category_path ? "page" : ""});
+        add("分类", category_path);
     if (!tags.empty())
-        nav.links.push_back({"标签", relative_href(from, tag_path), from == tag_path ? "page" : ""});
+        add("标签", tag_path);
     return nav;
 }
 

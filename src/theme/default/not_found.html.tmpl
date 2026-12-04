@@ -1,0 +1,7 @@
+<section class="card not-found-card" aria-labelledby="not-found-title">
+    <p class="not-found-code" aria-hidden="true">404</p>
+    <h1 id="not-found-title">页面未找到</h1>
+    <p>这个地址可能已更改，或页面已经移走。</p>
+    <a class="not-found-home" href="@(post.home_href)">返回首页</a>
+    @include(browse_links, post.browse)
+</section>

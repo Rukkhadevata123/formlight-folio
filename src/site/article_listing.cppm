@@ -45,7 +45,7 @@ export struct Archives
     explicit Archives(ArticleList ordered);
     ArticleTerms links(const ArticleFrontmatter& page, std::string_view from) const;
     PostNavigation post_navigation(const ListedArticle& current) const;
-    BrowseNav navigation(std::string_view from) const;
+    BrowseNav navigation(std::string_view from, std::string_view site_root = {}) const;
     std::vector<std::string> paths() const;
 };
 

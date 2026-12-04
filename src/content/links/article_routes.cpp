@@ -50,7 +50,7 @@ std::expected<ArticleRoutes, std::string> make_article_routes(const ArticleFront
     }
 
     for (const auto& path : generated_pages)
-        if (auto result = claim_output(owners, {"generated listing " + path, path}); !result)
+        if (auto result = claim_output(owners, {"generated page " + path, path}); !result)
             return std::unexpected(std::move(result.error()));
 
     for (const auto& [file, child] : owners)

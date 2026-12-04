@@ -1,6 +1,6 @@
 #include "site_fixture.hpp"
 
-import formlight.folio.site_pages;
+import formlight.folio.publication;
 
 namespace
 {
@@ -14,6 +14,29 @@ void expect_conflict(const std::expected<SitePages, SitePageError>& result,
     const auto* message = std::get_if<std::string>(&result.error());
     require(message && message->contains(article) && message->contains(asset) &&
             message->contains(std::format("'{}'", output)), "expected both source paths and the disputed output path");
+}
+
+void check_not_found_conflicts(const fs::path& root)
+{
+    const auto output = root / "public";
+    fs::create_directory(root / "content");
+    fs::create_directory(root / "static");
+    require(publish_site(root, output).has_value(), "empty site publication failed");
+    const auto original = read_bytes(output / "404.html");
+    const auto manifest = read_bytes(root / ".public.folio-manifest.json");
+
+    for (const auto source : {"content/404.md", "static/404.html"})
+    {
+        write_file(root / source, "user page");
+        const auto result = publish_site(root, output);
+        require(!result, "expected the 404 path to be reserved");
+        const auto* error = std::get_if<std::string>(&result.error());
+        require(error && error->contains(source) && error->contains("generated page 404.html"),
+                "404 conflict should identify both owners");
+        require(read_bytes(output / "404.html") == original && read_bytes(root / ".public.folio-manifest.json") == manifest,
+                "404 conflict changed the previous publication");
+        fs::remove(root / source);
+    }
 }
 
 void check_conflicts(const fs::path& root)
@@ -52,15 +75,15 @@ void check_conflicts(const fs::path& root)
     require(case_only.has_value(), "case-distinct output files should coexist on Linux");
 #endif
     write_file(article, "+++\nurl = 'index.html'\n+++");
-    expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md", "generated listing", "index.html");
+    expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md", "generated page", "index.html");
     write_file(article, "+++\nurl = 'archives.html'\n+++");
-    expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md", "generated listing", "archives.html");
+    expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md", "generated page", "archives.html");
     write_file(article, "# Guide");
     write_file(root / "folio.toml", "[site]\npage_size = 1\n");
     write_file(content / "second.md", "# Second");
     fs::create_directory(assets / "page");
     write_file(assets / "page" / "2.html", "user page");
-    expect_conflict(build_site_pages_from_site(root), "static/page/2.html", "generated listing", "page/2.html");
+    expect_conflict(build_site_pages_from_site(root), "static/page/2.html", "generated page", "page/2.html");
 
 }
 }
@@ -71,6 +94,7 @@ int main()
     {
         const site_test::TemporarySite site;
         check_conflicts(site.path);
+        check_not_found_conflicts(site_test::TemporarySite{}.path);
     }
     catch (const std::exception& error)
     {

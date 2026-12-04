@@ -17,7 +17,8 @@ void check_directory_build(const fs::path& root)
     write_file(root / "outside.md", "+++\ndraft = 9\n");
     write_file(content / "notes" / "skip.txt", "+++\ndraft = 9\n");
     const auto empty = build_site_pages_from_site(root);
-    require(empty && empty->html_by_path.size() == 1 && empty->html_by_path.contains("index.html") && empty->diagnostics.empty(), "expected an empty article collection");
+    require(empty && empty->html_by_path.size() == 2 && empty->html_by_path.contains("404.html") &&
+            empty->html_by_path.contains("index.html") && empty->diagnostics.empty(), "expected an empty article collection");
 
     const auto guide_file = content / u8"notes/指南.MD";
     std::array sources{
@@ -27,7 +28,7 @@ void check_directory_build(const fs::path& root)
     write_file(content / "entry.md", sources[0].markdown);
 
     const auto valid = build_site_pages_from_site(root);
-    require(valid && valid->html_by_path.size() == 4 && valid->diagnostics.empty(), "expected two linked article pages");
+    require(valid && valid->html_by_path.size() == 5 && valid->diagnostics.empty(), "expected two linked article pages");
     require(valid->html_by_path.at("entry.html").contains("href=\"./manual/guide.html#fn:1\""),
             "the Unicode source path should resolve to the custom URL");
 

@@ -2,6 +2,7 @@ module formlight.folio.site_pages;
 import formlight.folio.page_head;
 import formlight.folio.article_listing;
 import formlight.folio.article_links;
+import formlight.folio.content_urls;
 import formlight.folio.markdown_content;
 import formlight.folio.post;
 import std;
@@ -10,6 +11,40 @@ namespace formlight::folio
 {
 namespace
 {
+constexpr std::string_view not_found_path = "404.html";
+
+// A host can serve the same file at any missing URL, so its links need the deployment root.
+std::string not_found_root(const SiteConfig& site, const SitePageOptions& options)
+{
+    std::string root;
+    if (site.url && !options.include_drafts)
+    {
+        const auto& url = *site.url;
+        const auto path = url.find('/', url.find("://") + 3);
+        root = path == url.npos ? "/" : url.substr(path);
+        if (!root.ends_with('/'))
+            root += '/';
+    }
+    else
+        append_url_path(root, options.deployment_path);
+
+    // A leading double slash would be interpreted as a different host.
+    if (root.starts_with("//"))
+        root.insert(0, "/.");
+    return root;
+}
+
+HtmlWriter not_found_html(const SiteConfig& site, const SitePageOptions& options, const Archives& archives)
+{
+    const auto root = not_found_root(site, options);
+    const NotFoundPage page{root + "index.html", archives.navigation(not_found_path, root)};
+    const PageHead head{.language = site.language, .site_title = site.title, .noindex = true};
+    const auto title = std::format("404 · 页面未找到 — {}", site.title);
+    HtmlWriter out;
+    render_not_found(out, page, {head, title, {}, {}, "not-found-shell"});
+    return out;
+}
+
 std::expected<ArticleFrontmatterByPath, SitePageError> read_article_metadata(std::span<const ArticleSource> sources)
 {
     ArticleFrontmatterByPath metadata;
@@ -96,6 +131,7 @@ std::expected<SitePages, SitePageError> build_site_pages(
     const auto home_paths = home_page_paths(ordered.size(), static_cast<std::size_t>(config.page_size));
     auto generated = archives.paths();
     generated.append_range(home_paths);
+    generated.emplace_back(not_found_path);
     const auto routes = make_article_routes(*metadata, options.include_drafts, options.static_files, generated);
     if (!routes)
         return std::unexpected(routes.error());
@@ -122,6 +158,7 @@ std::expected<SitePages, SitePageError> build_site_pages(
     const ListingOutput listings{result.html_by_path, published};
     render_home_pages(listings, ordered, home_paths, config, archives);
     render_archive_pages(listings, archives, config);
+    listings.add(not_found_path, not_found_html(config, options, archives));
 
     for (const auto& [path, refs] : references)
     {
