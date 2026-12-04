@@ -18,6 +18,7 @@ export struct Post
     std::string reading_minutes{};
     std::string license_name{};
     std::string license_url{};
+    bool draft = false;
 };
 
 export void render_post(HtmlWriter& out, const Post& post);

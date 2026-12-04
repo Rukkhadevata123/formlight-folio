@@ -21,7 +21,8 @@ void check_publication(const fs::path& root)
     write_file(content / "notes" / "picture.md",
                "+++\nurl = '手册/deep/page.html'\n+++\n# Picture\n\n![Pixel](../images/pixel.gif)\n");
     write_file(content / "index.md", "[Picture](notes/picture.md) [Broken](missing.md)\n");
-    write_file(content / "draft.md", "+++\ndraft = true\n+++\n# Draft");
+    write_file(content / "draft.md", "+++\ndraft = true\ndate = 2025-06-01\n+++\n# Draft");
+    write_file(content / "about.md", "+++\ndraft = true\narticle = false\n+++\n# Draft page");
 
     const auto expected = build_article_pages_from_site(root);
     require(expected && expected->diagnostics.size() == 1, "expected one broken link in the source site");
@@ -44,9 +45,18 @@ void check_publication(const fs::path& root)
         const auto src = html.substr(value_start, html.find('"', value_start) - value_start);
         require(src == "../../images/pixel.gif", "expected an image URL relative to the published article");
         require(read_bytes(page.parent_path() / src) == gif, "following the rendered src should return the original GIF bytes");
-        require(fs::file_size(directory / u8"空附件") == 0 && !fs::exists(directory / "draft.html"),
-                "expected an empty attachment and no draft page");
+        require(fs::file_size(directory / u8"空附件") == 0, "expected an empty attachment");
+        require(!fs::exists(directory / "draft.html") && !fs::exists(directory / "about.html"),
+                "formal publication included a draft");
     }
+
+    const auto preview = root / "preview";
+    require(publish_site(root, preview, {.include_drafts = true}).has_value(), "draft preview failed");
+    for (const auto name : {"draft.html", "about.html"})
+        require(read_bytes(preview / name).contains("draft-badge"), std::format("missing draft badge in {}", name));
+    const auto live = read_bytes(preview / "index.html");
+    require(!live.contains("draft-badge") && live == read_bytes(output / "index.html"),
+            "published article changed between preview and formal output");
 }
 
 void check_destinations(const fs::path& root)

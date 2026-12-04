@@ -58,146 +58,96 @@ bool check_order_and_drafts()
            preview->diagnostics[2].source_path == "draft.md" && preview->diagnostics[2].reference.target == "missing.md";
 }
 
-bool check_descriptions()
+std::string published_on(std::string_view date)
 {
-    const std::array sources{
-        ArticleSource{"note.md", "+++\ndescription = '　笔记 & <em>示例</em>　'\n+++\n# A *note*"},
-        ArticleSource{"page.md", "+++\narticle = false\ndescription = 'About this site'\n+++\nBody."},
-        ArticleSource{"missing.md", "# No description"},
-        ArticleSource{"blank.md", "+++\ndescription = '　 '\n+++\nBody."}
+    return std::format(R"(<span class="article-date">)"
+        R"(<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">)"
+        R"(<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>)"
+        R"(<time datetime="{0}">{0}</time></span>)", date);
+}
+
+std::string updated_on(std::string_view date)
+{
+    return std::format(R"(<span class="article-date article-updated">更新于 <time datetime="{0}">{0}</time></span>)", date);
+}
+
+std::string reading_time(int minutes)
+{
+    return std::format(R"(<span class="article-date article-reading-time">)"
+        R"(<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">)"
+        R"(<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>)"
+        "预计阅读 {} 分钟</span>", minutes);
+}
+
+// Ignore template indentation while keeping text and attributes intact.
+std::string header_after_title(std::string_view html)
+{
+    constexpr std::string_view title_end = "</h1>";
+    const auto title = html.find(title_end);
+    const auto body = html.find(R"(<div id="article-body")");
+    if (title == html.npos || body == html.npos || title >= body)
+        throw std::runtime_error("Expected an H1 followed by the article body");
+    const auto end = std::min(body, html.find(R"(<ul class="article-tags")", title));
+    const auto start = title + title_end.size();
+    std::string header;
+    for (auto line : html.substr(start, end - start) | std::views::split('\n'))
+    {
+        const std::string_view text(line);
+        if (const auto first = text.find_first_not_of(" \t\r"); first != text.npos)
+            header += text.substr(first, text.find_last_not_of(" \t\r") - first + 1);
+    }
+    return header;
+}
+
+bool check_page_headers()
+{
+    std::string long_body;
+    for (int i = 0; i < 301; ++i)
+        long_body += "字";
+    const std::string draft = R"(<span class="draft-label tonal-badge draft-badge">草稿 · 仅供开发预览</span>)";
+
+    struct Example
+    {
+        ArticleSource source;
+        std::string_view escaped_description;
+        std::string metadata;
+    };
+    const Example examples[]{
+        {{"note.md", "+++\ndescription = '　笔记 & <em>示例</em>　'\ndate = 2000-02-29\nupdated = 2001-03-01\n"
+                     "tags = ['Notes']\n+++\n# A *note*\n\n" + long_body}, "笔记 &amp; &lt;em&gt;示例&lt;/em&gt;",
+         published_on("2000-02-29") + updated_on("2001-03-01") + reading_time(2)},
+        {{"early.md", "+++\ndate = 0001-01-02\ndescription = '　 '\n+++"}, "", published_on("0001-01-02") + reading_time(1)},
+        {{"empty.md", ""}, "", reading_time(1)},
+        {{"updated.md", "+++\nupdated = 2025-03-01\n+++"}, "", updated_on("2025-03-01") + reading_time(1)},
+        {{"same.md", "+++\ndate = 2024-02-29\nupdated = 2024-02-29\n+++"}, "",
+         published_on("2024-02-29") + updated_on("2024-02-29") + reading_time(1)},
+        {{"page.md", "+++\narticle = false\ndescription = 'About this site'\ndate = 2025-03-01\n+++\nBody."}, "About this site", ""},
+        {{"updated-page.md", "+++\narticle = false\nupdated = 0001-01-02\n+++\n" + long_body}, "", updated_on("0001-01-02")},
+        {{"draft.md", "+++\ndraft = true\ndate = 2025-06-01\n+++"}, "", draft + published_on("2025-06-01") + reading_time(1)},
+        {{"draft-page.md", "+++\ndraft = true\narticle = false\n+++"}, "", draft}
     };
     SiteConfig config;
     config.description = "Site summary";
-    const auto pages = build_article_pages(sources, {}, config);
-    if (!pages)
-        return false;
-
-    for (const auto& [path, text] : {std::pair{"note.html", "笔记 &amp; &lt;em&gt;示例&lt;/em&gt;"},
-                                     std::pair{"page.html", "About this site"}})
+    for (const auto& [source, description, metadata] : examples)
     {
-        const auto& html = pages->html_by_path.at(path);
-        const auto title_end = html.find("</h1>");
-        if (title_end == html.npos)
-            return false;
-        const auto next = html.find_first_not_of(" \t\r\n", title_end + 5);
-        const auto lead = std::format("<p class=\"article-lead\">{}</p>", text);
-        if (next == html.npos || !std::string_view(html).substr(next).starts_with(lead))
+        const auto pages = build_article_pages(std::span(&source, 1), {.include_drafts = true}, config);
+        if (!pages || pages->html_by_path.size() != 1)
         {
-            std::cerr << "Expected escaped description immediately after the title in " << path << '\n';
+            std::cerr << "Expected one page for " << source.path << '\n';
             return false;
         }
-    }
-    for (const auto path : {"missing.html", "blank.html"})
-        if (pages->html_by_path.at(path).contains("class=\"article-lead\""))
-        {
-            std::cerr << "Unexpected description in " << path << '\n';
-            return false;
-        }
-    return true;
-}
+        std::string expected;
+        if (!description.empty())
+            expected = std::format(R"(<p class="article-lead">{}</p>)", description);
+        if (!metadata.empty())
+            expected += std::format(R"(<div class="article-meta-bar">{}</div>)", metadata);
 
-bool check_article_dates()
-{
-    const std::array sources{
-        ArticleSource{"leap.md", "+++\ndate = 2000-02-29\nupdated = 2001-03-01\ntags = ['Notes']\n+++\n# Leap day"},
-        ArticleSource{"early.md", "+++\ndate = 0001-01-02\n+++\n# Early date"},
-        ArticleSource{"undated.md", "# Undated"},
-        ArticleSource{"updated.md", "+++\nupdated = 2025-03-01\n+++\n# Updated only"},
-        ArticleSource{"page.md", "+++\narticle = false\ndate = 2025-03-01\n+++\n# Page"},
-        ArticleSource{"page-updated.md", "+++\narticle = false\nupdated = 0001-01-02\n+++\n# Updated page"},
-        ArticleSource{"same-day.md", "+++\ndate = 2024-02-29\nupdated = 2024-02-29\n+++\n# Same day"}
-    };
-    const auto pages = build_article_pages(sources);
-    if (!pages)
-        return false;
-
-    constexpr std::string_view badge = "<span class=\"article-date\">";
-    for (const auto& [path, date] : {std::pair{"leap.html", "2000-02-29"}, std::pair{"early.html", "0001-01-02"}})
-    {
-        const auto& html = pages->html_by_path.at(path);
-        const auto start = html.find(badge);
-        const auto end = html.find("</span>", start);
-        const auto time = std::format("<time datetime=\"{0}\">{0}</time>", date);
-        const auto markup = start == html.npos ? std::string_view{} : std::string_view(html).substr(start, end - start);
-        if (end == html.npos || !markup.contains(time) || !markup.contains("<svg width=\"14\" height=\"14\"") ||
-            !markup.contains("aria-hidden=\"true\""))
+        const auto actual = header_after_title(pages->html_by_path.begin()->second);
+        if (actual != expected)
         {
-            std::cerr << "Expected publication date " << date << " in " << path << '\n';
+            std::cerr << source.path << "\nExpected: " << expected << "\nActual: " << actual << '\n';
             return false;
         }
-    }
-    for (const auto path : {"undated.html", "updated.html", "page.html", "page-updated.html"})
-        if (pages->html_by_path.at(path).contains(badge))
-        {
-            std::cerr << "Unexpected publication date in " << path << '\n';
-            return false;
-        }
-
-    for (const auto& [path, date] : {std::pair{"leap.html", "2001-03-01"}, std::pair{"updated.html", "2025-03-01"},
-                                     std::pair{"page-updated.html", "0001-01-02"}, std::pair{"same-day.html", "2024-02-29"}})
-    {
-        const auto& html = pages->html_by_path.at(path);
-        const auto update = std::format("<span class=\"article-date article-updated\">更新于 <time datetime=\"{0}\">{0}</time></span>", date);
-        const auto bar = html.find("<div class=\"article-meta-bar\">");
-        const auto label = html.find(update);
-        if (!(bar < label && label < html.find("</div>", bar)))
-        {
-            std::cerr << "Expected update date " << date << " inside the metadata bar in " << path << '\n';
-            return false;
-        }
-    }
-    for (const auto path : {"early.html", "undated.html", "page.html"})
-        if (pages->html_by_path.at(path).contains("article-updated"))
-        {
-            std::cerr << "Unexpected update date in " << path << '\n';
-            return false;
-        }
-    for (const auto path : {"leap.html", "same-day.html"})
-    {
-        const auto& html = pages->html_by_path.at(path);
-        if (html.find(badge) >= html.find("article-updated"))
-        {
-            std::cerr << "Expected publication date before update date in " << path << '\n';
-            return false;
-        }
-    }
-    return true;
-}
-
-bool check_reading_time()
-{
-    std::string body;
-    for (int i = 0; i < 301; ++i)
-        body += "字";
-
-    const std::array sources{
-        ArticleSource{"empty.md", ""},
-        ArticleSource{"dated.md", "+++\ndate = 2025-01-01\nupdated = 2025-01-02\n+++\n" + body},
-        ArticleSource{"page.md", "+++\narticle = false\nupdated = 2025-01-02\n+++\n" + body}
-    };
-    const auto pages = build_article_pages(sources);
-    if (!pages)
-        return false;
-
-    constexpr std::string_view badge = "<span class=\"article-date article-reading-time\">";
-    for (const auto& [path, minutes] : {std::pair{"empty.html", 1}, std::pair{"dated.html", 2}})
-    {
-        const auto& html = pages->html_by_path.at(path);
-        const auto bar = html.find("<div class=\"article-meta-bar\">");
-        const auto clock = html.find(badge, bar);
-        const auto label = html.find(std::format("预计阅读 {} 分钟", minutes), clock);
-        const auto end = html.find("</span>", clock);
-        if (label == html.npos || !(clock < label && label < end && end < html.find("</div>", bar)))
-        {
-            std::cerr << "Expected " << minutes << " reading minutes inside the metadata bar in " << path << '\n';
-            return false;
-        }
-    }
-    const auto& dated = pages->html_by_path.at("dated.html");
-    if (dated.find("article-updated") >= dated.find(badge) || pages->html_by_path.at("page.html").contains(badge))
-    {
-        std::cerr << "Reading time must follow the dates and appear on articles only\n";
-        return false;
     }
     return true;
 }
@@ -223,6 +173,5 @@ bool check_input_errors()
 
 int main()
 {
-    return check_order_and_drafts() && check_descriptions() && check_article_dates() &&
-           check_reading_time() && check_input_errors() ? 0 : 1;
+    return check_order_and_drafts() && check_page_headers() && check_input_errors() ? 0 : 1;
 }

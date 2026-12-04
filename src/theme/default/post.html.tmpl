@@ -8,8 +8,11 @@
     @if (!post.description.empty())
     <p class="article-lead">@(post.description)</p>
     @endif
-    @if (!post.publication_date.empty() || !post.updated_date.empty() || !post.reading_minutes.empty())
+    @if (post.draft || !post.publication_date.empty() || !post.updated_date.empty() || !post.reading_minutes.empty())
     <div class="article-meta-bar">
+        @if (post.draft)
+        <span class="draft-label tonal-badge draft-badge">草稿 · 仅供开发预览</span>
+        @endif
         @if (!post.publication_date.empty())
         <span class="article-date">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
