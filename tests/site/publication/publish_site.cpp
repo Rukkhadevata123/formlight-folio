@@ -20,11 +20,11 @@ void check_publication(const fs::path& root)
     write_file(assets / u8"空附件", "");
     write_file(content / "notes" / "picture.md",
                "+++\nurl = '手册/deep/page.html'\n+++\n# Picture\n\n![Pixel](../images/pixel.gif)\n");
-    write_file(content / "index.md", "[Picture](notes/picture.md) [Broken](missing.md)\n");
+    write_file(content / "entry.md", "[Picture](notes/picture.md) [Broken](missing.md)\n");
     write_file(content / "draft.md", "+++\ndraft = true\ndate = 2025-06-01\n+++\n# Draft");
     write_file(content / "about.md", "+++\ndraft = true\narticle = false\n+++\n# Draft page");
 
-    const auto expected = build_article_pages_from_site(root);
+    const auto expected = build_site_pages_from_site(root);
     require(expected && expected->diagnostics.size() == 1, "expected one broken link in the source site");
     const auto output = root / "public";
     fs::create_directory(output);
@@ -54,8 +54,8 @@ void check_publication(const fs::path& root)
     require(publish_site(root, preview, {.include_drafts = true}).has_value(), "draft preview failed");
     for (const auto name : {"draft.html", "about.html"})
         require(read_bytes(preview / name).contains("draft-badge"), std::format("missing draft badge in {}", name));
-    const auto live = read_bytes(preview / "index.html");
-    require(!live.contains("draft-badge") && live == read_bytes(output / "index.html"),
+    const auto live = read_bytes(preview / "entry.html");
+    require(!live.contains("draft-badge") && live == read_bytes(output / "entry.html"),
             "published article changed between preview and formal output");
 }
 

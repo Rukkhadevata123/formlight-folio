@@ -1,0 +1,39 @@
+<div class="home-content">
+    <header class="page-heading">
+        <h1>@(post.site_title)</h1>
+        @if (!post.description.empty())
+        <p>@(post.description)</p>
+        @endif
+    </header>
+    <div id="rf-articles" class="section-heading">
+        <h2 id="rf-articles-title">最新文章</h2>
+    </div>
+    <div class="home-grid without-profile">
+        <section class="home-feed" data-home-feed aria-labelledby="rf-articles-title" tabindex="-1">
+            <div data-page-content data-page="@(post.current)" aria-busy="false">
+                @if (post.cards.empty())
+                <p class="card empty-state">还没有文章。</p>
+                @endif
+                @if (!post.cards.empty())
+                <ul class="article-list">
+                    @for (const auto& card : post.cards)
+                    @include(article_card, card)
+                    @endfor
+                </ul>
+                @endif
+                @if (post.paginated)
+                <nav class="pagination" aria-label="文章列表分页">
+                    @if (!post.previous_href.empty())
+                    <a href="@(post.previous_href)#rf-articles" rel="prev" data-page="@(post.previous)">← 上一页</a>
+                    @endif
+                    <span aria-current="page">第 @(post.current) 页，共 @(post.total) 页</span>
+                    @if (!post.next_href.empty())
+                    <a href="@(post.next_href)#rf-articles" rel="next" data-page="@(post.next)">下一页 →</a>
+                    @endif
+                </nav>
+                @endif
+            </div>
+            <p class="pagination-status" data-pagination-status role="status" aria-live="polite"></p>
+        </section>
+    </div>
+</div>

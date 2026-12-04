@@ -7,11 +7,11 @@ int main(int argc, char* argv[])
     PostTemplate target = PostPage{};
     if (argc == 4 && std::string_view(argv[3]) == "--layout")
         target = PostLayout{};
-    else if (argc == 5 && std::string_view(argv[3]) == "--partial")
-        target = PostPartial{argv[4]};
+    else if ((argc == 5 || argc == 6) && std::string_view(argv[3]) == "--partial")
+        target = PostPartial{argv[4], argc == 6 ? argv[5] : "Post"};
     else if (argc != 3)
     {
-        std::cerr << "Usage: template_compiler <post-template> <output.cpp> [--layout | --partial <name>]\n";
+        std::cerr << "Usage: template_compiler <post-template> <output.cpp> [--layout | --partial <name> [model]]\n";
         return 2;
     }
 

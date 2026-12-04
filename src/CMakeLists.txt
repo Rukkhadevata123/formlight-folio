@@ -61,7 +61,8 @@ target_link_libraries(formlight_markdown PUBLIC formlight_inputs formlight_html 
 
 add_subdirectory(theme)
 add_library(formlight_site STATIC
-    site/article_pages.cpp
+    site/site_pages.cpp
+    site/home_pages.cpp
     site/content_directory.cpp
     site/publication/output_manifest.cpp
     site/publication/publication.cpp
@@ -71,11 +72,12 @@ add_library(formlight_site STATIC
     site/publication/publication_recovery.cpp
 )
 target_sources(formlight_site PUBLIC FILE_SET CXX_MODULES FILES
-    site/article_pages.cppm
+    site/site_pages.cppm
     site/publication/publication.cppm
     site/publication/publication_transaction.cppm
 )
 target_sources(formlight_site PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES
+    site/page_head.cppm
     site/publication/output_manifest.cppm
     site/publication/publication_io.cppm
 )

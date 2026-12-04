@@ -257,14 +257,16 @@ std::string compile_post_template(std::string_view source, std::string_view sour
         "namespace formlight::folio {\n";
     if (partial)
     {
+        if (!is_identifier(partial->model))
+            throw std::runtime_error(std::format("{}: invalid partial model", source_name));
         if (!is_identifier(partial->name))
             throw std::runtime_error(std::format("{}: invalid partial name '{}'", source_name, partial->name));
-        code += std::format("void render_partial_{}(HtmlWriter& out, const Post& post) {{\n", partial->name);
+        code += std::format("void render_partial_{}(HtmlWriter& out, const {}& post) {{\n", partial->name, partial->model);
     }
     else if (is_layout)
-        code += "void render_layout(HtmlWriter& out, const Post& post, PostBody& body) {\n";
+        code += "void render_layout(HtmlWriter& out, const PageLayout& post, const std::function<void()>& body) {\n";
     else
-        code += "static void render_article_body(HtmlWriter& out, const Post& post) {\n";
+        code += "void render_article_body(HtmlWriter& out, const Post& post) {\n";
     code += "    using namespace std::string_view_literals;\n";
 
     const auto filename = cpp_string_literal(source_name);
@@ -316,7 +318,7 @@ std::string compile_post_template(std::string_view source, std::string_view sour
                 throw std::runtime_error(std::format("{}:{}: duplicate @body (first on line {})",
                                                      source_name, line, *body_line));
             body_line = line;
-            statement = "body(out, post);";
+            statement = "body();";
         }
         else if (keyword == "@include")
             statement = partial_call(argument, blocks, partial, source_name, line);
@@ -333,12 +335,6 @@ std::string compile_post_template(std::string_view source, std::string_view sour
         throw std::runtime_error(std::format("{}: layout requires one @body", source_name));
     append_literal(code, source.substr(cursor));
     code += "}\n";
-    if (std::holds_alternative<PostPage>(target))
-    {
-        code += "void render_post(HtmlWriter& out, const Post& post) {\n"
-                "    render_layout(out, post, render_article_body);\n"
-                "}\n";
-    }
     code += "}\n";
     return code;
 }

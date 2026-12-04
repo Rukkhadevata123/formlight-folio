@@ -37,6 +37,8 @@ std::optional<std::string> source_target(std::string_view page, std::string_view
     return target;
 }
 
+} // namespace
+
 std::string relative_href(std::string_view from_page, std::string_view to_page)
 {
     // Strip shared directories before counting the levels back to the target.
@@ -55,8 +57,6 @@ std::string relative_href(std::string_view from_page, std::string_view to_page)
     append_url_path(href, to_page);
     return href;
 }
-
-} // namespace
 
 bool is_markdown_path(std::string_view path)
 {

@@ -1,5 +1,6 @@
-module formlight.folio.article_pages;
-import formlight.folio.content_urls;
+module formlight.folio.site_pages;
+import formlight.folio.page_head;
+import formlight.folio.article_links;
 import formlight.folio.markdown_content;
 import formlight.folio.post;
 import std;
@@ -8,7 +9,7 @@ namespace formlight::folio
 {
 namespace
 {
-std::expected<ArticleFrontmatterByPath, ArticlePageError> read_article_metadata(std::span<const ArticleSource> sources)
+std::expected<ArticleFrontmatterByPath, SitePageError> read_article_metadata(std::span<const ArticleSource> sources)
 {
     ArticleFrontmatterByPath metadata;
     for (const auto& source : sources)
@@ -28,33 +29,13 @@ const NamedLicense* effective_license(const ArticleFrontmatter& page, const Lice
     return std::get_if<NamedLicense>(inherits ? &site_license : &page.license);
 }
 
-PageHead make_page_head(const SiteConfig& site, const ArticleFrontmatter& page)
+std::string render_article(const ArticleFrontmatter& metadata, MarkdownContent content, const SiteConfig& site)
 {
-    PageHead head{.language = site.language, .site_title = site.title};
-    if (page.draft || !site.url)
-        return head;
-
-    head.canonical_url = *site.url;
-    if (page.output_path != "index.html")
-        append_url_path(head.canonical_url, page.output_path);
-    head.share_type = page.article ? "article" : "website";
-    const auto& description = page.description ? page.description : site.description;
-    if (description)
-        head.share_description = *description;
-    const auto& image = page.share_image ? page.share_image : site.share_image;
-    if (image)
-        head.share_image_url = is_external_url(*image) ? *image : *site.url + *image;
-    return head;
-}
-
-std::pair<std::string, std::string> render_article(const ArticleSource& source, ArticleFrontmatter metadata,
-                                                   const ArticleRoutes& routes, const SiteConfig& site)
-{
-    auto content = read_markdown_content(source.path, source.markdown, metadata.body_offset, &routes);
-    auto head = make_page_head(site, metadata);
-    Post post{.title = std::move(metadata.title), .html_content = std::move(content.body_html),
-              .tags = std::move(metadata.tags), .title_html = std::move(content.title_html),
-              .description = std::move(metadata.description).value_or(""), .draft = metadata.draft,
+    auto head = make_page_head(site, metadata.output_path, metadata.article ? "article" : "website",
+                               metadata.description, metadata.share_image, metadata.draft);
+    Post post{.title = metadata.title, .html_content = std::move(content.body_html),
+              .tags = metadata.tags, .title_html = std::move(content.title_html),
+              .description = metadata.description.value_or(""), .draft = metadata.draft,
               .head = std::move(head)};
     if (metadata.article && metadata.date)
         post.publication_date = std::format("{:%F}", *metadata.date);
@@ -71,39 +52,53 @@ std::pair<std::string, std::string> render_article(const ArticleSource& source, 
 
     HtmlWriter out;
     render_post(out, post);
-    return {std::move(metadata.output_path), std::move(out).take_string()};
+    return std::move(out).take_string();
 }
 }
 
-std::expected<ArticlePages, ArticlePageError> build_article_pages(
-    std::span<const ArticleSource> sources, const ArticlePageOptions& options, const SiteConfig& config)
+std::expected<SitePages, SitePageError> build_site_pages(
+    std::span<const ArticleSource> sources, const SitePageOptions& options, const SiteConfig& config)
 {
     auto metadata = read_article_metadata(sources);
     if (!metadata)
         return std::unexpected(std::move(metadata.error()));
-    const auto routes = make_article_routes(*metadata, options.include_drafts, options.static_files);
+    if (config.page_size < 1)
+        return std::unexpected("site.page_size must be positive");
+    const auto listed = [&](const auto& entry) {
+        return entry.second.article && (!entry.second.draft || options.include_drafts);
+    };
+    const auto count = static_cast<std::size_t>(std::ranges::count_if(*metadata, listed));
+    const auto paths = home_page_paths(count, static_cast<std::size_t>(config.page_size));
+    const auto routes = make_article_routes(*metadata, options.include_drafts, options.static_files, paths);
     if (!routes)
         return std::unexpected(routes.error());
 
-    ArticlePages result;
+    SitePages result;
     PublishedTargets published;
     for (const auto& path : options.static_files)
         published.add_file(path);
     for (const auto& path : options.additional_files)
         published.add_file(path);
 
+    std::vector<ListedArticle> articles;
+    articles.reserve(count);
     std::map<std::string_view, std::vector<MarkdownReference>> references;
     for (const auto& source : sources)
     {
-        auto& article = metadata->at(source.path);
+        const auto& article = metadata->at(source.path);
         if (article.draft && !options.include_drafts)
             continue;
 
         references.emplace(source.path, read_markdown_references(source.markdown, article.body_offset));
-        auto [output_path, html] = render_article(source, std::move(article), *routes, config);
-        published.add_page(output_path, html);
-        result.html_by_path.emplace(std::move(output_path), std::move(html));
+        auto content = read_markdown_content(source.path, source.markdown, article.body_offset, &*routes);
+        if (article.article)
+            articles.push_back({&article, relative_href(paths.front(), article.output_path), content.reading_minutes});
+        auto html = render_article(article, std::move(content), config);
+        published.add_page(article.output_path, html);
+        result.html_by_path.emplace(article.output_path, std::move(html));
     }
+
+    render_home_pages(result, published, articles, paths, config);
 
     for (const auto& [path, refs] : references)
     {

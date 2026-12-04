@@ -1,6 +1,6 @@
 #include "site_fixture.hpp"
 
-import formlight.folio.article_pages;
+import formlight.folio.site_pages;
 
 namespace
 {
@@ -19,17 +19,17 @@ void check_static_targets(const fs::path& root)
     write_file(assets / "manual" / "index.html", "<p>Manual</p>");
     write_file(assets / "download", "attachment");
 
-    const ArticlePageOptions options{.deployment_path = "/blog/", .additional_files = {"feed.xml"}};
+    const SitePageOptions options{.deployment_path = "/blog/", .additional_files = {"feed.xml"}};
     const std::string markdown =
         "+++\r\nurl = 'guides/deep/page.html'\r\n+++\r\n# Demo\r\n\r\n"
         "📷 ![图](../images/示意%20图.png)\r\n"
         "[manual](/blog/manual/) [file](../download) [feed](/blog/feed.xml)\r\n";
     write_file(content / "notes" / "page.md", markdown);
 
-    const auto present = build_article_pages_from_site(root, options);
+    const auto present = build_site_pages_from_site(root, options);
     require(present && present->diagnostics.empty(), "expected the image, directory index, attachment and feed to resolve");
     fs::rename(image, root / image.filename());
-    const auto removed = build_article_pages_from_site(root, options);
+    const auto removed = build_site_pages_from_site(root, options);
     require(removed && removed->diagnostics.size() == 1, "moving the image outside static/ should break only its link");
     const auto& issue = removed->diagnostics.front();
     const auto* missing = std::get_if<UnpublishedTarget>(&issue.target);
@@ -43,12 +43,12 @@ void check_static_targets(const fs::path& root)
 void check_static_root(const fs::path& root)
 {
     fs::create_directory(root / "content");
-    write_file(root / "content" / "index.md", "![missing](photo.png)");
-    const auto absent = build_article_pages_from_site(root);
+    write_file(root / "content" / "entry.md", "![missing](photo.png)");
+    const auto absent = build_site_pages_from_site(root);
     require(absent && absent->diagnostics.size() == 1, "an absent static/ should contribute no published files");
 
     write_file(root / "static", "regular file");
-    const auto invalid = build_article_pages_from_site(root);
+    const auto invalid = build_site_pages_from_site(root);
     require(!invalid && std::get<std::string>(invalid.error()).contains("static"), "expected an invalid static directory error");
 }
 } // namespace

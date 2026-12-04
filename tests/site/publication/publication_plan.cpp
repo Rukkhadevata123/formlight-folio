@@ -17,10 +17,9 @@ void check_renamed_article(const fs::path& root)
     fs::create_directories(content / "notes");
     fs::create_directory(assets);
     write_file(content / "notes" / "old.md", "# Guide");
-    write_file(content / "index.md", "# Home");
     write_file(content / "draft.md", "+++\ndraft = true\n+++\n");
     write_file(assets / u8"图.png", "old image");
-    ArticlePageOptions options{.additional_files = {"feed.xml"}, .static_files = {"virtual.css"}};
+    SitePageOptions options{.additional_files = {"feed.xml"}, .static_files = {"virtual.css"}};
 
     const auto first = plan_site_publication(root, output, options);
     require(first && first->added == Paths{"index.html", "notes/old.html", "图.png"} &&
@@ -55,10 +54,10 @@ void check_case_only_change(const fs::path& root)
     const auto plan = plan_site_publication(root, output);
     require(plan.has_value(), "expected a plan for a case-only change");
 #ifdef _WIN32
-    require(plan->retained == Paths{"notes/guide.html"} && plan->added.empty() && plan->stale.empty(),
+    require(plan->retained == Paths{"index.html", "notes/guide.html"} && plan->added.empty() && plan->stale.empty(),
             "Windows should retain the path with its current spelling");
 #else
-    require(plan->added == Paths{"notes/guide.html"} && plan->stale == Paths{"notes/Guide.html"} && plan->retained.empty(),
+    require(plan->added == Paths{"notes/guide.html"} && plan->stale == Paths{"notes/Guide.html"} && plan->retained == Paths{"index.html"},
             "Linux should distinguish case-only output changes");
 #endif
 }
@@ -69,16 +68,16 @@ void check_occupied_addition(const fs::path& root)
     const auto output = root / "public";
     const auto manifest = root / ".public.folio-manifest.json";
     fs::create_directories(content / "notes");
-    write_file(content / "index.md", "# First publication");
+    write_file(content / "entry.md", "# First publication");
     require(publish_site(root, output).has_value(), "expected an initial publication");
-    const auto old_page = read_bytes(output / "index.html");
+    const auto old_page = read_bytes(output / "entry.html");
     const auto old_manifest = read_bytes(manifest);
 
     fs::create_directory(output / "notes");
     const auto target = output / "notes" / "guide.html";
     write_file(target, "user file");
     write_file(content / "notes" / "guide.md", "# Guide");
-    write_file(content / "index.md", "# Revised");
+    write_file(content / "entry.md", "# Revised");
     const auto expect_conflict = [&](std::string_view reason)
     {
         const auto preview = plan_site_publication(root, output);
@@ -87,7 +86,7 @@ void check_occupied_addition(const fs::path& root)
         const auto& error = std::get<std::string>(preview.error());
         require(error.contains("notes/guide.html") && error.contains(reason) && error == std::get<std::string>(publish.error()),
                 std::format("expected the same path-specific conflict from both entry points, got {}", error));
-        require(read_bytes(manifest) == old_manifest && read_bytes(output / "index.html") == old_page,
+        require(read_bytes(manifest) == old_manifest && read_bytes(output / "entry.html") == old_page,
                 "preflight changed the previous publication");
     };
     expect_conflict("occupied");
@@ -95,7 +94,7 @@ void check_occupied_addition(const fs::path& root)
 
     fs::rename(target, output / "notes" / "mine.txt");
     const auto clear = plan_site_publication(root, output);
-    require(clear && clear->added == Paths{"notes/guide.html"} && clear->retained == Paths{"index.html"},
+    require(clear && clear->added == Paths{"notes/guide.html"} && clear->retained == Paths{"entry.html", "index.html"},
             "a sibling user file should leave the addition available");
     fs::create_directory(target);
     expect_conflict("occupied");

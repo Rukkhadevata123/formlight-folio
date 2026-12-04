@@ -23,7 +23,7 @@ void check_inventory(const fs::path& root)
     write_file(root / "content" / "draft.md", "+++\ndraft = true\n+++\n");
     write_file(root / "static" / "attachment", "");
     write_file(root / "static" / u8"图片/a b.png", "image");
-    ArticlePageOptions options{.additional_files = {"feed.xml"}, .static_files = {"virtual.css"}};
+    SitePageOptions options{.additional_files = {"feed.xml"}, .static_files = {"virtual.css"}};
 
     for (const auto* name : {"public", "second"})
     {
@@ -32,7 +32,7 @@ void check_inventory(const fs::path& root)
         require(result && result->size() == 1, "a link warning should still allow a successful publication");
         const auto bytes = read_manifest(root / std::format(".{}.folio-manifest.json", name));
         const auto paths = nlohmann::json::parse(bytes).get<std::vector<std::string>>();
-        require(paths == std::vector<std::string>{"attachment", "docs/guide.html", "图片/a b.png"},
+        require(paths == std::vector<std::string>{"attachment", "docs/guide.html", "index.html", "图片/a b.png"},
                 "expected sorted relative output paths for published articles and physical static files");
 
         std::vector<std::string> actual;
@@ -67,8 +67,8 @@ void check_commit_failure(const fs::path& root)
     require(!publish_site(root, output) && !fs::exists(manifest), "a failed page write should leave no success manifest");
     fs::remove(root / "content" / "z.md");
     fs::remove(root / "content" / "a.md");
-    require(publish_site(root, output).has_value() && fs::is_empty(output), "expected an empty publication on retry");
-    require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json::array(), "expected an empty manifest array");
+    require(publish_site(root, output).has_value() && fs::exists(output / "index.html"), "expected the empty site home on retry");
+    require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json::array({"index.html"}), "expected a home-only manifest array");
 }
 
 void check_previous_manifest(const fs::path& root)
@@ -111,7 +111,8 @@ void check_previous_manifest(const fs::path& root)
     {
         write_file(manifest, json);
         require(publish_site(root, output).has_value(), "a valid previous manifest should allow repeat publication");
-        require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json::array(), "expected an empty current inventory");
+        require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json::array({"index.html"}), "expected a home-only current inventory");
+        fs::remove(output / "index.html"); // Each sample describes an independent previous publication.
     };
 #ifndef _WIN32
     check_valid(R"(["Ä.html","ä.HTML"])");

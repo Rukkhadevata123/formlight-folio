@@ -23,33 +23,33 @@ void republish(const fs::path& root)
     const auto manifest = root / ".public.folio-manifest.json";
     fs::create_directories(content / "notes");
     fs::create_directory(assets);
-    write_file(content / "index.md", "# Old home");
+    write_file(content / "entry.md", "# Old home");
     write_file(content / "notes" / "old.md", "# Old name");
     write_file(assets / "obsolete", "old attachment");
     write_file(assets / "image.png", "old image");
     require(publish_site(root, output).has_value(), "first publication failed");
 
     const auto old_manifest = read_bytes(manifest);
-    const auto old_home = read_bytes(output / "index.html");
+    const auto old_home = read_bytes(output / "entry.html");
     write_file(output / "notes" / "mine.txt", "keep this");
     fs::rename(content / "notes" / "old.md", content / "notes" / "new.md");
-    write_file(content / "index.md", "# New home");
+    write_file(content / "entry.md", "# New home");
     fs::remove(assets / "obsolete");
     write_file(assets / "image.png", "new image");
     write_file(assets / "recreated", "new file");
-    const auto expected = build_article_pages_from_site(root);
+    const auto expected = build_site_pages_from_site(root);
     require(expected.has_value(), "could not render the revised articles");
 
     const auto result = publish_site(root, output);
     require(result.has_value(), "second publication failed");
     for (const auto& [name, html] : expected->html_by_path)
         require(read_bytes(output / name) == html, "incorrect published HTML");
-    require(read_bytes(output / "index.html") != old_home && read_bytes(output / "image.png") == "new image",
+    require(read_bytes(output / "entry.html") != old_home && read_bytes(output / "image.png") == "new image",
             "retained outputs were not replaced");
     require(!fs::exists(output / "notes" / "old.html") && !fs::exists(output / "obsolete"), "stale outputs survived");
     require(read_bytes(output / "notes" / "mine.txt") == "keep this", "untracked sibling was modified");
     const auto files = nlohmann::json::parse(read_bytes(manifest));
-    require(files == nlohmann::json::array({"image.png", "index.html", "notes/new.html", "recreated"}) &&
+    require(files == nlohmann::json::array({"entry.html", "image.png", "index.html", "notes/new.html", "recreated"}) &&
             read_bytes(manifest) != old_manifest, "incorrect replacement manifest");
 
     fs::remove(output / "recreated");
@@ -70,6 +70,11 @@ void check_failed_manifest_commit(const fs::path& root)
     write_file(assets / "stale", "restore me");
     write_file(assets / std::string(120, 'b'), "");
     write_file(assets / std::string(120, 'c'), "");
+#ifndef _WIN32
+    // Keep the inventory larger than every staged file, including the generated home page.
+    for (int i = 0; i < 40; ++i)
+        write_file(assets / (std::string(120, 'd') + std::to_string(i)), "");
+#endif
     require(publish_site(root, output).has_value(), "initial publication for rollback failed");
     const auto previous = read_bytes(manifest);
     write_file(output / "mine", "user data");
@@ -85,11 +90,11 @@ void check_failed_manifest_commit(const fs::path& root)
     const auto failed = publish_site(root, output);
     fs::permissions(manifest, permissions);
 #else
-    // Only the final inventory exceeds 256 bytes; the pending record and staged files fit.
+    // Only the final inventory exceeds 4096 bytes; the pending record and staged files fit.
     struct rlimit original{};
     require(getrlimit(RLIMIT_FSIZE, &original) == 0, "cannot read file size limit");
     const auto handler = std::signal(SIGXFSZ, SIG_IGN);
-    const struct rlimit limit{256, original.rlim_max};
+    const struct rlimit limit{4096, original.rlim_max};
     require(handler != SIG_ERR && setrlimit(RLIMIT_FSIZE, &limit) == 0, "cannot set test file size limit");
     const auto failed = publish_site(root, output);
     require(setrlimit(RLIMIT_FSIZE, &original) == 0, "cannot restore file size limit");
@@ -108,11 +113,11 @@ void check_failed_manifest_commit(const fs::path& root)
 void check_publication_lock(const fs::path& root)
 {
     fs::create_directory(root / "content");
-    const auto article = root / "content" / "index.md";
+    const auto article = root / "content" / "entry.md";
     const auto output = root / "public";
     write_file(article, "# Before");
     require(publish_site(root, output).has_value(), "initial publication for the lock test failed");
-    const auto before = read_bytes(output / "index.html");
+    const auto before = read_bytes(output / "entry.html");
     write_file(article, "# After");
 
     const auto path = root / ".public.folio-manifest.json.lock";
@@ -127,9 +132,9 @@ void check_publication_lock(const fs::path& root)
     const auto busy = publish_site(root, output / ".");
     close(fd);
 #endif
-    require(!busy && std::get<std::string>(busy.error()).contains("lock") && read_bytes(output / "index.html") == before,
+    require(!busy && std::get<std::string>(busy.error()).contains("lock") && read_bytes(output / "entry.html") == before,
             "a contending writer changed the publication");
-    require(publish_site(root, output).has_value() && read_bytes(output / "index.html") != before,
+    require(publish_site(root, output).has_value() && read_bytes(output / "entry.html") != before,
             "a retry should acquire the released lock");
 }
 }

@@ -3,18 +3,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    @if (post.head.site_title.empty())
     <title>@(post.title)</title>
-    @endif
-    @if (!post.head.site_title.empty())
-    <title>@(post.title) — @(post.head.site_title)</title>
-    @endif
     @if (!post.description.empty())
     <meta name="description" content="@(post.description)">
     @endif
     @if (!post.head.canonical_url.empty())
     <link rel="canonical" href="@(post.head.canonical_url)">
-    <meta property="og:title" content="@(post.title)">
+    <meta property="og:title" content="@(post.share_title)">
     <meta property="og:type" content="@(post.head.share_type)">
     <meta property="og:url" content="@(post.head.canonical_url)">
     <meta property="og:site_name" content="@(post.head.site_title)">
@@ -27,7 +22,7 @@
     @endif
 </head>
 <body>
-<main>
+<main id="rf-main" tabindex="-1" class="@(post.css_class)">
     @body
 </main>
 </body>

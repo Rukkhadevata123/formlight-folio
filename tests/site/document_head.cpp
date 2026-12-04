@@ -48,14 +48,14 @@ void check_published_heads(const fs::path& root)
     const auto content = root / "content";
     const auto output = root / "public";
     fs::create_directory(content);
-    write_file(content / "index.md", "# Home");
+    write_file(content / "entry.md", "# Home");
     write_file(content / "note.md", "+++\ntitle = 'A & B'\ndescription = '\"Read\" <this>'\n"
                "url = '书/a b.html'\nshare_image = 'https://cdn.example/cover.png?a=1&b=2'\n+++\n# Body heading");
     write_file(content / "about.md", "+++\narticle = false\nurl = 'info/index.html'\n+++");
     write_file(content / "draft.md", "+++\ndraft = true\ndescription = 'Preview'\n+++");
 
     require(publish_site(root, output).has_value(), "default publication failed");
-    check_head(output / "index.html", {"zh-CN", "index — Formlight Folio"});
+    check_head(output / "entry.html", {"zh-CN", "entry — Formlight Folio"});
     check_head(output / u8"书/a b.html", {"zh-CN", "A &amp; B — Formlight Folio", "&quot;Read&quot; &lt;this&gt;"});
 
     write_file(root / "folio.toml", "[site]\ntitle = 'News & Notes'\nlanguage = 'en-GB'\nurl = 'https://example.org/blog'\n"
@@ -63,19 +63,21 @@ void check_published_heads(const fs::path& root)
     require(publish_site(root, output, {.include_drafts = true}).has_value(), "configured preview failed");
     constexpr string_view site = "News &amp; Notes";
     constexpr string_view image = "https://example.org/blog/img/%E5%B0%81%20%E9%9D%A2.png?v=2";
-    check_head(output / "index.html", {"en-GB", "index — News &amp; Notes", {}, "https://example.org/blog/",
-               "index", "article", site, "Site summary", image});
+    check_head(output / "entry.html", {"en-GB", "entry — News &amp; Notes", {}, "https://example.org/blog/entry.html",
+               "entry", "article", site, "Site summary", image});
     check_head(output / "info/index.html", {"en-GB", "about — News &amp; Notes", {}, "https://example.org/blog/info/index.html",
                "about", "website", site, "Site summary", image});
     check_head(output / u8"书/a b.html", {"en-GB", "A &amp; B — News &amp; Notes", "&quot;Read&quot; &lt;this&gt;",
                "https://example.org/blog/%E4%B9%A6/a%20b.html", "A &amp; B", "article", site,
                "&quot;Read&quot; &lt;this&gt;", "https://cdn.example/cover.png?a=1&amp;b=2"});
+    check_head(output / "index.html", {"en-GB", site, "Site summary", "https://example.org/blog/",
+               site, "website", site, "Site summary", image});
     check_head(output / "draft.html", {"en-GB", "draft — News &amp; Notes", "Preview"});
 
     write_file(root / "folio.toml", "[site]\nurl = 'https://example.org'\n");
     require(publish_site(root, output).has_value(), "publication without sharing defaults failed");
-    check_head(output / "index.html", {"zh-CN", "index — Formlight Folio", {}, "https://example.org/",
-               "index", "article", "Formlight Folio"});
+    check_head(output / "entry.html", {"zh-CN", "entry — Formlight Folio", {}, "https://example.org/entry.html",
+               "entry", "article", "Formlight Folio"});
 }
 }
 

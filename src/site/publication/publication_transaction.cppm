@@ -1,5 +1,5 @@
 export module formlight.folio.publication:transaction;
-import formlight.folio.article_pages;
+import formlight.folio.site_pages;
 import std;
 
 namespace formlight::folio

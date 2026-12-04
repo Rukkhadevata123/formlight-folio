@@ -1,0 +1,31 @@
+<li class="card post-card @(post.classes)">
+    @if (post.star || post.draft || !post.categories.empty() || !post.date.empty())
+    <div class="post-card-top">
+        @if (post.star)
+        <span class="tonal-badge tertiary">★ 精选</span>
+        @endif
+        @if (post.draft)
+        <span class="tonal-badge draft-badge">草稿</span>
+        @endif
+        @for (const auto& category : post.categories)
+        <a class="tonal-badge">@(category)</a>
+        @endfor
+        @if (!post.date.empty())
+        <time class="article-date" datetime="@(post.date)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            @(post.date)
+        </time>
+        @endif
+    </div>
+    @endif
+    <h3><a href="@(post.href)">@(post.title)</a></h3>
+    @if (!post.description.empty())
+    <p class="article-description">@(post.description)</p>
+    @endif
+    <div class="meta">
+        @for (const auto& tag : post.tags)
+        <a class="tag-chip">#@(tag)</a>
+        @endfor
+        <span class="reading-min">@(post.minutes) min</span>
+    </div>
+</li>

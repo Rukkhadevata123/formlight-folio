@@ -13,7 +13,7 @@ void validate_content_positions(std::string_view source, std::string_view source
                                 std::span<const ContentDirective> directives);
 export struct PostPage {};
 export struct PostLayout {};
-export struct PostPartial { std::string_view name; };
+export struct PostPartial { std::string_view name; std::string_view model = "Post"; };
 export using PostTemplate = std::variant<PostPage, PostLayout, PostPartial>;
 
 export std::string compile_post_template(std::string_view source, std::string_view source_name,

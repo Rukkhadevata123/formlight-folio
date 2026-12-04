@@ -1,6 +1,6 @@
 #include "site_fixture.hpp"
 
-import formlight.folio.article_pages;
+import formlight.folio.site_pages;
 
 namespace
 {
@@ -10,48 +10,48 @@ using namespace formlight::folio;
 void check_directory_build(const fs::path& root)
 {
     const auto content = root / "content";
-    const auto missing = build_article_pages_from_site(root);
+    const auto missing = build_site_pages_from_site(root);
     require(!missing && std::get<std::string>(missing.error()).contains("content"), "expected a missing content error");
 
     fs::create_directories(content / "notes");
     write_file(root / "outside.md", "+++\ndraft = 9\n");
     write_file(content / "notes" / "skip.txt", "+++\ndraft = 9\n");
-    const auto empty = build_article_pages_from_site(root);
-    require(empty && empty->html_by_path.empty() && empty->diagnostics.empty(), "expected an empty article collection");
+    const auto empty = build_site_pages_from_site(root);
+    require(empty && empty->html_by_path.size() == 1 && empty->html_by_path.contains("index.html") && empty->diagnostics.empty(), "expected an empty article collection");
 
     const auto guide_file = content / u8"notes/指南.MD";
     std::array sources{
-        ArticleSource{"index.md", "# Home\r\n\r\n[footnote](notes/指南.MD#fn:1)\r\n"},
+        ArticleSource{"entry.md", "# Home\r\n\r\n[footnote](notes/指南.MD#fn:1)\r\n"},
         ArticleSource{"notes/指南.MD", "+++\nurl = 'manual/guide.html'\n+++\n# Guide\n\nNote[^a].\n\n[^a]: End.\n"}};
     write_file(guide_file, sources[1].markdown);
-    write_file(content / "index.md", sources[0].markdown);
+    write_file(content / "entry.md", sources[0].markdown);
 
-    const auto valid = build_article_pages_from_site(root);
-    require(valid && valid->html_by_path.size() == 2 && valid->diagnostics.empty(), "expected two linked article pages");
-    require(valid->html_by_path.at("index.html").contains("href=\"./manual/guide.html#fn:1\""),
+    const auto valid = build_site_pages_from_site(root);
+    require(valid && valid->html_by_path.size() == 3 && valid->diagnostics.empty(), "expected two linked article pages");
+    require(valid->html_by_path.at("entry.html").contains("href=\"./manual/guide.html#fn:1\""),
             "the Unicode source path should resolve to the custom URL");
 
     sources[0].markdown += "📖 [wrong](notes/指南.MD#fn:2)\r\n";
     sources[1].markdown += "\n![logo](/blog/logo.png) [missing](none.md)\n";
-    write_file(content / "index.md", sources[0].markdown);
+    write_file(content / "entry.md", sources[0].markdown);
     write_file(guide_file, sources[1].markdown);
-    ArticlePageOptions options{.deployment_path = "/blog/", .additional_files = {"logo.png"}};
-    const auto disk = build_article_pages_from_site(root, options);
-    const auto memory = build_article_pages(sources, options);
+    SitePageOptions options{.deployment_path = "/blog/", .additional_files = {"logo.png"}};
+    const auto disk = build_site_pages_from_site(root, options);
+    const auto memory = build_site_pages(sources, options);
     require(disk && memory && disk->html_by_path == memory->html_by_path, "disk and memory builds should render identical HTML");
     const auto& issues = disk->diagnostics;
     require(issues.size() == 2 && std::ranges::equal(issues, memory->diagnostics, {},
             &LinkTargetDiagnostic::format, &LinkTargetDiagnostic::format), "expected the same two diagnostics in source order");
     const auto& first = issues.front();
-    require(first.source_path == "index.md" && first.reference.line == 4 && first.reference.column == 4 &&
+    require(first.source_path == "entry.md" && first.reference.line == 4 && first.reference.column == 4 &&
             first.reference.byte_offset == sources[0].markdown.find("[wrong]"), "expected original CRLF offset and UTF-16 column");
     require(std::get<MissingAnchor>(first.target).id == "fn:2", "expected the missing footnote diagnostic");
     require(issues.back().source_path == "notes/指南.MD", "expected a content-relative UTF-8 source path");
 
     write_file(guide_file, "+++\ndraft = 9\n+++\n");
-    write_file(content / "index.md", "+++\ndraft = 8\n+++\n");
-    const auto invalid = build_article_pages_from_site(root);
-    require(!invalid && std::get<FrontmatterError>(invalid.error()).source_path == "index.md",
+    write_file(content / "entry.md", "+++\ndraft = 8\n+++\n");
+    const auto invalid = build_site_pages_from_site(root);
+    require(!invalid && std::get<FrontmatterError>(invalid.error()).source_path == "entry.md",
             "expected the first frontmatter error in source-path order");
 }
 } // namespace

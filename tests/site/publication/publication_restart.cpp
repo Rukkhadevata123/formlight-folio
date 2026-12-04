@@ -48,15 +48,15 @@ void retry_renames()
     publish();
     require(!fs::exists(output / "a.html") && !fs::exists(output / "z.html"), "stale pages survived recovery");
 
-    const auto pages = build_article_pages_from_site(fs::current_path());
-    require(pages && pages->html_by_path.size() == 2, "expected two renamed articles");
+    const auto pages = build_site_pages_from_site(fs::current_path());
+    require(pages && pages->html_by_path.size() == 3, "expected two renamed articles");
     for (const auto& [path, html] : pages->html_by_path)
         require(read_bytes(output / path) == html, "incorrect recovered page");
 
     require(read_bytes(output / "mine.txt") == "user bytes", "recovery changed an unmanaged file");
-    require(nlohmann::json::parse(read_bytes(manifest)) == nlohmann::json::array({"new-a.html", "new-z.html"}),
+    require(nlohmann::json::parse(read_bytes(manifest)) == nlohmann::json::array({"index.html", "new-a.html", "new-z.html"}),
             "incorrect final manifest");
-    require(std::ranges::distance(fs::directory_iterator(output)) == 3, "unexpected files after recovery");
+    require(std::ranges::distance(fs::directory_iterator(output)) == 4, "unexpected files after recovery");
     require(!fs::exists(pending), "pending record survived a successful retry");
 
     for (const fs::path fresh : {"fresh-a", "fresh-b"})

@@ -14,5 +14,6 @@ export using StaticFilePaths = std::set<std::string, std::less<>>;
 // Keep every article addressable. Check published articles and static files for output conflicts.
 export std::expected<ArticleRoutes, std::string> make_article_routes(const ArticleFrontmatterByPath& pages,
                                                                      bool include_drafts = false,
-                                                                     const StaticFilePaths& static_files = {});
+                                                                     const StaticFilePaths& static_files = {},
+                                                                     std::span<const std::string> generated_pages = {});
 }

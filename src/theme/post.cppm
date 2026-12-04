@@ -33,7 +33,35 @@ export struct Post
 };
 
 export void render_post(HtmlWriter& out, const Post& post);
-using PostBody = void(HtmlWriter&, const Post&);
-void render_layout(HtmlWriter& out, const Post& post, PostBody& body);
+export struct PageLayout
+{
+    const PageHead& head;
+    std::string_view title;
+    std::string_view share_title;
+    std::string_view description;
+    std::string_view css_class;
+};
+
+export struct ArticleCard
+{
+    std::string href, classes, date, minutes;
+    std::string_view title, description;
+    std::span<const std::string> categories, tags;
+    bool star, draft;
+};
+
+export struct HomePage
+{
+    std::string_view site_title, description;
+    std::vector<ArticleCard> cards;
+    std::string current, total, previous, next, previous_href, next_href;
+    bool paginated;
+};
+
+export void render_home(HtmlWriter& out, const HomePage& home, const PageLayout& layout);
+void render_layout(HtmlWriter& out, const PageLayout& post, const std::function<void()>& body);
+void render_article_body(HtmlWriter& out, const Post& post);
+void render_partial_home(HtmlWriter& out, const HomePage& post);
+void render_partial_article_card(HtmlWriter& out, const ArticleCard& post);
 void render_partial_sidebar(HtmlWriter& out, const Post& post);
 }

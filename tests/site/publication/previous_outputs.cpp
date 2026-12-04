@@ -16,7 +16,6 @@ void check_previous_output(const fs::path& root, bool stale)
     const auto manifest = root / ".public.folio-manifest.json";
     fs::create_directories(source.parent_path());
     write_file(source, "# Guide");
-    write_file(root / "content" / "index.md", "# Home");
     require(publish_site(root, output).has_value(), "expected an initial publication");
     const auto original_manifest = read_bytes(manifest);
     const auto original_home = read_bytes(output / "index.html");

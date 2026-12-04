@@ -1,5 +1,5 @@
 import std;
-import formlight.folio.article_pages;
+import formlight.folio.site_pages;
 
 namespace
 {
@@ -15,11 +15,11 @@ bool check_order_and_drafts()
                               "[back](a.md#a) [typo](a.md#wrong)\n\n[^x]: End.\n"},
         ArticleSource{"draft.md", "+++\ndraft = true\nurl = 'preview/draft.html'\n+++\n"
                                   "# Draft\n\n[broken](missing.md)\n"}};
-    ArticlePageOptions options{.deployment_path = "/blog/", .additional_files = {"img/chart.png"}};
-    const auto forward = build_article_pages(sources, options);
+    SitePageOptions options{.deployment_path = "/blog/", .additional_files = {"img/chart.png"}};
+    const auto forward = build_site_pages(sources, options);
     std::ranges::reverse(sources);
-    const auto reverse = build_article_pages(sources, options);
-    if (!forward || !reverse || forward->html_by_path != reverse->html_by_path || forward->html_by_path.size() != 2)
+    const auto reverse = build_site_pages(sources, options);
+    if (!forward || !reverse || forward->html_by_path != reverse->html_by_path || forward->html_by_path.size() != 3)
     {
         std::cerr << "The published HTML should be identical in either render order\n";
         return false;
@@ -50,7 +50,7 @@ bool check_order_and_drafts()
         return false;
 
     options.include_drafts = true;
-    const auto preview = build_article_pages(sources, options);
+    const auto preview = build_site_pages(sources, options);
     if (!preview || !preview->html_by_path.contains("preview/draft.html") || preview->diagnostics.size() != 3)
         return false;
     return preview->diagnostics[0].format() == issues[0].format() &&
@@ -130,8 +130,8 @@ bool check_page_headers()
     config.description = "Site summary";
     for (const auto& [source, description, metadata] : examples)
     {
-        const auto pages = build_article_pages(std::span(&source, 1), {.include_drafts = true}, config);
-        if (!pages || pages->html_by_path.size() != 1)
+        const auto pages = build_site_pages(std::span(&source, 1), {.include_drafts = true}, config);
+        if (!pages || pages->html_by_path.size() != 2)
         {
             std::cerr << "Expected one page for " << source.path << '\n';
             return false;
@@ -142,7 +142,7 @@ bool check_page_headers()
         if (!metadata.empty())
             expected += std::format(R"(<div class="article-meta-bar">{}</div>)", metadata);
 
-        const auto actual = header_after_title(pages->html_by_path.begin()->second);
+        const auto actual = header_after_title(pages->html_by_path.at(std::filesystem::path(source.path).replace_extension(".html").string()));
         if (actual != expected)
         {
             std::cerr << source.path << "\nExpected: " << expected << "\nActual: " << actual << '\n';
@@ -155,15 +155,15 @@ bool check_page_headers()
 bool check_input_errors()
 {
     std::array sources{ArticleSource{"one.md", ""}, ArticleSource{"two.md", "+++\nurl = 'one.html'\n+++\n"}};
-    const auto conflict = build_article_pages(sources);
+    const auto conflict = build_site_pages(sources);
     if (conflict || !std::holds_alternative<std::string>(conflict.error()))
         return false;
     sources[1] = sources[0];
-    const auto duplicate = build_article_pages(sources);
+    const auto duplicate = build_site_pages(sources);
     if (duplicate || !std::holds_alternative<std::string>(duplicate.error()))
         return false;
     sources[1] = {"bad.md", "+++\ndraft = 1\n+++\n"};
-    const auto invalid = build_article_pages(sources);
+    const auto invalid = build_site_pages(sources);
     if (invalid)
         return false;
     const auto* error = std::get_if<FrontmatterError>(&invalid.error());

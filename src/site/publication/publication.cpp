@@ -38,8 +38,8 @@ void stage_files(const SiteOutput& site, const fs::path& assets, const fs::path&
 
 } // namespace
 
-std::expected<PublicationPlan, ArticlePageError> plan_site_publication(
-    const fs::path& site_root, const fs::path& output_directory, ArticlePageOptions options)
+std::expected<PublicationPlan, SitePageError> plan_site_publication(
+    const fs::path& site_root, const fs::path& output_directory, SitePageOptions options)
 {
     auto site = build_site_output(site_root, std::move(options));
     if (!site)
@@ -58,8 +58,8 @@ std::expected<PublicationPlan, ArticlePageError> plan_site_publication(
     }
 }
 
-std::expected<std::vector<LinkTargetDiagnostic>, ArticlePageError> publish_site(
-    const fs::path& site_root, const fs::path& output_directory, ArticlePageOptions options)
+std::expected<std::vector<LinkTargetDiagnostic>, SitePageError> publish_site(
+    const fs::path& site_root, const fs::path& output_directory, SitePageOptions options)
 {
     auto site = build_site_output(site_root, std::move(options));
     if (!site)
