@@ -1,5 +1,5 @@
 import std;
-import formlight.folio.article_links;
+import formlight.folio.link_diagnostics;
 import formlight.folio.markdown_content;
 import formlight.folio.post;
 
@@ -50,9 +50,12 @@ bool check_article_page()
     render_post(out, post);
 
     const auto& path = routes.at(std::string(page));
-    const PageAnchors pages{{path, read_html_anchors(out.view())}};
+    PublishedTargets published;
+    published.add_page(path, "<i id='literal'></i>");
+    published.add_page(path, out.view()); // Replace obsolete anchors with the final page.
+    published.add_file(path);             // Registering its path again must retain the inventory.
     const auto refs = read_markdown_references(source);
-    const auto issues = check_link_targets(routes, {path}, page, refs, "/", pages);
+    const auto issues = published.check_links(routes, page, refs);
     if (issues.size() == 2 && issues[0].reference.target == "#fn:2" && issues[1].reference.target == "#literal" &&
         std::holds_alternative<MissingAnchor>(issues[0].target) && std::holds_alternative<MissingAnchor>(issues[1].target))
         return true;

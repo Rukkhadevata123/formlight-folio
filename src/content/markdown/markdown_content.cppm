@@ -1,6 +1,6 @@
 export module formlight.folio.markdown_content;
 export import formlight.folio.html_writer;
-import formlight.folio.article_links;
+import formlight.folio.article_routes;
 import std;
 
 namespace formlight::folio
@@ -26,8 +26,6 @@ export struct MarkdownContent
     std::uint64_t reading_minutes = 1;
     HtmlFragment title_html{};
     HtmlFragment body_html{};
-
-    std::set<std::string, std::less<>> heading_ids() const;
 };
 
 // With routes, source_path is the content-relative route key for the referring article.

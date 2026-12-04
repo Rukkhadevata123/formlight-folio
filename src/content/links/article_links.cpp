@@ -1,6 +1,3 @@
-module;
-#include "md4c.h"
-
 module formlight.folio.article_links;
 import formlight.folio.content_urls;
 import std;
@@ -59,55 +56,6 @@ std::string relative_href(std::string_view from_page, std::string_view to_page)
     return href;
 }
 
-bool equal_ignoring_case(std::string_view left, std::string_view right)
-{
-    if (!std::in_range<MD_SIZE>(left.size()) || !std::in_range<MD_SIZE>(right.size()))
-        return false;
-    return md_equal_caseless(left.data(), static_cast<MD_SIZE>(left.size()),
-                             right.data(), static_cast<MD_SIZE>(right.size())) != 0;
-}
-
-// Successful views borrow the path stored in the published file set.
-std::expected<std::string_view, UnpublishedTarget> find_published_file(const PublishedFiles& files, std::string path)
-{
-    if (const auto file = files.find(path); file != files.end())
-        return *file;
-
-    auto index = path;
-    if (!index.empty() && !index.ends_with('/'))
-        index += '/';
-    index += "index.html";
-    if (const auto file = files.find(index); file != files.end())
-        return *file;
-
-    UnpublishedTarget issue{std::move(path), {}};
-    for (const auto& file : files)
-        if (equal_ignoring_case(file, issue.output_path) || equal_ignoring_case(file, index))
-            issue.published_spellings.push_back(file);
-    return std::unexpected(std::move(issue));
-}
-
-std::optional<MissingAnchor> missing_anchor(const PageAnchors& pages, std::string_view page,
-                                            const MarkdownReference& reference)
-{
-    const auto hash = reference.target.find('#');
-    if (reference.kind != ReferenceKind::link || hash == std::string::npos)
-        return std::nullopt;
-    const auto entry = pages.find(page);
-    if (entry == pages.end())
-        return std::nullopt;
-
-    auto fragment = std::string_view(reference.target).substr(hash + 1);
-    // Browsers handle a text directive separately from the element ID.
-    fragment = fragment.substr(0, fragment.find(":~:"));
-    if (fragment.empty())
-        return std::nullopt;
-    auto id = percent_decode(fragment).value(); // The caller validated the URL suffix.
-    if (entry->second.contains(id) || equal_ignoring_case(id, "top"))
-        return std::nullopt;
-    return MissingAnchor{std::string(page), std::move(id)};
-}
-
 bool is_markdown_path(std::string_view path)
 {
     if (path.size() < 3)
@@ -150,93 +98,4 @@ ArticleLink resolve_article_link(const ArticleRoutes& routes, std::string_view s
     return {std::move(href), std::move(output)};
 }
 
-std::string LinkTargetDiagnostic::format() const
-{
-    const auto kind = reference.kind == ReferenceKind::image ? "image" : "link";
-    auto message = std::format("{}({},{}): warning: {} target '{}' ", source_path, reference.line,
-                               reference.column, kind, reference.target);
-    if (const auto* invalid = std::get_if<InvalidLocalUrl>(&target))
-        return message + invalid->reason;
-    if (const auto* outside = std::get_if<OutsideDeployment>(&target))
-        return message + std::format("resolves to '{}' outside deployment path '{}'",
-                                     outside->host_path, outside->deployment_path);
-
-    if (const auto* anchor = std::get_if<MissingAnchor>(&target))
-        return message + std::format("has no matching anchor in '{}'", anchor->output_path);
-
-    const auto& [output_path, published_spellings] = std::get<UnpublishedTarget>(target);
-    if (published_spellings.empty())
-        return message + std::format("is not published (output '{}')", output_path);
-
-    auto paths = published_spellings | std::views::join_with(std::string_view("', '"));
-    return message + std::format("differs in case from published {} '{}'",
-                                 published_spellings.size() == 1 ? "path" : "paths",
-                                 paths | std::ranges::to<std::string>());
-}
-
-std::vector<LinkTargetDiagnostic> check_link_targets(const ArticleRoutes& routes,
-    const PublishedFiles& published_files, std::string_view source_page,
-    std::span<const MarkdownReference> references, std::string_view deployment_path, const PageAnchors& page_anchors)
-{
-    if (!deployment_path.starts_with('/') || !deployment_path.ends_with('/'))
-        throw std::invalid_argument("Deployment path must start and end with '/'");
-
-    const auto from = routes.find(source_page);
-    if (from == routes.end() || source_page.empty())
-        throw std::invalid_argument("Referring article has no output route: " + std::string(source_page));
-
-    std::string mount;
-    append_url_path(mount, deployment_path);
-    auto page_directory = mount;
-    const std::string_view published_page = from->second;
-    append_url_path(page_directory, published_page.substr(0, published_page.find_last_of('/') + 1));
-
-    std::vector<LinkTargetDiagnostic> diagnostics;
-    for (const auto& reference : references)
-    {
-        const std::string_view target = reference.target;
-        const auto path = target.substr(0, target.find_first_of("?#"));
-        if (is_external_url(path))
-            continue;
-        if (!valid_percent_escapes(target.substr(path.size())))
-        {
-            diagnostics.push_back({std::string(source_page), reference, InvalidLocalUrl{"contains a malformed percent escape"}});
-            continue;
-        }
-        if (path.empty())
-        {
-            if (auto anchor = missing_anchor(page_anchors, published_page, reference))
-                diagnostics.push_back({std::string(source_page), reference, std::move(*anchor)});
-            continue;
-        }
-
-        auto output = resolve_article_link(routes, source_page, reference).output_path;
-        if (!output)
-        {
-            auto host = local_host_path(path, page_directory);
-            if (!host)
-            {
-                diagnostics.push_back({std::string(source_page), reference, InvalidLocalUrl{std::string(host.error())}});
-                continue;
-            }
-
-            if (*host == std::string_view(mount).substr(0, mount.size() - 1))
-                output.emplace(); // The bare mount URL serves the site index.
-            else if (host->starts_with(mount))
-                output = decode_url_path(std::string_view(*host).substr(mount.size())).value();
-            else
-            {
-                diagnostics.push_back({std::string(source_page), reference,
-                                       OutsideDeployment{std::move(*host), std::string(deployment_path)}});
-                continue;
-            }
-        }
-        auto file = find_published_file(published_files, std::move(*output));
-        if (!file)
-            diagnostics.push_back({std::string(source_page), reference, std::move(file.error())});
-        else if (auto anchor = missing_anchor(page_anchors, *file, reference))
-            diagnostics.push_back({std::string(source_page), reference, std::move(*anchor)});
-    }
-    return diagnostics;
-}
-}
+} // namespace formlight::folio

@@ -1,0 +1,63 @@
+add_library(formlight_html STATIC render/html_writer.cpp)
+target_sources(formlight_html PUBLIC FILE_SET CXX_MODULES FILES render/html_writer.cppm)
+
+# Metadata and configuration readers share the TOML, text and URL rules.
+add_library(formlight_inputs STATIC
+    content/source_text.cpp
+    content/links/content_urls.cpp
+    content/metadata/frontmatter.cpp
+    content/metadata/license_toml.cpp
+    site/config/config_file.cpp
+    site/config/navigation_toml.cpp
+    site/config/site_config.cpp
+    site/config/theme_config.cpp
+)
+target_sources(formlight_inputs PUBLIC FILE_SET CXX_MODULES FILES
+    content/source_text.cppm
+    content/links/content_urls.cppm
+    content/metadata/frontmatter.cppm
+    content/metadata/license.cppm
+    site/config/config_error.cppm
+    site/config/navigation.cppm
+    site/config/site_config.cppm
+)
+target_sources(formlight_inputs PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES
+    content/metadata/license_toml.cppm
+    content/metadata/toml_values.cppm
+    site/config/config_file.cppm
+    site/config/navigation_toml.cppm
+)
+target_link_libraries(formlight_inputs PRIVATE tomlplusplus)
+if(WIN32)
+    target_link_libraries(formlight_inputs PRIVATE ws2_32)
+endif()
+
+add_library(formlight_markdown STATIC
+    content/html_entities.cpp
+    content/markdown/markdown_content.cpp
+    content/markdown/markdown_headings.cpp
+    content/markdown/markdown_html.cpp
+    content/markdown/markdown_parser.cpp
+    content/links/article_links.cpp
+    content/links/article_routes.cpp
+    content/links/html_anchors.cpp
+    content/links/link_diagnostics.cpp
+    content/links/markdown_references.cpp
+)
+target_sources(formlight_markdown PUBLIC FILE_SET CXX_MODULES FILES
+    content/markdown/markdown_content.cppm
+    content/links/article_links.cppm
+    content/links/article_routes.cppm
+    content/links/link_diagnostics.cppm
+    content/links/markdown_references.cppm
+)
+target_sources(formlight_markdown PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES
+    content/html_entities.cppm
+    content/markdown/markdown_parser.cppm
+)
+target_link_libraries(formlight_markdown PUBLIC formlight_inputs formlight_html PRIVATE md4c)
+
+add_subdirectory(theme)
+add_library(formlight_site STATIC site/article_pages.cpp)
+target_sources(formlight_site PUBLIC FILE_SET CXX_MODULES FILES site/article_pages.cppm)
+target_link_libraries(formlight_site PUBLIC formlight_markdown PRIVATE formlight_theme)

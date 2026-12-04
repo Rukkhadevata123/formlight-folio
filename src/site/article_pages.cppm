@@ -1,6 +1,6 @@
 export module formlight.folio.article_pages;
 
-export import formlight.folio.article_links;
+export import formlight.folio.link_diagnostics;
 export import formlight.folio.frontmatter;
 import std;
 
@@ -16,7 +16,7 @@ export struct ArticlePageOptions
 {
     bool include_drafts = false;
     std::string deployment_path = "/";
-    PublishedFiles additional_files; // Other published targets, such as static assets, for link checking.
+    std::set<std::string, std::less<>> additional_files; // Other published targets, such as static assets, for link checking.
 };
 
 export struct ArticlePages
@@ -29,5 +29,5 @@ export using ArticlePageError = std::variant<FrontmatterError, std::string>;
 
 // Diagnostics are ordered by source path, then by reference position within the page.
 export std::expected<ArticlePages, ArticlePageError> build_article_pages(
-    std::span<const ArticleSource> sources, ArticlePageOptions options = {});
+    std::span<const ArticleSource> sources, const ArticlePageOptions& options = {});
 }

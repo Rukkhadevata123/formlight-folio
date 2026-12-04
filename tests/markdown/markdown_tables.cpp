@@ -1,25 +1,10 @@
-import std;
-import formlight.folio.markdown_content;
+#include "markdown_checks.hpp"
 
-namespace
-{
-using namespace formlight::folio;
-
-bool matches(std::string_view markdown, std::string_view expected)
-{
-    const auto content = read_markdown_content("table.md", markdown);
-    HtmlWriter html;
-    html.append_raw(content.body_html);
-    if (html.view() == expected)
-        return true;
-    std::cerr << "Expected:\n" << expected << "Got:\n" << html.view();
-    return false;
-}
-} // namespace
+using markdown_test::matches_body;
 
 int main()
 {
-    if (!matches("| Name | Left | Center | Right |\n"
+    if (!matches_body("| Name | Left | Center | Right |\n"
                  "| --- | :--- | :---: | ---: |\n"
                  "| *alpha* | a\\|b | `inline` | [link](https://example.org) |\n"
                  "| short |\n"
@@ -34,16 +19,16 @@ int main()
                  "<td style=\"text-align: center;\">3</td>\n<td style=\"text-align: right;\">4</td>\n</tr>\n</tbody>\n</table>\n"))
         return 1;
 
-    if (!matches("| A | B |\n| --- |\n| data |", "<p>| A | B |\n| --- |\n| data |</p>\n") ||
-        !matches("A |\n--- | ---", "<p>A |\n--- | ---</p>\n"))
+    if (!matches_body("| A | B |\n| --- |\n| data |", "<p>| A | B |\n| --- |\n| data |</p>\n") ||
+        !matches_body("A |\n--- | ---", "<p>A |\n--- | ---</p>\n"))
         return 1;
 
-    if (!matches("| `x|y` | a\\|b |  \n| --- | --- |\n| x | y |",
+    if (!matches_body("| `x|y` | a\\|b |  \n| --- | --- |\n| x | y |",
                  "<table>\n<thead>\n<tr>\n<th><code>x|y</code></th>\n<th>a|b</th>\n</tr>\n</thead>\n"
                  "<tbody>\n<tr>\n<td>x</td>\n<td>y</td>\n</tr>\n</tbody>\n</table>\n"))
         return 1;
 
-    return matches("> A | B\n> --- | ---",
+    return matches_body("> A | B\n> --- | ---",
                    "<blockquote>\n<table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</blockquote>\n")
                ? 0 : 1;
 }

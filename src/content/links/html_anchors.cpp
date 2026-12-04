@@ -1,4 +1,4 @@
-module formlight.folio.article_links;
+module formlight.folio.link_diagnostics;
 import formlight.folio.html_entities;
 import std;
 
@@ -116,9 +116,9 @@ void skip_text_content(std::string_view& html, std::string_view tag)
 }
 } // namespace
 
-std::set<std::string, std::less<>> read_html_anchors(std::string_view html)
+AnchorIds read_html_anchors(std::string_view html)
 {
-    std::set<std::string, std::less<>> anchors;
+    AnchorIds anchors;
     std::size_t template_depth = 0;
     while (!html.empty())
     {
