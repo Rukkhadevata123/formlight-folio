@@ -1,4 +1,4 @@
-#include "site_fixture.hpp"
+#include "../site_fixture.hpp"
 
 import formlight.folio.article_pages;
 

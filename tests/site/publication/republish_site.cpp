@@ -6,7 +6,7 @@
 #include <sys/resource.h>
 #include <unistd.h>
 #endif
-#include "site_fixture.hpp"
+#include "../site_fixture.hpp"
 
 import formlight.folio.article_pages;
 
