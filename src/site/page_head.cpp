@@ -53,6 +53,12 @@ PageHead PageContext::base_head(std::string_view path, std::string_view deployme
 {
     PageHead head{.language = site.language, .site_title = site.title};
     head.search_index_href = output_href(path, search_index_path, deployment_root);
+    head.footer_text = site.theme.footer.value_or("");
+    if (!feed_path.empty())
+    {
+        head.feed_url = absolute_page_url(*site.url, feed_path);
+        head.feed_href = output_href(path, feed_path, deployment_root);
+    }
     auto& header = head.header;
     header.home_href = output_href(path, "index.html", deployment_root);
     header.brand_text = site.theme.brand.text.value_or(site.title);
@@ -78,9 +84,7 @@ PageHead PageContext::page_head(std::string_view path, std::string_view type,
     if (draft || !site.url)
         return head;
 
-    head.canonical_url = *site.url;
-    if (path != "index.html")
-        append_url_path(head.canonical_url, path);
+    head.canonical_url = absolute_page_url(*site.url, path);
     head.share_type = type;
     const auto& summary = description ? description : site.description;
     if (summary)

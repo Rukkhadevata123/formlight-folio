@@ -35,6 +35,7 @@ export struct PageHead
     std::string site_title;
     std::string canonical_url;
     std::string search_index_href;
+    std::string footer_text, feed_url, feed_href;
     std::string share_type;
     std::string share_description;
     std::string share_image_url;

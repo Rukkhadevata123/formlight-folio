@@ -38,10 +38,24 @@ SearchIndex make_search_index(std::vector<SearchDocument> documents);
 export struct SitePages
 {
     std::map<std::string, std::string, std::less<>> html_by_path;
+    std::map<std::string, std::string> xml_by_path;
     SearchIndex search_index;
     // Embedded output paths and bytes have static storage duration.
     std::map<std::string_view, std::string_view> assets;
     std::vector<LinkTargetDiagnostic> diagnostics;
+
+    // Names and contents borrow storage in this build or in the embedded theme.
+    void for_each_generated_file(auto&& visit) const
+    {
+        for (const auto& [path, html] : html_by_path)
+            visit(path, html);
+        for (const auto& [path, xml] : xml_by_path)
+            visit(path, xml);
+        for (const auto path : search_index.paths())
+            visit(path, search_index.bytes);
+        for (const auto& [path, bytes] : assets)
+            visit(path, bytes);
+    }
 };
 
 export using SitePageError = std::variant<FrontmatterError, std::string, SiteConfigError>;

@@ -27,12 +27,9 @@ void write_output(const fs::path& target, std::string_view bytes)
 
 void stage_files(const SiteOutput& site, const fs::path& assets, const fs::path& staging)
 {
-    for (const auto& [name, html] : site.pages.html_by_path)
-        write_output(staging / native_path(name), html);
-    for (const auto& [name, bytes] : site.pages.assets)
+    site.pages.for_each_generated_file([&](std::string_view name, std::string_view bytes) {
         write_output(staging / native_path(name), bytes);
-    for (const auto path : site.pages.search_index.paths())
-        write_output(staging / native_path(path), site.pages.search_index.bytes);
+    });
     for (const auto& name : site.static_files)
     {
         const auto relative = native_path(name);

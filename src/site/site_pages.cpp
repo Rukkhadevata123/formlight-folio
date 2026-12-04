@@ -1,5 +1,6 @@
 module formlight.folio.site_pages;
 import formlight.folio.page_head;
+import formlight.folio.site_metadata;
 import formlight.folio.article_listing;
 import formlight.folio.article_links;
 import formlight.folio.content_urls;
@@ -154,8 +155,17 @@ std::expected<SitePages, SitePageError> build_site_pages(
 
     const Archives archives(ordered);
     const auto home_paths = home_page_paths(ordered.size(), static_cast<std::size_t>(config.page_size));
-    auto generated = archives.paths();
-    generated.append_range(home_paths);
+    auto generated = home_paths;
+    generated.append_range(archives.paths());
+    const bool publish_metadata = config.url && !options.include_drafts;
+    if (publish_metadata)
+    {
+        auto xml = make_site_xml(config, ordered, generated, *metadata);
+        if (!xml)
+            return std::unexpected(std::move(xml.error()));
+        result.xml_by_path = std::move(*xml);
+        generated.append_range(result.xml_by_path | std::views::keys);
+    }
     generated.emplace_back(not_found_path);
     for (const auto path : result.search_index.paths())
         generated.emplace_back(path);
@@ -168,8 +178,10 @@ std::expected<SitePages, SitePageError> build_site_pages(
     if (auto valid = validate_output_paths(*metadata, options.include_drafts, options.static_files, generated, theme_paths); !valid)
         return std::unexpected(std::move(valid.error()));
 
-    const PageContext context{config, routes, result.search_index.path};
+    const PageContext context{config, routes, result.search_index.path, publish_metadata ? feed_path : ""};
     PublishedTargets published;
+    for (const auto& [path, xml] : result.xml_by_path)
+        published.add_file(path);
     for (const auto path : result.search_index.paths())
         published.add_file(std::string(path));
     for (const auto& asset : theme_assets())

@@ -209,6 +209,14 @@ std::expected<std::string, std::string_view> decode_url_path(std::string_view pa
     return decode_component(path, UrlComponent::path);
 }
 
+std::string absolute_page_url(std::string_view site_base, std::string_view output_path)
+{
+    std::string url(site_base);
+    if (output_path != "index.html")
+        append_url_path(url, output_path);
+    return url;
+}
+
 void append_url_path(std::string& href, std::string_view path)
 {
     for (unsigned char byte : path)
