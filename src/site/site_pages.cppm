@@ -17,6 +17,7 @@ export struct SiteBuildOptions
 {
     bool include_drafts = false;
     std::string deployment_path = "/";
+    std::optional<std::string> url_override; // Directory URL returned by normalize_site_url.
 };
 
 // Caller-supplied paths do not cause files to be copied from disk.
@@ -86,7 +87,7 @@ export std::expected<SitePages, SitePageError> build_site_pages(
     const SiteFileInputs& files = {});
 
 std::expected<SitePages, SitePageError> render_site_pages(
-    std::span<const ArticleSource> sources, const SiteBuildOptions& options, const SiteConfig& config,
+    std::span<const ArticleSource> sources, const SiteBuildOptions& options, SiteConfig config,
     const SiteFileInputs& files, std::optional<FingerprintedFile> custom_stylesheet);
 
 // Static files still to copy from disk, alongside the outputs already held in memory.

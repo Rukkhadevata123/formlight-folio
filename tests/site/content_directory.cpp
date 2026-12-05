@@ -42,8 +42,9 @@ void check_directory_build(const fs::path& root)
     const auto memory = build_site_pages(sources, options, {}, files);
     require(disk && memory && disk->pages.html_by_path == memory->html_by_path, "disk and memory builds should render identical HTML");
     const auto& issues = disk->pages.diagnostics;
-    require(issues.size() == 2 && std::ranges::equal(issues, memory->diagnostics, {},
-            &LinkTargetDiagnostic::format, &LinkTargetDiagnostic::format), "expected the same two diagnostics in source order");
+    require(issues.size() == 2 && std::ranges::equal(issues, memory->diagnostics,
+            [](const auto& a, const auto& b) { return a.format() == b.format(); }),
+            "expected the same two diagnostics in source order");
     const auto& first = issues.front();
     require(first.source_path == "entry.md" && first.reference.line == 4 && first.reference.column == 4 &&
             first.reference.byte_offset == sources[0].markdown.find("[wrong]"), "expected original CRLF offset and UTF-16 column");

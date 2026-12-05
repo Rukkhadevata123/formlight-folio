@@ -33,8 +33,8 @@ bool check_order_and_drafts()
     }
 
     const auto& issues = forward->diagnostics;
-    if (issues.size() != 3 || !std::ranges::equal(issues, reverse->diagnostics, {},
-                                                   &LinkTargetDiagnostic::format, &LinkTargetDiagnostic::format))
+    if (issues.size() != 3 || !std::ranges::equal(issues, reverse->diagnostics,
+            [](const auto& a, const auto& b) { return a.format() == b.format(); }))
     {
         std::cerr << "Expected the same three warnings in source order for both builds\n";
         for (const auto& issue : issues)

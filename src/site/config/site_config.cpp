@@ -4,6 +4,7 @@ module;
 module formlight.folio.site_config;
 import formlight.folio.license_toml;
 import formlight.folio.content_urls;
+import formlight.folio.source_text;
 import formlight.folio.config_file;
 import formlight.folio.navigation_toml;
 import formlight.folio.toml_values;
@@ -151,18 +152,25 @@ std::expected<SiteConfig, SiteConfigError> read_site_fields(const ConfigFile& fi
             config.language = *text;
         else
         {
-            auto url = normalize_http_url(*text);
-            if (!url || text->find_first_of("?#") != text->npos)
-                return file.error_at(value.source().begin,
-                                "site.url must be an absolute HTTP(S) URL without credentials, query or fragment");
-            if (!url->ends_with('/'))
-                url->push_back('/');
-            config.url = std::move(url);
+            auto url = normalize_site_url(*text);
+            if (!url)
+                return file.error_at(value.source().begin, std::format("site.url {}", url.error()));
+            config.url = std::move(*url);
         }
     }
     return config;
 }
 } // namespace
+
+std::expected<std::string, std::string_view> normalize_site_url(std::string_view url)
+{
+    auto normalized = normalize_http_url(trim_unicode_space(url));
+    if (!normalized || url.find_first_of("?#") != url.npos)
+        return std::unexpected("must be an absolute HTTP(S) URL without credentials, query or fragment");
+    if (!normalized->ends_with('/'))
+        normalized->push_back('/');
+    return std::move(*normalized);
+}
 
 std::expected<SiteConfig, SiteConfigError> load_site_config(const std::filesystem::path& site_directory)
 {

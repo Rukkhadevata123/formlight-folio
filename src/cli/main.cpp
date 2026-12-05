@@ -8,29 +8,24 @@ namespace fs = std::filesystem;
 constexpr std::string_view usage =
     "Formlight Folio\n"
     "  folio new <directory>       Create a site in a new or empty directory.\n"
-    "  folio build [--site DIR]    Publish to public/ in DIR or the current directory.\n"
+    "  folio build [--site DIR] [--url URL] [--strict-links]\n"
+    "      Publish to public/ in DIR or the current directory.\n"
+    "      --url URL          Override the site URL for this build.\n"
+    "      --strict-links     Stop before publication if any local link is broken.\n"
     "  folio --help                Show this help.\n"
     "  folio --version             Show the version.\n";
 
-fs::path directory(std::string_view value)
-{
-    if (value.starts_with('-') || value.find_first_not_of(" \t\r\n") == value.npos)
-        throw std::invalid_argument("expected a directory name");
-    return fs::path(std::u8string(value.begin(), value.end()));
-}
-
 void run(std::span<const std::string> args)
 {
+    using namespace formlight::folio;
     if (args.empty() || (args.size() == 1 && (args.front() == "--help" || args.front() == "-h")))
         std::cout << usage;
     else if (args.size() == 1 && args.front() == "--version")
         std::cout << "Formlight Folio " FOLIO_VERSION "\n";
     else if (args.size() == 2 && args.front() == "new")
-        formlight::folio::create_site(directory(args[1]));
-    else if (args.size() == 1 && args.front() == "build")
-        formlight::folio::build_site(fs::current_path());
-    else if (args.size() == 3 && args.front() == "build" && args[1] == "--site")
-        formlight::folio::build_site(directory(args[2]));
+        create_site(directory_argument(args[1]));
+    else if (args.front() == "build")
+        build_site(args.subspan(1));
     else
         throw std::invalid_argument("invalid command or arguments");
 }

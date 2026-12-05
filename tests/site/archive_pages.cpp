@@ -27,7 +27,7 @@ void check_browsing(const fs::path& root)
     write_file(root / "folio.toml", "[site]\npage_size = 1\nurl = 'https://example.org/blog/'\n");
     write_file(content / "one.md", "+++\ntitle = 'First'\ndate = 2025-10-02\nurl = 'posts/deep/one.html'\n"
                "category = ['开发', 'A & B']\ntags = ['C++', 'c++', '\uE000', '😀', 'C++']\n+++\n"
-               "[group](/categories.html#category-e5bc80e58f91) [year](/archives.html#year-2025)");
+               "[group](categories.html#category-e5bc80e58f91) [year](archives.html#year-2025)");
     write_file(content / "two.md", "+++\ntitle = 'Second'\ncategory = ['开发']\ntags = ['C++']\n+++");
     write_file(content / "january.md", "+++\ndate = 2025-01-01\n+++");
     write_file(content / "early.md", "+++\ndate = 0007-12-31\n+++");

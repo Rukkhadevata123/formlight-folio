@@ -64,15 +64,12 @@ struct PageLocation
 {
     std::string_view source;
     std::string_view output;
-    std::string_view deployment;
-    std::string mount;
+    std::string_view mount;
     std::string directory;
 
     PageLocation(std::string_view source_path, std::string_view output_path, std::string_view deployment_path)
-        : source(source_path), output(output_path), deployment(deployment_path)
+        : source(source_path), output(output_path), mount(deployment_path), directory(mount)
     {
-        append_url_path(mount, deployment);
-        directory = mount;
         append_url_path(directory, output.substr(0, output.find_last_of('/') + 1));
     }
 
@@ -81,11 +78,11 @@ struct PageLocation
         auto host = local_host_path(path, directory);
         if (!host)
             return std::unexpected(InvalidLocalUrl{std::string(host.error())});
-        if (*host == std::string_view(mount).substr(0, mount.size() - 1))
+        if (*host == mount.substr(0, mount.size() - 1))
             return std::string{}; // The bare mount URL serves the site index.
         if (host->starts_with(mount))
             return decode_url_path(std::string_view(*host).substr(mount.size())).value();
-        return std::unexpected(OutsideDeployment{std::move(*host), std::string(deployment)});
+        return std::unexpected(OutsideDeployment{std::move(*host), std::string(mount)});
     }
 };
 
@@ -126,11 +123,11 @@ void PublishedTargets::add_page(std::string path, std::string_view rendered_html
     files_.insert_or_assign(std::move(path), read_html_anchors(rendered_html));
 }
 
-std::string LinkTargetDiagnostic::format() const
+std::string LinkTargetDiagnostic::format(bool strict) const
 {
     const auto kind = reference.kind == ReferenceKind::image ? "image" : "link";
-    auto message = std::format("{}({},{}): warning: {} target '{}' ", source_path, reference.line,
-                               reference.column, kind, reference.target);
+    auto message = std::format("{}({},{}): {}: {} target '{}' ", source_path, reference.line,
+                               reference.column, strict ? "error" : "warning", kind, reference.target);
     if (const auto* invalid = std::get_if<InvalidLocalUrl>(&target))
         return message + invalid->reason;
     if (const auto* outside = std::get_if<OutsideDeployment>(&target))

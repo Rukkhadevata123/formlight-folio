@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 4.5)
+
+string(RANDOM LENGTH 16 nonce)
+file(REAL_PATH "${CMAKE_CURRENT_BINARY_DIR}" base)
+set(root "${base}/cli-${nonce}")
+if(EXISTS "${root}")
+    message(FATAL_ERROR "Test directory already exists: ${root}")
+endif()
+file(MAKE_DIRECTORY "${root}")
+
+function(run cwd expected)
+    execute_process(COMMAND "${FOLIO}" ${ARGN} WORKING_DIRECTORY "${cwd}"
+        RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(expected STREQUAL "warning")
+        if(NOT status STREQUAL "0" OR NOT err MATCHES "warning:")
+            message(FATAL_ERROR "Expected a successful build with a warning: ${status} ${err}")
+        endif()
+    elseif(NOT status STREQUAL expected OR (expected EQUAL 0 AND err) OR (NOT expected EQUAL 0 AND NOT err))
+        message(FATAL_ERROR "folio ${ARGN} returned ${status} in ${cwd}: ${out} ${err}")
+    endif()
+    set(stderr "${err}" PARENT_SCOPE)
+    set(stdout "${out}" PARENT_SCOPE)
+endfunction()
+
+include("${CMAKE_CURRENT_LIST_DIR}/${CASE}.cmake")
+
+file(REAL_PATH "${root}" resolved)
+if(resolved STREQUAL root)
+    file(REMOVE_RECURSE "${root}")
+endif()

@@ -16,8 +16,7 @@ namespace
 {
 constexpr std::string_view not_found_path = "404.html";
 
-// A host can serve the same file at any missing URL, so its links need the deployment root.
-std::string not_found_root(const SiteConfig& site, const SiteBuildOptions& options)
+std::string deployment_root(const SiteConfig& site, const SiteBuildOptions& options)
 {
     std::string root;
     if (site.url && !options.include_drafts)
@@ -31,15 +30,14 @@ std::string not_found_root(const SiteConfig& site, const SiteBuildOptions& optio
     else
         append_url_path(root, options.deployment_path);
 
-    // A leading double slash would be interpreted as a different host.
-    if (root.starts_with("//"))
-        root.insert(0, "/.");
     return root;
 }
 
-HtmlWriter not_found_html(const PageContext& context, const SiteBuildOptions& options, const Archives& archives)
+HtmlWriter not_found_html(const PageContext& context, std::string root, const Archives& archives)
 {
-    const auto root = not_found_root(context.site, options);
+    // A host serves this page at arbitrary depths. Avoid a protocol-relative URL.
+    if (root.starts_with("//"))
+        root.insert(0, "/.");
     const NotFoundPage page{root + "index.html", archives.navigation(not_found_path, root)};
     auto head = context.base_head(not_found_path, root);
     head.noindex = true;
@@ -141,9 +139,16 @@ std::expected<SitePages, SitePageError> build_site_pages(
 }
 
 std::expected<SitePages, SitePageError> render_site_pages(
-    std::span<const ArticleSource> sources, const SiteBuildOptions& options, const SiteConfig& config,
+    std::span<const ArticleSource> sources, const SiteBuildOptions& options, SiteConfig config,
     const SiteFileInputs& files, std::optional<FingerprintedFile> custom_stylesheet)
 {
+    if (options.url_override)
+        config.url = options.url_override;
+    const auto root = deployment_root(config, options);
+    const auto mount = local_host_path(root, "/");
+    if (!mount)
+        return std::unexpected(std::format("deployment path {}", mount.error()));
+
     auto metadata = read_article_metadata(sources);
     if (!metadata)
         return std::unexpected(std::move(metadata.error()));
@@ -190,7 +195,7 @@ std::expected<SitePages, SitePageError> render_site_pages(
             return std::unexpected(std::move(xml.error()));
         result.xml_by_path = std::move(*xml);
     }
-    listings.add(not_found_path, not_found_html(context, options, archives));
+    listings.add(not_found_path, not_found_html(context, root, archives));
 
     PublishedTargets published;
     result.for_each_generated_resource([&](std::string_view path, std::string_view) {
@@ -226,7 +231,7 @@ std::expected<SitePages, SitePageError> render_site_pages(
 
     for (const auto& [path, refs] : references)
     {
-        auto issues = published.check_links(routes, path, refs, options.deployment_path);
+        auto issues = published.check_links(routes, path, refs, *mount);
         result.diagnostics.append_range(std::views::as_rvalue(issues));
     }
     return result;

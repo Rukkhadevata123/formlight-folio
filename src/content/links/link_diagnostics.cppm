@@ -44,7 +44,7 @@ export struct LinkTargetDiagnostic
     MarkdownReference reference;
     LinkTargetIssue target;
 
-    std::string format() const;
+    std::string format(bool strict = false) const;
 };
 
 // The index owns decoded output paths. A file without an anchor inventory is still a valid target.
@@ -54,7 +54,7 @@ export class PublishedTargets
     void add_file(std::string path);
     void add_page(std::string path, std::string_view rendered_html);
 
-    // The deployment path is a decoded absolute directory URL path. Retains source reference order.
+    // The deployment path is the encoded directory returned by local_host_path.
     std::vector<LinkTargetDiagnostic> check_links(const ArticleRoutes& routes, std::string_view source_page,
         std::span<const MarkdownReference> references, std::string_view deployment_path = "/") const;
 

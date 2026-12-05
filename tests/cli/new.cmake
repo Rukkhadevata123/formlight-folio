@@ -1,22 +1,3 @@
-cmake_minimum_required(VERSION 4.5)
-
-string(RANDOM LENGTH 16 nonce)
-file(REAL_PATH "${CMAKE_CURRENT_BINARY_DIR}" base)
-set(root "${base}/cli-${nonce}")
-if(EXISTS "${root}")
-    message(FATAL_ERROR "Test directory already exists: ${root}")
-endif()
-file(MAKE_DIRECTORY "${root}")
-
-function(run cwd expected)
-    execute_process(COMMAND "${FOLIO}" ${ARGN} WORKING_DIRECTORY "${cwd}"
-        RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err OUTPUT_STRIP_TRAILING_WHITESPACE)
-    if(NOT status STREQUAL expected OR (expected EQUAL 0 AND err) OR (NOT expected EQUAL 0 AND NOT err))
-        message(FATAL_ERROR "folio ${ARGN} returned ${status} in ${cwd}: ${out} ${err}")
-    endif()
-    set(stdout "${out}" PARENT_SCOPE)
-endfunction()
-
 run("${root}" 0 --version)
 if(NOT stdout STREQUAL "Formlight Folio ${VERSION}")
     message(FATAL_ERROR "Unexpected version: ${stdout}")
@@ -61,9 +42,4 @@ file(GLOB entries RELATIVE "${root}/occupied" "${root}/occupied/*")
 file(READ "${root}/occupied/.keep" data)
 if(NOT entries STREQUAL ".keep" OR NOT data STREQUAL "existing data")
     message(FATAL_ERROR "Failed initialization changed an occupied directory")
-endif()
-
-file(REAL_PATH "${root}" resolved)
-if(resolved STREQUAL root)
-    file(REMOVE_RECURSE "${root}")
 endif()
