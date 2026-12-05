@@ -172,6 +172,17 @@ std::expected<std::string, std::string_view> normalize_site_url(std::string_view
     return std::move(*normalized);
 }
 
+std::string site_url_path(std::string_view url)
+{
+    const auto start = url.find('/', url.find("://") + 3);
+    if (start == url.npos)
+        return "/";
+    std::string path(url.substr(start));
+    if (!path.ends_with('/'))
+        path += '/';
+    return path;
+}
+
 std::expected<SiteConfig, SiteConfigError> load_site_config(const std::filesystem::path& site_directory)
 {
     auto file = read_config_file(site_directory / "folio.toml");

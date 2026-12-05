@@ -18,18 +18,11 @@ constexpr std::string_view not_found_path = "404.html";
 
 std::string deployment_root(const SiteConfig& site, const SiteBuildOptions& options)
 {
-    std::string root;
     if (site.url && !options.include_drafts)
-    {
-        const auto& url = *site.url;
-        const auto path = url.find('/', url.find("://") + 3);
-        root = path == url.npos ? "/" : url.substr(path);
-        if (!root.ends_with('/'))
-            root += '/';
-    }
-    else
-        append_url_path(root, options.deployment_path);
+        return site_url_path(*site.url);
 
+    std::string root;
+    append_url_path(root, options.deployment_path);
     return root;
 }
 

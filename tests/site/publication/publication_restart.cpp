@@ -172,7 +172,7 @@ void run(std::string_view name)
         void (*run)();
     };
     static constexpr Phase phases[]{
-        {"temp", [] { std::cout << fs::temp_directory_path().generic_string(); }},
+        {"temp", [] { std::print("{}", fs::temp_directory_path().generic_string()); }},
         {"setup_renames", setup_renames},
         {"interrupt_retire", [] { interrupt_publication(MoveFault::interrupt_retire); }},
         {"verify_retire", verify_retire},

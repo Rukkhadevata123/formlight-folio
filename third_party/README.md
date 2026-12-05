@@ -40,3 +40,7 @@ under its included zlib license. The source snapshot before the alignment patch 
 `26cfc68c9e63c900e42d95fcbf79ef7942c626a6dd42bc4a4116f28dce4a46e4` for sha256.cpp and
 `345e7b8091b7ffe34cf760ee591ab254c30f74749b522f1c2b2b56c8f804652d` for sha256.h.
 The vendored implementation copies input blocks with `memcpy` so they may start at any byte alignment.
+
+The local HTTP server uses the unmodified `httplib.h` and MIT `LICENSE` from
+[cpp-httplib v0.69.0](https://github.com/yhirose/cpp-httplib/tree/22a57ffeba9f319d529ae8a1380773eaee591678).
+The header SHA-256 is `f2505ecaf6e3148a4dea8be7e4edb5caf47ddfc02cc9edd7c75adca91476d05e`.

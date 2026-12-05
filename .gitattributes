@@ -1,3 +1,4 @@
+third_party/cpp-httplib/* text eol=lf
 src/theme/default/*.html.tmpl text eol=lf
 src/theme/default/styles/*.css text eol=crlf
 src/theme/default/scripts/*.js text eol=crlf

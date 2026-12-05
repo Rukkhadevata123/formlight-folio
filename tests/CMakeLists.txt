@@ -54,6 +54,13 @@ foreach(command IN ITEMS new build)
         "-DFOLIO=$<TARGET_FILE:folio>" "-DVERSION=${PROJECT_VERSION}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cli/run.cmake")
 endforeach()
 
+find_package(Python3 3.9 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME cli_preview COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/cli/preview.py" "$<TARGET_FILE:folio>")
+else()
+    message(STATUS "Python 3.9+ not found; skipping CLI HTTP tests")
+endif()
+
 add_executable(render_post_test theme/render_post.cpp)
 target_link_libraries(render_post_test PRIVATE formlight_theme)
 add_test(NAME render_post COMMAND render_post_test "${CMAKE_CURRENT_SOURCE_DIR}/theme/expected")

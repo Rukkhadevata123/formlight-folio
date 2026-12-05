@@ -68,6 +68,7 @@ std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesys
 
 // A site URL denotes a directory. Errors borrow static storage.
 export std::expected<std::string, std::string_view> normalize_site_url(std::string_view url);
+export std::string site_url_path(std::string_view url);
 
 // Load folio.toml and theme.toml from the site directory. Missing files select their defaults.
 export std::expected<SiteConfig, SiteConfigError> load_site_config(const std::filesystem::path& site_directory);

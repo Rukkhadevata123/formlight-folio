@@ -82,6 +82,6 @@ void create_site(const fs::path& directory)
         }
         throw;
     }
-    std::cout << "Created site. Run folio build in the site directory.\n";
+    std::println("Created site. Run folio build in the site directory.");
 }
 }
