@@ -1,5 +1,5 @@
 find_package(Threads REQUIRED)
-add_executable(folio main.cpp new_site.cpp build.cpp preview.cpp server.cpp)
+add_executable(folio main.cpp new_site.cpp build.cpp preview.cpp dev.cpp server.cpp)
 target_sources(folio PRIVATE FILE_SET CXX_MODULES FILES commands.cppm)
 set_source_files_properties(server.cpp PROPERTIES INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/third_party/cpp-httplib")
 target_link_libraries(folio PRIVATE formlight_site Threads::Threads)

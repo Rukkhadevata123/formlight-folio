@@ -16,6 +16,8 @@ constexpr std::string_view usage =
     "      Serve existing output on 127.0.0.1. Defaults to public/ under the site.\n"
     "      --port PORT        Override the configured port (default 8080).\n"
     "      --url URL          Use the deployment path of this URL.\n"
+    "  folio dev [--site DIR] [--port PORT]\n"
+    "      Build with drafts in .folio/dev/, serve locally and rebuild on changes.\n"
     "  folio --help                Show this help.\n"
     "  folio --version             Show the version.\n";
 
@@ -32,6 +34,8 @@ void run(std::span<const std::string> args)
         build_site(args.subspan(1));
     else if (args.front() == "preview")
         preview_site(args.subspan(1));
+    else if (args.front() == "dev")
+        dev_site(args.subspan(1));
     else
         throw std::invalid_argument("invalid command or arguments");
 }

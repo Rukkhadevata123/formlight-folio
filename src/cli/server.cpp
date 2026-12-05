@@ -56,12 +56,14 @@ void mount_output(httplib::Server& server, const fs::path& directory, std::strin
 }
 }
 
-void serve_directory(const fs::path& directory, std::string_view root, std::uint16_t port)
+void serve_directory(const fs::path& directory, std::string_view root, std::uint16_t port, bool dev)
 {
     if (!fs::is_directory(directory))
         throw std::runtime_error("preview directory not found: " + utf8_path(directory) + ". Run folio build first.");
 
     httplib::Server server;
+    if (dev)
+        server.set_default_headers({{"Cache-Control", "no-store"}});
     mount_output(server, fs::canonical(directory), root);
     // Two previews must never share a listening port and serve different sites at the same URL.
     server.set_socket_options([](auto socket) {

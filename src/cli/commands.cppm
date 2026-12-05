@@ -7,8 +7,11 @@ namespace formlight::folio
 export void create_site(const std::filesystem::path& directory);
 export void build_site(std::span<const std::string> args);
 export void preview_site(std::span<const std::string> args);
+export void dev_site(std::span<const std::string> args);
 
-void serve_directory(const std::filesystem::path& directory, std::string_view root, std::uint16_t port);
+inline constexpr char dev_directory[] = ".folio/dev";
+void build_dev(const std::filesystem::path& site);
+void serve_directory(const std::filesystem::path& directory, std::string_view root, std::uint16_t port, bool dev = false);
 
 // Option names and values borrow the command line for the duration of parsing.
 class Arguments
@@ -43,6 +46,16 @@ class Arguments
     std::span<const std::string> remaining_;
     std::set<std::string_view> seen_;
 };
+
+std::uint16_t port_argument(std::string_view text)
+{
+    std::uint16_t port{};
+    const auto* end = text.data() + text.size();
+    const auto [next, error] = std::from_chars(text.data(), end, port);
+    if (error != std::errc{} || next != end || port == 0)
+        throw std::invalid_argument("--port must be an integer between 1 and 65535");
+    return port;
+}
 
 std::string url_argument(std::string_view value)
 {

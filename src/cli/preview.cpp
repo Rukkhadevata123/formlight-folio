@@ -3,19 +3,6 @@ import std;
 
 namespace formlight::folio
 {
-namespace
-{
-std::uint16_t port_argument(std::string_view text)
-{
-    std::uint16_t port{};
-    const auto* end = text.data() + text.size();
-    const auto [next, error] = std::from_chars(text.data(), end, port);
-    if (error != std::errc{} || next != end || port == 0)
-        throw std::invalid_argument("--port must be an integer between 1 and 65535");
-    return port;
-}
-}
-
 void preview_site(std::span<const std::string> args)
 {
     std::filesystem::path site = ".";
