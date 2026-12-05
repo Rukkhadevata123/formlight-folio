@@ -1,6 +1,6 @@
 foreach(command IN ITEMS new build)
     add_test(NAME cli_${command} COMMAND ${CMAKE_COMMAND} "-DCASE=${command}"
-        "-DFOLIO=$<TARGET_FILE:folio>" "-DVERSION=${PROJECT_VERSION}" -P "${CMAKE_CURRENT_SOURCE_DIR}/run.cmake")
+        "-DFOLIO=$<TARGET_FILE:folio>" "-DVERSION=${FOLIO_VERSION}" -P "${CMAKE_CURRENT_SOURCE_DIR}/run.cmake")
 endforeach()
 
 find_package(Python3 3.9 QUIET COMPONENTS Interpreter)

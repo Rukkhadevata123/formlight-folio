@@ -1,0 +1,65 @@
+name: Publish Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (for example 1.0.0 or 1.0.0-rc.1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ inputs.version }}
+
+  publish:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: formlight-folio-release-*
+          merge-multiple: true
+          path: dist
+      - name: Publish verified packages
+        working-directory: dist
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          tag="v$VERSION"
+          win="formlight-folio-$VERSION-win-x64.zip"
+          linux="formlight-folio-$VERSION-linux-x64.tar.gz"
+          assets=("$win" "$win.sha256" "$linux" "$linux.sha256")
+          for asset in "${assets[@]}"; do test -s "$asset"; done
+          sha256sum --check "$win.sha256" "$linux.sha256"
+
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            if [[ $(git rev-parse "refs/tags/$tag^{commit}") != "$GITHUB_SHA" ]]; then
+              echo "::error::Tag $tag already points to another commit."
+              exit 1
+            fi
+          fi
+
+          flags=()
+          if [[ $VERSION == *-* ]]; then flags+=(--prerelease --latest=false); fi
+          gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" \
+            --title "Formlight Folio $tag" --generate-notes "${flags[@]}"

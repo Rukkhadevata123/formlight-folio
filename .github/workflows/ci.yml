@@ -1,6 +1,14 @@
 name: Build and test
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -48,6 +56,7 @@ jobs:
         shell: pwsh
         env:
           PRESET: ${{ matrix.preset }}
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           if ($IsWindows) {
@@ -59,7 +68,9 @@ jobs:
             Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
             $env:PATH = "$llvm;$scripts;$env:PATH"
           }
-          cmake --preset $env:PRESET -DBUILD_TESTING=ON -DCMAKE_REQUIRE_FIND_PACKAGE_Python3=ON
+          $versionOption = @()
+          if ($env:RELEASE_VERSION) { $versionOption += "-DFOLIO_VERSION=$env:RELEASE_VERSION" }
+          cmake --preset $env:PRESET -DBUILD_TESTING=ON -DCMAKE_REQUIRE_FIND_PACKAGE_Python3=ON @versionOption
           cmake --build --preset $env:PRESET --parallel 4
           ctest --preset $env:PRESET --parallel 4 --no-tests=error
 
