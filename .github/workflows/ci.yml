@@ -1,0 +1,64 @@
+name: Build and test
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            preset: release-win
+          - os: ubuntu-26.04
+            preset: release-linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install build tools
+        run: |
+          python -m pip install --only-binary=:all: cmake==4.5.1 ninja==1.13.2
+
+      - name: Extract LLVM for clang-cl and clang-scan-deps
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = '23.1.7'
+          $sha256 = 'cd0b22824b56c238f1049d87d62e849469b1cc8e8101b594e1d96d66d12ddbac'
+          $msi = Join-Path $env:RUNNER_TEMP 'llvm.msi'
+          $root = Join-Path $env:RUNNER_TEMP 'llvm'
+          Invoke-WebRequest "https://github.com/llvm/llvm-project/releases/download/llvmorg-$version/LLVM-$version-win64.msi" -OutFile $msi
+          if ((Get-FileHash $msi -Algorithm SHA256).Hash -ne $sha256) { throw 'LLVM checksum mismatch' }
+          $extract = Start-Process msiexec.exe -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$root`"" -Wait -PassThru -WindowStyle Hidden
+          if ($extract.ExitCode) { throw "LLVM extraction failed ($($extract.ExitCode))" }
+          $clang = Get-ChildItem $root -Recurse -Filter clang-cl.exe | Select-Object -First 1
+          if (!$clang) { throw 'clang-cl not found' }
+          $clang.DirectoryName >> $env:GITHUB_PATH
+
+      - name: Configure, build and run all tests
+        shell: pwsh
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($IsWindows) {
+            $llvm = Split-Path (Get-Command clang-cl.exe).Source
+            $scripts = Split-Path (Get-Command cmake.exe).Source
+            $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
+            $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            Import-Module "$vs/Common7/Tools/Microsoft.VisualStudio.DevShell.dll"
+            Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+            $env:PATH = "$llvm;$scripts;$env:PATH"
+          }
+          cmake --preset $env:PRESET -DBUILD_TESTING=ON -DCMAKE_REQUIRE_FIND_PACKAGE_Python3=ON
+          cmake --build --preset $env:PRESET --parallel 4
+          ctest --preset $env:PRESET --parallel 4 --no-tests=error
