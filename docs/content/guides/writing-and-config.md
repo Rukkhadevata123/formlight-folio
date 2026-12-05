@@ -228,12 +228,12 @@ links = [
    - 存在时自动在每个页面的 `<head>` 中注入 `<link rel="icon" type="image/svg+xml" href="...">`，且按页面层级自动计算相对路径（`404.html` 按部署根路径输出）。
 
 ::: details `static/custom.css` 覆盖内置主题变量示例
-内置主题在亮色与暗色模式下均基于 CSS 自定义属性工作，若只需微调局部外观，建议保留明暗变量体系：
+内置主题用 `--shape-md` 控制提示容器的圆角。在正文容器上覆盖它，可以单独调整圆角并保留明暗配色：
 
 ```css
 /* static/custom.css */
-.article-body img {
-  border-radius: 10px;
+.article-body .custom-container {
+  --shape-md: 10px;
 }
 ```
 :::

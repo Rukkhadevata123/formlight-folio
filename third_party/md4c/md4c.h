@@ -283,9 +283,8 @@ typedef enum MD_ALIGN {
  * Note that these invariants are always guaranteed:
  *  -- substr_offsets[0] == 0
  *  -- substr_offsets[LAST+1] == size
- *  -- Currently, only MD_TEXT_NORMAL, MD_TEXT_ENTITY, MD_TEXT_NULLCHAR
- *     substrings can appear. This could change only if the specification
- *     changes.
+ *  -- MD_TEXT_NORMAL, MD_TEXT_ENTITY and MD_TEXT_NULLCHAR substrings can
+ *     appear. Folio colon-fence titles may also contain MD_TEXT_CODE.
  */
 typedef struct MD_ATTRIBUTE {
     const MD_CHAR* text;

@@ -18,7 +18,7 @@ on:
         type: string
 
 env:
-  FOLIO_DEFAULT_VERSION: '1.0.0'
+  FOLIO_DEFAULT_VERSION: '1.0.1'
 
 permissions:
   contents: read

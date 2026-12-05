@@ -25,7 +25,7 @@ bool check_details()
     if (!matches_body("::: details\n:::\n\n::::details A &amp; B <C> *literal* `code`\n"
                  ":::warning\nInner **body**.\n:::\nAfter.\n::::",
                  "<details class=\"custom-container details\">\n<summary>\u8be6\u60c5</summary>\n</details>\n"
-                 "<details class=\"custom-container details\">\n<summary>A &amp; B &lt;C&gt; *literal* `code`</summary>\n"
+                 "<details class=\"custom-container details\">\n<summary>A &amp; B &lt;C&gt; *literal* <code>code</code></summary>\n"
                  "<aside class=\"custom-container warning\">\n<p class=\"custom-container-title\">\u6ce8\u610f</p>\n"
                  "<p>Inner <strong>body</strong>.</p>\n</aside>\n<p>After.</p>\n</details>\n", "Inner body. After."))
         return false;
@@ -40,6 +40,16 @@ bool check_details()
 
 int main()
 {
+    static constexpr char null_in_code[] = ":::details `a\0b`\n:::";
+    if (!matches_body({null_in_code, sizeof(null_in_code) - 1},
+                      "<details class=\"custom-container details\">\n<summary><code>a\ufffdb</code></summary>\n</details>\n", ""))
+        return 1;
+    if (!matches_body(R"(:::tip `static/custom.css` and `` a`b &amp; <x> `` \` &#96; `open
+:::)",
+                 "<aside class=\"custom-container tip\">\n<p class=\"custom-container-title\">"
+                 "<code>static/custom.css</code> and <code>a`b &amp;amp; &lt;x&gt;</code> ` ` `open</p>\n</aside>\n", ""))
+        return 1;
+
     if (!matches_body("Intro\n::: tip\nFirst **strong**.\n:::\n:::warning\n:::\nDone.",
                  "<p>Intro</p>\n<aside class=\"custom-container tip\">\n"
                  "<p class=\"custom-container-title\">\u63d0\u793a</p>\n<p>First <strong>strong</strong>.</p>\n</aside>\n"

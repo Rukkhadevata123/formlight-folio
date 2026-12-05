@@ -1281,6 +1281,9 @@ blockquote > :last-child { margin-bottom: 0; }
     background: var(--md-tertiary-container);
     color: var(--md-on-tertiary-container);
 }
+.custom-container .custom-container {
+    border: 1px solid var(--md-outline);
+}
 .custom-container-title {
     font-weight: 700;
     margin: 0 0 .35rem;

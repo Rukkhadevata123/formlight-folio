@@ -110,6 +110,37 @@ struct FootnoteSection
     }
 };
 
+HtmlWriter container_title(const MD_ATTRIBUTE& title)
+{
+    HtmlWriter html;
+    std::string decoded;
+    for (std::size_t i = 0; title.size && title.substr_offsets[i] < title.size; ++i)
+    {
+        const auto begin = title.substr_offsets[i];
+        const std::string_view chunk(title.text + begin, title.substr_offsets[i + 1] - begin);
+        if (title.substr_types[i] == MD_TEXT_CODE)
+        {
+            html.append_literal("<code>");
+            bool first = true;
+            for (auto part : chunk | std::views::split('\0'))
+            {
+                if (!first)
+                    html.append_literal("\ufffd");
+                html.append_html(std::string_view(part));
+                first = false;
+            }
+            html.append_literal("</code>");
+        }
+        else
+        {
+            decoded.clear();
+            append_markdown_text(decoded, title.substr_types[i], chunk);
+            html.append_html(decoded);
+        }
+    }
+    return html;
+}
+
 struct HtmlRenderer
 {
     std::string_view source_page;
@@ -182,7 +213,7 @@ struct HtmlRenderer
         if (type == MD_BLOCK_COLON_FENCE)
         {
             const auto& fence = *static_cast<const MD_BLOCK_COLON_FENCE_DETAIL*>(detail);
-            append_container_open(output, {fence.kind, fence.kind_size}, decode_attribute(fence.title));
+            append_container_open(output, {fence.kind, fence.kind_size}, container_title(fence.title));
             return 0;
         }
         if (type == MD_BLOCK_TH || type == MD_BLOCK_TD)

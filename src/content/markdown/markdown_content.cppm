@@ -34,7 +34,7 @@ export MarkdownContent read_markdown_content(std::string_view source_path, std::
 export std::vector<TocEntry> make_table_of_contents(std::span<const MarkdownHeading> headings);
 
 void append_code_block_open(std::string& html, std::string_view language);
-void append_container_open(std::string& html, std::string_view kind, std::string_view title);
+void append_container_open(std::string& html, std::string_view kind, const HtmlWriter& title);
 
 class HeadingCapture
 {

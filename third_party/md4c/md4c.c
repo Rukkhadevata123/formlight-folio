@@ -1489,6 +1489,10 @@ struct MD_ATTRIBUTE_BUILD_tag {
 
 
 #define MD_BUILD_ATTR_NO_ESCAPES    0x0001
+#define MD_BUILD_ATTR_CODE_SPANS    0x0002
+
+static int md_build_title_backticks(MD_CTX*, MD_ATTRIBUTE_BUILD*, const MD_LINE*,
+                                    OFF*, OFF*, OFF[CODESPAN_MARK_MAXLEN], int*);
 
 static int
 md_build_attr_append_substr(MD_CTX* ctx, MD_ATTRIBUTE_BUILD* build,
@@ -1563,7 +1567,8 @@ md_build_attribute(MD_CTX* ctx, const CHAR* raw_text, SZ raw_size,
      * without any malloc(). */
     is_trivial = true;
     for(raw_off = 0; raw_off < raw_size; raw_off++) {
-        if(ISANYOF3_(raw_text[raw_off], _T('\\'), _T('&'), _T('\0'))) {
+        if(ISANYOF3_(raw_text[raw_off], _T('\\'), _T('&'), _T('\0')) ||
+           ((flags & MD_BUILD_ATTR_CODE_SPANS) && raw_text[raw_off] == _T('`'))) {
             is_trivial = false;
             break;
         }
@@ -1580,6 +1585,15 @@ md_build_attribute(MD_CTX* ctx, const CHAR* raw_text, SZ raw_size,
         build->trivial_offsets[1] = raw_size;
         off = raw_size;
     } else {
+        MD_LINE title_line;
+        OFF last_closers[CODESPAN_MARK_MAXLEN];
+        int reached_end = false;
+        if(flags & MD_BUILD_ATTR_CODE_SPANS) {
+            /* Only container titles use this flag and borrow a single source line. */
+            title_line.beg = (OFF)(raw_text - ctx->text);
+            title_line.end = title_line.beg + raw_size;
+            memset(last_closers, 0, sizeof(last_closers));
+        }
         build->text = (CHAR*) malloc(raw_size * sizeof(CHAR));
         if(build->text == NULL) {
             MD_LOG("malloc() failed.");
@@ -1590,6 +1604,10 @@ md_build_attribute(MD_CTX* ctx, const CHAR* raw_text, SZ raw_size,
         off = 0;
 
         while(raw_off < raw_size) {
+            if((flags & MD_BUILD_ATTR_CODE_SPANS) && raw_text[raw_off] == _T('`')) {
+                MD_CHECK(md_build_title_backticks(ctx, build, &title_line, &raw_off, &off, last_closers, &reached_end));
+                continue;
+            }
             if(raw_text[raw_off] == _T('\0')) {
                 MD_CHECK(md_build_attr_append_substr(ctx, build, MD_TEXT_NULLCHAR, off));
                 memcpy(build->text + off, raw_text + raw_off, sizeof(CHAR));
@@ -3189,6 +3207,32 @@ md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg,
     closer->end = closer_end;
     closer->flags = MD_MARK_POTENTIAL_CLOSER;
     return true;
+}
+
+static int
+md_build_title_backticks(MD_CTX* ctx, MD_ATTRIBUTE_BUILD* build, const MD_LINE* line,
+                        OFF* raw_off, OFF* off, OFF last_closers[CODESPAN_MARK_MAXLEN], int* reached_end)
+{
+    MD_MARK opener, closer;
+    OFF beg = line->beg + *raw_off;
+    MD_TEXTTYPE type = MD_TEXT_NORMAL;
+    OFF next, end;
+
+    if(md_is_code_span(ctx, line, 1, beg, &opener, &closer, last_closers, reached_end)) {
+        type = MD_TEXT_CODE;
+        beg = opener.end;
+        end = closer.beg;
+        next = closer.end;
+    } else {
+        /* Copy the entire unmatched delimiter as literal text. */
+        end = next = opener.end;
+    }
+    if(md_build_attr_append_substr(ctx, build, type, *off) != 0)
+        return -1;
+    memcpy(build->text + *off, STR(beg), (end - beg) * sizeof(CHAR));
+    *off += end - beg;
+    *raw_off = next - line->beg;
+    return 0;
 }
 
 static int
@@ -5818,7 +5862,7 @@ md_emit_colon_fence(MD_CTX* ctx, const MD_BLOCK* block)
             end++;
         while(end > beg && ISBLANK(end-1))
             end--;
-        MD_CHECK(md_build_attribute(ctx, STR(beg), end - beg, 0, &det.title, &title));
+        MD_CHECK(md_build_attribute(ctx, STR(beg), end - beg, MD_BUILD_ATTR_CODE_SPANS, &det.title, &title));
         MD_ENTER_BLOCK(MD_BLOCK_COLON_FENCE, &det);
     } else {
         MD_LEAVE_BLOCK(MD_BLOCK_COLON_FENCE, &det);
