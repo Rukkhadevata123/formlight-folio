@@ -17,7 +17,7 @@ constexpr std::string_view usage =
     "      --port PORT        Override the configured port (default 8080).\n"
     "      --url URL          Use the deployment path of this URL.\n"
     "  folio dev [--site DIR] [--port PORT]\n"
-    "      Build with drafts in .folio/dev/, serve locally and rebuild on changes.\n"
+    "      Build with drafts in .folio/dev/ and reload browsers after successful rebuilds.\n"
     "  folio --help                Show this help.\n"
     "  folio --version             Show the version.\n";
 

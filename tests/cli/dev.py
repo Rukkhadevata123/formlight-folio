@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 import time
 
-from http_fixture import cli, free_port, request, serve
+from http_fixture import cli, free_port, request, serve, wait_for_builds
 
 
 def snapshot(directory):
@@ -12,19 +12,6 @@ def snapshot(directory):
         p.relative_to(directory): (p.stat().st_mtime_ns, sha256(p.read_bytes()).digest())
         for p in directory.rglob("*") if p.is_file()
     }
-
-
-def wait_for_builds(log, successes, failures=0):
-    deadline = time.monotonic() + 10
-    while time.monotonic() < deadline:
-        output = log.read_bytes().rpartition(b"\n")[0]
-        counts = output.count(b"page(s) in .folio/dev/"), output.count(b"Rebuild failed:")
-        if counts == (successes, failures):
-            return output
-        if counts[0] > successes or counts[1] > failures:
-            break
-        time.sleep(0.05)
-    raise AssertionError((successes, failures, output))
 
 
 def check_dev(site):

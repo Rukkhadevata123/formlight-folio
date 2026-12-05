@@ -41,23 +41,33 @@ std::string describe(const SitePageError& error)
     return std::get<std::string>(error);
 }
 
-void build_and_publish(const BuildCommand& command)
+void build_and_publish(const BuildCommand& command, LivePages* live = nullptr)
 {
-    const auto site = build_site_output(command.directory, command.options);
+    auto site = build_site_output(command.directory, command.options);
     if (!site)
         throw std::runtime_error(describe(site.error()));
-    const bool dev = command.options.include_drafts;
-    const bool strict = !dev && (command.strict_links || site->strict_links);
+    const bool strict = !live && (command.strict_links || site->strict_links);
     for (const auto& issue : site->pages.diagnostics)
         std::cerr << issue.format(strict) << '\n';
     if (strict && !site->pages.diagnostics.empty())
         throw std::runtime_error("strict link checking failed");
 
-    const auto* output = dev ? dev_directory : "public";
+    const auto* output = live ? dev_directory : "public";
+    auto next = live ? std::make_shared<DevPages>() : nullptr;
     const auto result = publish_site(*site, site->site_root / output);
     if (!result)
         throw std::runtime_error(result.error());
-    std::println("Built {} page(s) in {}/", site->pages.html_by_path.size(), output);
+    const auto count = site->pages.html_by_path.size();
+    if (live)
+    {
+        // A browser reconnecting after a server restart must also see a new revision.
+        const auto previous = live->load();
+        next->revision = previous ? previous->revision + 1 :
+            static_cast<std::uint64_t>(std::chrono::system_clock::now().time_since_epoch().count());
+        next->html.swap(site->pages.html_by_path);
+        live->store(std::move(next));
+    }
+    std::println("Built {} page(s) in {}/", count, output);
 }
 }
 
@@ -66,11 +76,11 @@ void build_site(std::span<const std::string> args)
     build_and_publish(parse_build(args));
 }
 
-void build_dev(const std::filesystem::path& site)
+void build_dev(const std::filesystem::path& site, LivePages& live)
 {
     BuildCommand command;
     command.directory = site;
     command.options.include_drafts = true;
-    build_and_publish(command);
+    build_and_publish(command, &live);
 }
 }

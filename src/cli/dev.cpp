@@ -51,7 +51,7 @@ Snapshot scan_inputs(const fs::path& site)
     return files;
 }
 
-void watch_inputs(std::stop_token stop, const fs::path& site, Snapshot previous)
+void watch_inputs(std::stop_token stop, const fs::path& site, Snapshot previous, LivePages& live)
 {
     bool pending = false;
     bool scan_failed = false;
@@ -80,12 +80,12 @@ void watch_inputs(std::stop_token stop, const fs::path& site, Snapshot previous)
         }
 
         // Rebuild once the inputs settle. Keep the pre-build snapshot to catch edits during publication.
-        if (!pending)
+        if (!pending || stop.stop_requested())
             continue;
         pending = false;
         try
         {
-            build_dev(site);
+            build_dev(site, live);
             std::fflush(stdout);
         }
         catch (const std::exception& error)
@@ -117,8 +117,9 @@ void dev_site(std::span<const std::string> args)
     const auto config = load_site_config(site);
     if (!config)
         throw std::runtime_error(config_message(config.error()));
-    build_dev(site);
-    std::jthread watcher(watch_inputs, site, std::move(initial));
-    serve_directory(site / dev_directory, "/", port.value_or(config->port), true);
+    LivePages live;
+    build_dev(site, live);
+    std::jthread watcher(watch_inputs, site, std::move(initial), std::ref(live));
+    serve_directory(site / dev_directory, "/", port.value_or(config->port), &live);
 }
 }

@@ -56,7 +56,7 @@ endforeach()
 
 find_package(Python3 3.9 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
-    foreach(command IN ITEMS preview dev)
+    foreach(command IN ITEMS preview dev live_reload)
         add_test(NAME cli_${command} COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/cli/${command}.py" "$<TARGET_FILE:folio>")
     endforeach()
 else()
