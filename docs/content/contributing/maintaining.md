@@ -59,7 +59,7 @@ cmake --build --preset release-linux --parallel 4
 ctest --preset release-linux --parallel 4 --output-on-failure
 ```
 
-如需指定版本号（供 `folio --version` 与 CPack 包名使用），配置时传入 `"-DFOLIO_VERSION=1.0.0"`（PowerShell 中保留双引号）（支持 `major.minor.patch` 及预发布后缀如 `1.0.0-rc.1`，默认 `0.1.0`）。
+配置时可传入 `"-DFOLIO_VERSION=<版本>"`，将占位符替换为实际版本，PowerShell 中保留双引号。CLI 和 CPack 共用此值；默认值见仓库根目录的 `CMakeLists.txt`。
 
 ## 测试体系（CTest）
 
@@ -113,7 +113,7 @@ cpack --config build/release-win/CPackConfig.cmake -B dist
 
 1. 将目标提交合并并推送到目标分支（通常是 `main`）。
 2. 打开仓库的 **Actions → Publish Release → Run workflow**。
-3. 选择目标分支，在 **`version`** 输入框填写**不带 `v` 前缀**的版本号（例如 `1.0.0` 或 `1.0.0-rc.1`），点击运行。
+3. 选择目标分支，在 **`version`** 输入框填写**不带 `v` 前缀**的版本号（格式为 `主版本.次版本.修订号`，预发行可追加 `-rc.1`），点击运行。
 4. 工作流会自动完成以下步骤：
    - 调用 `.github/workflows/ci.yml`，在 `windows-2025`（`release-win`）与 `ubuntu-26.04`（`release-linux`）上注入 `-DFOLIO_VERSION=<version>` 完整构建并跑全部 CTest；
    - 两端各自运行 CPack 生成归档与 `.sha256`，分别通过 `tests/package/windows.py` 与 `ubuntu:24.04` 容器验收；

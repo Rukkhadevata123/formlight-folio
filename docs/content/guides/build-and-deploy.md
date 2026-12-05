@@ -89,13 +89,13 @@ folio build --strict-links
 构建完成后，`public/` 中的 `feed.xml`、`sitemap.xml`、各页面的 `<link rel="canonical">` 和 Open Graph 标签都会指向 `https://example.com/...`，`404.html` 中的资源与导航链接也会以 `/` 为根路径。
 
 ::: warning 关于内置页脚署名与部署期后处理
-Formlight Folio v1.0.0 内置主题的页脚生成器署名固定为纯文本：
+Formlight Folio 内置主题的页脚生成器署名固定为纯文本：
 
 ```html
 <span>由 Formlight Folio 生成</span>
 ```
 
-你可以在 `theme.toml` 通过顶层 `footer = "..."` 添加自己的页脚文字（自动 HTML 转义）。如果你在外部参考博客站点看到页脚中的 “Formlight Folio” 是指向 GitHub 的超链接，那是该博客仓库在 `folio build` 之后通过自己的 `scripts/prepare_pages.py` 对 `public/*.html` 执行部署期后处理（顺带写入 `public/CNAME`）补上的，并非 v1.0.0 内置主题的默认行为。
+你可以在 `theme.toml` 通过顶层 `footer = "..."` 添加自己的页脚文字（自动 HTML 转义）。如果你在外部参考博客站点看到页脚中的 “Formlight Folio” 是指向 GitHub 的超链接，那是该博客仓库在 `folio build` 之后通过自己的 `scripts/prepare_pages.py` 对 `public/*.html` 执行部署期后处理（顺带写入 `public/CNAME`）补上的。
 :::
 
 ## 部署方式二：GitHub Pages 项目子路径（Pages Artifact）

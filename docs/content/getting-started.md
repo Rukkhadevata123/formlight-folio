@@ -1,6 +1,6 @@
 +++
 title = "快速入门与命令行参考"
-description = "下载 Formlight Folio v1.0.0 原生发行包，在 5 分钟内完成建站、热重载开发预览和严格构建。"
+description = "下载 Formlight Folio 原生发行包，完成建站、热重载开发预览和严格构建。"
 date = 2026-12-05
 category = ["入门"]
 tags = ["安装", "快速入门", "CLI"]
@@ -11,14 +11,14 @@ star = true
 
 Formlight Folio 是一个使用现代 C++23 与构建期模板编译实现的原生静态站点生成器，适合个人博客、技术笔记和项目文档站。默认主题（明暗配色、本地全文搜索、代码高亮、KaTeX 数学公式、Mermaid 图表与字体）全部内置在单个可执行文件中，运行时不需要安装 Node.js、Python 或 .NET。
 
-## 下载与校验发行包（v1.0.0）
+## 下载与校验发行包
 
-请从 [GitHub Releases v1.0.0](https://github.com/Rukkhadevata123/formlight-folio/releases/tag/v1.0.0) 下载对应平台的归档包与 `.sha256` 校验文件：
+可以从[最新稳定版](https://github.com/Rukkhadevata123/formlight-folio/releases/latest)手动下载归档和同名的 `.sha256` 文件，也可以直接执行下方对应平台的命令。表中的 `<版本>` 对应发行标签去掉开头的 `v`。
 
 | 平台 | 归档文件 | 解压后的可执行文件路径 |
 | --- | --- | --- |
-| Windows x64 | `formlight-folio-1.0.0-win-x64.zip` | `formlight-folio-1.0.0-win-x64\folio.exe` |
-| Linux x64 | `formlight-folio-1.0.0-linux-x64.tar.gz` | `formlight-folio-1.0.0-linux-x64/folio` |
+| Windows x64 | `formlight-folio-<版本>-win-x64.zip` | `formlight-folio-<版本>-win-x64\folio.exe` |
+| Linux x64 | `formlight-folio-<版本>-linux-x64.tar.gz` | `formlight-folio-<版本>-linux-x64/folio` |
 
 - **Windows x64**：静态链接 C/C++ 运行库，无需额外安装 Visual C++ Redistributable。
 - **Linux x64**：静态链接 `libstdc++` 与 `libgcc`，在干净的 Ubuntu 24.04 环境中可直接运行。
@@ -35,8 +35,10 @@ Formlight Folio 是一个使用现代 C++23 与构建期模板编译实现的原
 mkdir folio-quickstart
 Set-Location folio-quickstart
 
-$ver = "1.0.0"
-$base = "https://github.com/Rukkhadevata123/formlight-folio/releases/download/v$ver"
+$repo = "Rukkhadevata123/formlight-folio"
+$tag = (Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest").tag_name
+$ver = $tag.Substring(1)
+$base = "https://github.com/$repo/releases/download/$tag"
 Invoke-WebRequest "$base/formlight-folio-$ver-win-x64.zip" -OutFile "formlight-folio-$ver-win-x64.zip"
 Invoke-WebRequest "$base/formlight-folio-$ver-win-x64.zip.sha256" -OutFile "formlight-folio-$ver-win-x64.zip.sha256"
 
@@ -81,8 +83,11 @@ Add-Content -Encoding utf8 content\hello.md "`n欢迎使用 Formlight Folio。"
 # 1. 创建工作目录并下载发行包与校验文件
 mkdir -p folio-quickstart && cd folio-quickstart
 
-VER=1.0.0
-BASE="https://github.com/Rukkhadevata123/formlight-folio/releases/download/v${VER}"
+REPO="https://github.com/Rukkhadevata123/formlight-folio"
+LATEST=$(curl --retry 3 -fsSL -o /dev/null -w '%{url_effective}' "$REPO/releases/latest")
+TAG=${LATEST##*/}
+VER=${TAG#v}
+BASE="$REPO/releases/download/$TAG"
 curl --retry 3 -fsSLO "${BASE}/formlight-folio-${VER}-linux-x64.tar.gz"
 curl --retry 3 -fsSLO "${BASE}/formlight-folio-${VER}-linux-x64.tar.gz.sha256"
 
@@ -134,7 +139,7 @@ printf '\n欢迎使用 Formlight Folio。\n' >> content/hello.md
 | `folio preview [--site DIR] [--directory DIR] [--port PORT] [--url URL]` | 在 `127.0.0.1` 提供已有静态目录（默认为站点下的 `public/`） |
 | `folio dev [--site DIR] [--port PORT]` | 包含草稿构建到 `.folio/dev/`，监听变更并自动刷新浏览器 |
 | `folio --help` / `folio -h` | 显示帮助信息 |
-| `folio --version` | 显示版本（例如 `Formlight Folio 1.0.0`） |
+| `folio --version` | 显示当前可执行文件的版本 |
 
 退出码约定：`0` 表示成功，`2` 表示命令或参数错误，`1` 表示配置错误、坏链严格模式失败或 I/O 异常。
 

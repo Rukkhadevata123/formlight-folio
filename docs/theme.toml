@@ -1,4 +1,4 @@
-footer = "Formlight Folio v1.0.0 官方文档"
+footer = "Formlight Folio 官方文档"
 
 sidebar = [
     { text = "快速入门", link = "getting-started.md" },
@@ -25,10 +25,10 @@ mode = "none"
 [profile]
 name = "Formlight Folio"
 avatar = "favicon.svg"
-description = "v1.0.0 · 原生 C++23 SSG"
+description = "原生 C++23 静态站点生成器"
 bio = "原生可执行文件，内置明暗主题、全文搜索、KaTeX、Mermaid 与严格坏链检查。"
 links = [
     { text = "快速入门", link = "getting-started.md" },
     { text = "GitHub 仓库", link = "https://github.com/Rukkhadevata123/formlight-folio" },
-    { text = "v1.0.0 发行页", link = "https://github.com/Rukkhadevata123/formlight-folio/releases/tag/v1.0.0" },
+    { text = "最新稳定版", link = "https://github.com/Rukkhadevata123/formlight-folio/releases/latest" },
 ]

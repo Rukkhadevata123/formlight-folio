@@ -6,7 +6,7 @@ article = false
 
 # 关于文档站
 
-本站是 [Formlight Folio](https://github.com/Rukkhadevata123/formlight-folio) 的官方用户文档站，本身由 Formlight Folio v1.0.0 使用默认内置主题构建，并通过本仓库独立的 GitHub Pages 工作流自动验证与部署。
+本站是 [Formlight Folio](https://github.com/Rukkhadevata123/formlight-folio) 的官方用户文档站，使用 Formlight Folio 及其默认主题构建，并通过本仓库独立的 GitHub Pages 工作流自动验证与部署。
 
 同时，本页也是一个**普通页（`article = false`）**示例：
 
@@ -19,4 +19,4 @@ article = false
 - 仓库主页：<https://github.com/Rukkhadevata123/formlight-folio>
 - 文档源文件：仓库内 `docs/` 目录
 - 文档部署工作流：仓库内 `.github/workflows/docs.yml`
-- 发行包下载：<https://github.com/Rukkhadevata123/formlight-folio/releases/tag/v1.0.0>
+- 发行包下载：<https://github.com/Rukkhadevata123/formlight-folio/releases/latest>
