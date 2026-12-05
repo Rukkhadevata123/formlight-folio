@@ -14,7 +14,7 @@ bool matches(std::string_view markdown, std::initializer_list<TocEntry> expected
         std::cerr << "Expected " << expected.size() << " TOC entries, got " << entries.size() << '\n';
         return false;
     }
-    for (auto [entry, wanted] : std::views::zip(entries, expected))
+    for (const auto& [entry, wanted] : std::views::zip(entries, expected))
     {
         if (entry.level != wanted.level || entry.text != wanted.text || entry.href != wanted.href)
         {

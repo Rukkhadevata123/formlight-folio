@@ -1,7 +1,7 @@
 module formlight.folio.page_head;
 import formlight.folio.article_links;
 import formlight.folio.content_urls;
-import formlight.folio.post;
+import formlight.folio.theme_pages;
 import formlight.folio.theme_assets;
 import std;
 

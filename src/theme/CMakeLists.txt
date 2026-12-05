@@ -49,5 +49,5 @@ add_custom_command(
     VERBATIM
 )
 target_sources(formlight_theme PRIVATE "${asset_source}")
-target_sources(formlight_theme PUBLIC FILE_SET CXX_MODULES FILES post.cppm assets.cppm)
+target_sources(formlight_theme PUBLIC FILE_SET CXX_MODULES FILES pages.cppm assets.cppm)
 target_link_libraries(formlight_theme PUBLIC formlight_html)

@@ -41,46 +41,39 @@ std::string describe(const SitePageError& error)
     return std::get<std::string>(error);
 }
 
-void build_and_publish(const BuildCommand& command, LivePages* live = nullptr)
+SiteOutput prepare_build(const std::filesystem::path& directory, const SiteBuildOptions& options)
 {
-    auto site = build_site_output(command.directory, command.options);
+    auto site = build_site_output(directory, options);
     if (!site)
         throw std::runtime_error(describe(site.error()));
-    const bool strict = !live && (command.strict_links || site->strict_links);
-    for (const auto& issue : site->pages.diagnostics)
+    return std::move(*site);
+}
+
+void publish_build(const SiteOutput& site, std::string_view output, bool strict)
+{
+    for (const auto& issue : site.pages.diagnostics)
         std::cerr << issue.format(strict) << '\n';
-    if (strict && !site->pages.diagnostics.empty())
+    if (strict && !site.pages.diagnostics.empty())
         throw std::runtime_error("strict link checking failed");
 
-    const auto* output = live ? dev_directory : "public";
-    auto next = live ? std::make_shared<DevPages>() : nullptr;
-    const auto result = publish_site(*site, site->site_root / output);
+    const auto result = publish_site(site, site.site_root / output);
     if (!result)
         throw std::runtime_error(result.error());
-    const auto count = site->pages.html_by_path.size();
-    if (live)
-    {
-        // A browser reconnecting after a server restart must also see a new revision.
-        const auto previous = live->load();
-        next->revision = previous ? previous->revision + 1 :
-            static_cast<std::uint64_t>(std::chrono::system_clock::now().time_since_epoch().count());
-        next->html.swap(site->pages.html_by_path);
-        live->store(std::move(next));
-    }
-    std::println("Built {} page(s) in {}/", count, output);
 }
 }
 
 void build_site(std::span<const std::string> args)
 {
-    build_and_publish(parse_build(args));
+    const auto command = parse_build(args);
+    const auto site = prepare_build(command.directory, command.options);
+    publish_build(site, "public", command.strict_links || site.strict_links);
+    std::println("Built {} page(s) in public/", site.pages.html_by_path.size());
 }
 
-void build_dev(const std::filesystem::path& site, LivePages& live)
+void publish_drafts(const std::filesystem::path& directory, DevPages& next)
 {
-    BuildCommand command;
-    command.directory = site;
-    command.options.include_drafts = true;
-    build_and_publish(command, &live);
+    auto site = prepare_build(directory, {.include_drafts = true});
+    publish_build(site, dev_directory, false);
+    next.html.swap(site.pages.html_by_path);
 }
 }

@@ -2,7 +2,7 @@ module formlight.folio.article_listing;
 import formlight.folio.page_head;
 import formlight.folio.site_config;
 import formlight.folio.article_links;
-import formlight.folio.post;
+import formlight.folio.theme_pages;
 import std;
 
 namespace formlight::folio

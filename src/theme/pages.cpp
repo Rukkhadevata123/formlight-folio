@@ -1,4 +1,4 @@
-module formlight.folio.post;
+module formlight.folio.theme_pages;
 import std;
 
 namespace formlight::folio

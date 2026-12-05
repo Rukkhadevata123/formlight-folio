@@ -262,7 +262,7 @@ std::string compile_post_template(std::string_view source, std::string_view sour
     const auto* partial = std::get_if<PostPartial>(&target);
     const bool is_layout = std::holds_alternative<PostLayout>(target);
     std::string code =
-        "module formlight.folio.post;\n"
+        "module formlight.folio.theme_pages;\n"
         "import std;\n"
         "namespace formlight::folio {\n";
     if (partial)

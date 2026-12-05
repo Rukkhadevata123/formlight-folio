@@ -7,30 +7,57 @@
   },
   "configurePresets": [
     {
-      "name": "release",
-      "displayName": "Release (clang-cl x64)",
+      "name": "base",
+      "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true
+      }
+    },
+    {
+      "name": "release-win",
+      "inherits": "base",
+      "displayName": "Release (clang-cl x64)",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "architecture": { "value": "x64", "strategy": "external" },
       "toolset": { "value": "host=x64", "strategy": "external" },
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_C_COMPILER": "clang-cl.exe",
-        "CMAKE_CXX_COMPILER": "clang-cl.exe",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": true
+        "CMAKE_CXX_COMPILER": "clang-cl.exe"
+      }
+    },
+    {
+      "name": "release-linux",
+      "inherits": "base",
+      "displayName": "Release (GCC 15)",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc-15",
+        "CMAKE_CXX_COMPILER": "g++-15"
       }
     }
   ],
   "buildPresets": [
     {
-      "name": "release",
-      "configurePreset": "release"
+      "name": "release-win",
+      "configurePreset": "release-win"
+    },
+    {
+      "name": "release-linux",
+      "configurePreset": "release-linux"
     }
   ],
   "testPresets": [
     {
-      "name": "release",
-      "configurePreset": "release",
+      "name": "release-win",
+      "configurePreset": "release-win",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "release-linux",
+      "configurePreset": "release-linux",
       "output": { "outputOnFailure": true }
     }
   ]

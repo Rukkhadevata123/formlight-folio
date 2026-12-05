@@ -18,10 +18,10 @@ def check_dev(site):
     port = free_port()
     (site / "content/notes").mkdir(parents=True)
     config = site / "folio.toml"
-    config.write_text(f"[site]\nurl='https://example.org/blog/'\n[server]\nport={port}")
+    config.write_text(f"[site]\nurl='https://example.org/blog/'\n[server]\nport={port}\n[build]\nstrict_links=true")
     draft = site / "content/notes/draft.md"
     source = "+++\ndraft=true\ntitle='Hidden article'\n+++\nRevision "
-    draft.write_text(source + "0")
+    draft.write_text(source + "0\n\n[unfinished link](missing.md)")
     (site / "content/post.md").write_text("# Published")
     subprocess.run([cli, "build", "--site", site], check=True)
     public = site / "public"
@@ -33,6 +33,7 @@ def check_dev(site):
     dev = site / ".folio/dev"
     log = site / "dev.log"
     with log.open("wb") as stream, serve("dev", site, port, log=stream):
+        assert b"warning:" in wait_for_builds(log, 1)
         for path in ("/", "/search-index.json", "/notes/draft.html"):
             code, headers, body = request(port, path)
             assert code == 200 and b"Hidden article" in body, path
@@ -67,10 +68,12 @@ def check_dev(site):
         occupied.parent.mkdir()
         occupied.write_bytes(b"Unmanaged")
         good = snapshot(dev)
+        previous_page = request(port, "/")[2]
         asset.parent.mkdir(parents=True)
         asset.write_bytes(b"Blocked")
         assert b"already occupied" in wait_for_builds(log, 5, 2)
         assert snapshot(dev) == good
+        assert request(port, "/")[2] == previous_page
         occupied.unlink()
         asset.write_bytes(b"New file")
         wait_for_builds(log, 6, 2)

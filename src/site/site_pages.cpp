@@ -5,7 +5,7 @@ import formlight.folio.article_listing;
 import formlight.folio.article_links;
 import formlight.folio.content_urls;
 import formlight.folio.markdown_content;
-import formlight.folio.post;
+import formlight.folio.theme_pages;
 import formlight.folio.theme_assets;
 import formlight.folio.source_text;
 import std;

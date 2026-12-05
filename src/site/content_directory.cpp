@@ -27,7 +27,7 @@ std::expected<std::string, std::string> read_file_bytes(const fs::path& path)
     if (!input)
         return std::unexpected(std::format("Could not open '{}'", utf8_path(path)));
 
-    std::array<char, 8192> buffer;
+    std::array<char, 8192> buffer{};
     do
     {
         input.read(buffer.data(), buffer.size());

@@ -19,7 +19,7 @@ struct DevPages
 };
 using LivePages = std::atomic<std::shared_ptr<const DevPages>>;
 
-void build_dev(const std::filesystem::path& site, LivePages& live);
+void publish_drafts(const std::filesystem::path& directory, DevPages& next);
 void serve_directory(const std::filesystem::path& directory, std::string_view root, std::uint16_t port,
                      const LivePages* live = nullptr);
 

@@ -2,7 +2,7 @@ export module formlight.folio.article_listing;
 
 import formlight.folio.page_head;
 import formlight.folio.frontmatter;
-import formlight.folio.post;
+import formlight.folio.theme_pages;
 import std;
 
 namespace formlight::folio

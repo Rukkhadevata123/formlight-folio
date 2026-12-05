@@ -28,7 +28,7 @@ std::expected<ConfigFile, SiteConfigError> read_config_file(const std::filesyste
     std::ifstream file(path, std::ios::binary);
     if (!file)
         return std::unexpected(SiteConfigError{path, 1, 1, "could not open configuration file"});
-    std::array<char, 8192> buffer;
+    std::array<char, 8192> buffer{};
     do
     {
         file.read(buffer.data(), buffer.size());

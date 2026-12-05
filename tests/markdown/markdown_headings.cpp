@@ -14,7 +14,7 @@ bool matches(std::string_view source, std::size_t offset, std::initializer_list<
         std::cerr << "Expected " << expected.size() << " headings, got " << headings.size() << '\n';
         return false;
     }
-    for (auto [actual, wanted] : std::views::zip(headings, expected))
+    for (const auto& [actual, wanted] : std::views::zip(headings, expected))
     {
         if (actual.level != wanted.level || actual.text != wanted.text || actual.id != wanted.id)
         {

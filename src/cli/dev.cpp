@@ -51,6 +51,22 @@ Snapshot scan_inputs(const fs::path& site)
     return files;
 }
 
+void build_dev(const fs::path& site, LivePages& live)
+{
+    // A browser reconnecting after a server restart must also see a new revision.
+    auto next = std::make_shared<DevPages>();
+    if (const auto previous = live.load())
+        next->revision = previous->revision + 1;
+    else
+        next->revision = static_cast<std::uint64_t>(std::chrono::system_clock::now().time_since_epoch().count());
+
+    publish_drafts(site, *next);
+    const auto count = next->html.size();
+    live.store(std::move(next));
+    std::println("Built {} page(s) in {}/", count, dev_directory);
+    std::fflush(stdout);
+}
+
 void watch_inputs(std::stop_token stop, const fs::path& site, Snapshot previous, LivePages& live)
 {
     bool pending = false;
@@ -86,7 +102,6 @@ void watch_inputs(std::stop_token stop, const fs::path& site, Snapshot previous,
         try
         {
             build_dev(site, live);
-            std::fflush(stdout);
         }
         catch (const std::exception& error)
         {

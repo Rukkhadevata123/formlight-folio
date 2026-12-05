@@ -3,7 +3,7 @@ export module formlight.folio.page_head;
 import formlight.folio.article_routes;
 import formlight.folio.site_config;
 import formlight.folio.navigation;
-import formlight.folio.post;
+import formlight.folio.theme_pages;
 import std;
 
 namespace formlight::folio

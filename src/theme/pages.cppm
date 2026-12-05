@@ -1,4 +1,4 @@
-export module formlight.folio.post;
+export module formlight.folio.theme_pages;
 
 export import formlight.folio.html_writer;
 import std;

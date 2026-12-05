@@ -1,6 +1,6 @@
 import std;
 import formlight.folio.markdown_content;
-import formlight.folio.post;
+import formlight.folio.theme_pages;
 
 namespace
 {
