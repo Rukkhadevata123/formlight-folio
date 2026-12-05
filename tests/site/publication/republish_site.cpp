@@ -38,19 +38,19 @@ void republish(const fs::path& root)
     fs::remove(assets / "obsolete");
     write_file(assets / "image.png", "new image");
     write_file(assets / "recreated", "new file");
-    const auto expected = build_site_pages_from_site(root);
+    const auto expected = build_site_output(root);
     require(expected.has_value(), "could not render the revised articles");
 
     const auto result = publish_site(root, output);
     require(result.has_value(), "second publication failed");
-    for (const auto& [name, html] : expected->html_by_path)
+    for (const auto& [name, html] : expected->pages.html_by_path)
         require(read_bytes(output / name) == html, "incorrect published HTML");
     require(read_bytes(output / "entry.html") != old_home && read_bytes(output / "image.png") == "new image",
             "retained outputs were not replaced");
     require(!fs::exists(output / "notes" / "old.html") && !fs::exists(output / "obsolete"), "stale outputs survived");
     require(read_bytes(output / "notes" / "mine.txt") == "keep this", "untracked sibling was modified");
     const auto files = nlohmann::json::parse(read_bytes(manifest));
-    require(files == nlohmann::json(with_site_assets({"404.html", "archives.html", "entry.html", "image.png", "index.html", "notes/new.html", "recreated"}, expected->search_index.path)) &&
+    require(files == nlohmann::json(with_site_assets({"404.html", "archives.html", "entry.html", "image.png", "index.html", "notes/new.html", "recreated"}, expected->pages.search_index.path)) &&
             read_bytes(manifest) != old_manifest, "incorrect replacement manifest");
 
     fs::remove(output / "recreated");

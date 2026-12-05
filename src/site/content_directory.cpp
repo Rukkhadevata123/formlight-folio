@@ -77,13 +77,18 @@ std::string_view find_static_file(const StaticFilePaths& files, std::string_view
 }
 
 std::expected<SiteOutput, SitePageError> build_site_output(
-    const std::filesystem::path& site_root, SitePageOptions options)
+    const std::filesystem::path& site_root, const SiteBuildOptions& options, SiteFileInputs inputs)
 {
-    auto config = load_site_config(site_root);
+    std::error_code ec;
+    auto root = fs::absolute(site_root, ec);
+    if (ec)
+        return std::unexpected(std::format("Could not resolve '{}': {}", utf8_path(site_root), ec.message()));
+
+    auto config = load_site_config(root);
     if (!config)
         return std::unexpected(std::move(config.error()));
 
-    const auto content = site_root / "content";
+    const auto content = root / "content";
     std::vector<ArticleSource> sources;
     try
     {
@@ -105,14 +110,14 @@ std::expected<SiteOutput, SitePageError> build_site_output(
     // Directory enumeration order must not decide which invalid frontmatter is reported first.
     std::ranges::sort(sources, {}, &ArticleSource::path);
     StaticFilePaths files;
-    if (auto result = collect_static_files(site_root / "static", files); !result)
+    if (auto result = collect_static_files(root / "static", files); !result)
         return std::unexpected(std::move(result.error()));
-    options.static_files.insert_range(files);
+    inputs.static_files.insert_range(files);
 
     std::optional<FingerprintedFile> stylesheet;
     if (const auto name = find_static_file(files, "custom.css"); !name.empty())
     {
-        auto bytes = read_file_bytes(site_root / "static" / native_path(name));
+        auto bytes = read_file_bytes(root / "static" / native_path(name));
         if (!bytes)
             return std::unexpected(std::move(bytes.error()));
         stylesheet = fingerprint_file("custom.css", std::move(*bytes));
@@ -121,18 +126,9 @@ std::expected<SiteOutput, SitePageError> build_site_output(
         files.erase(files.find(name));
     }
 
-    auto pages = render_site_pages(sources, options, *config, std::move(stylesheet));
+    auto pages = render_site_pages(sources, options, *config, inputs, std::move(stylesheet));
     if (!pages)
         return std::unexpected(std::move(pages.error()));
-    return SiteOutput{std::move(*pages), std::move(files)};
-}
-
-std::expected<SitePages, SitePageError> build_site_pages_from_site(
-    const std::filesystem::path& site_root, SitePageOptions options)
-{
-    auto output = build_site_output(site_root, std::move(options));
-    if (!output)
-        return std::unexpected(std::move(output.error()));
-    return std::move(output->pages);
+    return SiteOutput{std::move(root), std::move(*pages), std::move(files)};
 }
 } // namespace formlight::folio

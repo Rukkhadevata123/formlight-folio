@@ -1,6 +1,5 @@
 export module formlight.folio.article_listing;
 
-import formlight.folio.link_diagnostics;
 import formlight.folio.page_head;
 import formlight.folio.frontmatter;
 import formlight.folio.post;
@@ -50,17 +49,16 @@ export struct Archives
     ArticleTerms links(const ArticleFrontmatter& page, std::string_view from) const;
     PostNavigation post_navigation(const ListedArticle& current) const;
     BrowseNav navigation(std::string_view from, std::string_view site_root = {}) const;
-    std::vector<std::string> paths() const;
 };
 
 export struct ListingOutput
 {
     std::map<std::string, std::string, std::less<>>& pages;
-    PublishedTargets& targets;
+    std::vector<std::string>& paths;
 
     void add(std::string_view path, HtmlWriter out) const
     {
-        targets.add_page(std::string(path), out.view());
+        paths.emplace_back(path);
         pages.emplace(path, std::move(out).take_string());
     }
 };

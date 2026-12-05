@@ -7,7 +7,7 @@ namespace
 using namespace formlight::folio;
 using namespace site_test;
 
-void expect_conflict(const std::expected<SitePages, SitePageError>& result,
+void expect_conflict(const std::expected<SiteOutput, SitePageError>& result,
                      std::string_view article, std::string_view asset, std::string_view output)
 {
     require(!result, std::format("expected {} and {} to conflict at {}", article, asset, output));
@@ -47,43 +47,43 @@ void check_conflicts(const fs::path& root)
     fs::create_directory(assets);
     write_file(content / "about.md", "# About");
     write_file(assets / "about.html", "Static page");
-    expect_conflict(build_site_pages_from_site(root), "content/about.md", "static/about.html", "about.html");
+    expect_conflict(build_site_output(root), "content/about.md", "static/about.html", "about.html");
 
     write_file(content / "about.md", "+++\ndraft = true\n+++");
-    require(build_site_pages_from_site(root).has_value(), "an excluded draft must leave the static page available");
-    expect_conflict(build_site_pages_from_site(root, {.include_drafts = true}),
+    require(build_site_output(root).has_value(), "an excluded draft must leave the static page available");
+    expect_conflict(build_site_output(root, {.include_drafts = true}),
                     "content/about.md", "static/about.html", "about.html");
 
     const auto article = content / "notes" / "guide.md";
     write_file(article, "+++\nurl = 'about.html/chapter/one.html'\n+++");
-    expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md", "static/about.html", "about.html");
+    expect_conflict(build_site_output(root), "content/notes/guide.md", "static/about.html", "about.html");
 
     fs::create_directories(assets / "manual.html" / "img");
     write_file(assets / "manual.html" / "img" / "cover.png", "cover");
     write_file(article, "+++\nurl = 'manual.html'\n+++");
-    expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md",
+    expect_conflict(build_site_output(root), "content/notes/guide.md",
                     "static/manual.html/img/cover.png", "manual.html");
 
     write_file(article, "+++\nurl = 'manual.html/intro.html'\n+++");
-    require(build_site_pages_from_site(root).has_value(), "articles and static files can share a parent directory");
+    require(build_site_output(root).has_value(), "articles and static files can share a parent directory");
 
     write_file(article, "+++\nurl = 'ABOUT.html'\n+++");
-    const auto case_only = build_site_pages_from_site(root);
+    const auto case_only = build_site_output(root);
 #ifdef _WIN32
     expect_conflict(case_only, "content/notes/guide.md", "static/about.html", "ABOUT.html");
 #else
     require(case_only.has_value(), "case-distinct output files should coexist on Linux");
 #endif
     write_file(article, "+++\nurl = 'index.html'\n+++");
-    expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md", "generated page", "index.html");
+    expect_conflict(build_site_output(root), "content/notes/guide.md", "generated page", "index.html");
     write_file(article, "+++\nurl = 'archives.html'\n+++");
-    expect_conflict(build_site_pages_from_site(root), "content/notes/guide.md", "generated page", "archives.html");
+    expect_conflict(build_site_output(root), "content/notes/guide.md", "generated page", "archives.html");
     write_file(article, "# Guide");
     write_file(root / "folio.toml", "[site]\npage_size = 1\n");
     write_file(content / "second.md", "# Second");
     fs::create_directory(assets / "page");
     write_file(assets / "page" / "2.html", "user page");
-    expect_conflict(build_site_pages_from_site(root), "static/page/2.html", "generated page", "page/2.html");
+    expect_conflict(build_site_output(root), "static/page/2.html", "generated page", "page/2.html");
 
 }
 }

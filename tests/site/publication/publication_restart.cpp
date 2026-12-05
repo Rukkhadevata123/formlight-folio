@@ -40,7 +40,8 @@ void verify_retire()
     require(read_bytes(output / "mine.txt") == "user bytes", "unmanaged output changed during interruption");
 
     const auto record = read_bytes(pending);
-    require(!plan_site_publication(fs::current_path(), output) && read_bytes(pending) == record,
+    const auto site = build_site_output(fs::current_path());
+    require(site && !plan_site_publication(*site, output) && read_bytes(pending) == record,
             "preview should leave the interrupted publication available for retry");
 }
 
@@ -49,13 +50,13 @@ void retry_renames()
     publish();
     require(!fs::exists(output / "a.html") && !fs::exists(output / "z.html"), "stale pages survived recovery");
 
-    const auto pages = build_site_pages_from_site(fs::current_path());
-    require(pages && pages->html_by_path.size() == 5, "expected two renamed articles");
-    for (const auto& [path, html] : pages->html_by_path)
+    const auto site = build_site_output(fs::current_path());
+    require(site && site->pages.html_by_path.size() == 5, "expected two renamed articles");
+    for (const auto& [path, html] : site->pages.html_by_path)
         require(read_bytes(output / path) == html, "incorrect recovered page");
 
     require(read_bytes(output / "mine.txt") == "user bytes", "recovery changed an unmanaged file");
-    require(nlohmann::json::parse(read_bytes(manifest)) == nlohmann::json(with_site_assets({"404.html", "archives.html", "index.html", "new-a.html", "new-z.html"}, pages->search_index.path)),
+    require(nlohmann::json::parse(read_bytes(manifest)) == nlohmann::json(with_site_assets({"404.html", "archives.html", "index.html", "new-a.html", "new-z.html"}, site->pages.search_index.path)),
             "incorrect final manifest");
     require(std::ranges::distance(fs::directory_iterator(output)) == 9, "unexpected files after recovery");
     require(!fs::exists(pending), "pending record survived a successful retry");
@@ -65,7 +66,7 @@ void retry_renames()
         require(publish_site(fs::current_path(), fresh).has_value(), "clean comparison publication failed");
         const auto inventory = "." + fresh.string() + ".folio-manifest.json";
         require(read_bytes(inventory) == read_bytes(manifest), "clean and recovered inventories differ");
-        for (const auto& [path, html] : pages->html_by_path)
+        for (const auto& [path, html] : site->pages.html_by_path)
             require(read_bytes(fresh / path) == html, "clean and recovered HTML differ");
     }
 }

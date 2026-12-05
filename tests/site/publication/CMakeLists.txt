@@ -1,6 +1,6 @@
 add_folio_test(publish_site publish_site.cpp formlight_site)
-add_folio_test(output_manifest output_manifest.cpp formlight_site formlight_theme nlohmann_json)
-add_folio_test(publication_plan publication_plan.cpp formlight_site formlight_theme)
+add_folio_test(output_manifest output_manifest.cpp formlight_site formlight_theme nlohmann_json hash_library)
+add_folio_test(publication_plan publication_plan.cpp formlight_site formlight_theme hash_library)
 add_folio_test(previous_outputs previous_outputs.cpp formlight_site)
 add_folio_test(republish_site republish_site.cpp formlight_site formlight_theme nlohmann_json)
 

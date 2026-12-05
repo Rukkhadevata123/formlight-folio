@@ -24,16 +24,16 @@ void check_publication(const fs::path& root)
     write_file(content / "draft.md", "+++\ndraft = true\ndate = 2025-06-01\n+++\n# Draft");
     write_file(content / "about.md", "+++\ndraft = true\narticle = false\n+++\n# Draft page");
 
-    const auto expected = build_site_pages_from_site(root);
-    require(expected && expected->diagnostics.size() == 1, "expected one broken link in the source site");
+    const auto expected = build_site_output(root);
+    require(expected && expected->pages.diagnostics.size() == 1, "expected one broken link in the source site");
     const auto output = root / "public";
     fs::create_directory(output);
     for (const auto& directory : {output, root / "second"})
     {
         const auto published = publish_site(root, directory);
-        require(published && published->size() == 1 && published->front().format() == expected->diagnostics.front().format(),
+        require(published && published->size() == 1 && published->front().format() == expected->pages.diagnostics.front().format(),
                 "publishing should return the original link warning");
-        for (const auto& [path, html] : expected->html_by_path)
+        for (const auto& [path, html] : expected->pages.html_by_path)
             require(read_bytes(directory / std::u8string(path.begin(), path.end())) == html, "published HTML bytes changed");
 
         const auto page = directory / u8"手册/deep/page.html";

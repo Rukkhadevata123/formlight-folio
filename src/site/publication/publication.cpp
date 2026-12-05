@@ -41,19 +41,15 @@ void stage_files(const SiteOutput& site, const fs::path& assets, const fs::path&
 
 } // namespace
 
-std::expected<PublicationPlan, SitePageError> plan_site_publication(
-    const fs::path& site_root, const fs::path& output_directory, SitePageOptions options)
+std::expected<PublicationPlan, std::string> plan_site_publication(const SiteOutput& site, const fs::path& output_directory)
 {
-    auto site = build_site_output(site_root, std::move(options));
-    if (!site)
-        return std::unexpected(std::move(site.error()));
     try
     {
-        const auto manifest = output_manifest_path(site_root, output_directory);
+        const auto manifest = output_manifest_path(site.site_root, output_directory);
         if (fs::exists(fs::symlink_status(pending_publication_path(manifest))))
             throw fs::filesystem_error("Publication pending; retry publishing before previewing", manifest,
                                        std::make_error_code(std::errc::operation_in_progress));
-        return inspect_publication(*site, manifest, output_directory).plan;
+        return inspect_publication(site, manifest, output_directory).plan;
     }
     catch (const std::exception& error)
     {
@@ -61,25 +57,21 @@ std::expected<PublicationPlan, SitePageError> plan_site_publication(
     }
 }
 
-std::expected<std::vector<LinkTargetDiagnostic>, SitePageError> publish_site(
-    const fs::path& site_root, const fs::path& output_directory, SitePageOptions options)
+std::expected<void, std::string> publish_site(const SiteOutput& site, const fs::path& output_directory)
 {
-    auto site = build_site_output(site_root, std::move(options));
-    if (!site)
-        return std::unexpected(std::move(site.error()));
     try
     {
-        const auto manifest = output_manifest_path(site_root, output_directory);
+        const auto manifest = output_manifest_path(site.site_root, output_directory);
         fs::path lock_path = manifest;
         lock_path += ".lock";
         fs::create_directories(manifest.parent_path());
         const PublicationLock lock(lock_path);
         recover_publication(output_directory, manifest);
-        const auto preflight = inspect_publication(*site, manifest, output_directory);
+        const auto preflight = inspect_publication(site, manifest, output_directory);
         const auto staging = begin_publication(output_directory, preflight);
         try
         {
-            stage_files(*site, site_root / "static", staging / "current");
+            stage_files(site, site.site_root / "static", staging / "current");
             record_staged_additions(staging, preflight);
         }
         catch (...)
@@ -93,6 +85,17 @@ std::expected<std::vector<LinkTargetDiagnostic>, SitePageError> publish_site(
     {
         return std::unexpected(std::string(error.what()));
     }
+    return {};
+}
+
+std::expected<std::vector<LinkTargetDiagnostic>, SitePageError> publish_site(
+    const fs::path& site_root, const fs::path& output_directory, const SiteBuildOptions& options)
+{
+    auto site = build_site_output(site_root, options);
+    if (!site)
+        return std::unexpected(std::move(site.error()));
+    if (auto result = publish_site(*site, output_directory); !result)
+        return std::unexpected(std::move(result.error()));
     return std::move(site->pages.diagnostics);
 }
 } // namespace formlight::folio

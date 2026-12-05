@@ -13,12 +13,17 @@ export struct ArticleSource
     std::string markdown;
 };
 
-export struct SitePageOptions
+export struct SiteBuildOptions
 {
     bool include_drafts = false;
     std::string deployment_path = "/";
-    std::set<std::string, std::less<>> additional_files; // Other known link targets without a source file.
-    StaticFilePaths static_files;
+};
+
+// Caller-supplied paths do not cause files to be copied from disk.
+export struct SiteFileInputs
+{
+    StaticFilePaths additional_files; // Known link targets only.
+    StaticFilePaths static_files; // Also reserve their published paths.
 };
 
 export struct FingerprintedFile
@@ -48,18 +53,25 @@ export struct SitePages
     std::map<std::string_view, std::string_view> assets;
     std::vector<LinkTargetDiagnostic> diagnostics;
 
-    // Names and contents borrow storage in this build or in the embedded theme.
-    void for_each_generated_file(auto&& visit) const
+    // These paths are owned by the generator. The custom CSS alias belongs to static/.
+    void for_each_generated_resource(auto&& visit) const
     {
-        for (const auto& [path, html] : html_by_path)
-            visit(path, html);
         for (const auto& [path, xml] : xml_by_path)
             visit(path, xml);
         for (const auto path : search_index.paths())
             visit(path, search_index.bytes);
         if (custom_stylesheet)
-            for (const auto path : custom_stylesheet->paths())
-                visit(path, custom_stylesheet->bytes);
+            visit(custom_stylesheet->path, custom_stylesheet->bytes);
+    }
+
+    // Names and contents borrow storage in this build or in the embedded theme.
+    void for_each_generated_file(auto&& visit) const
+    {
+        for (const auto& [path, html] : html_by_path)
+            visit(path, html);
+        for_each_generated_resource(visit);
+        if (custom_stylesheet)
+            visit(custom_stylesheet->alias, custom_stylesheet->bytes);
         for (const auto& [path, bytes] : assets)
             visit(path, bytes);
     }
@@ -70,23 +82,21 @@ export using SitePageError = std::variant<FrontmatterError, std::string, SiteCon
 // Includes generated home pages alongside published articles and ordinary pages.
 // Diagnostics are ordered by source path, then by reference position within the page.
 export std::expected<SitePages, SitePageError> build_site_pages(
-    std::span<const ArticleSource> sources, const SitePageOptions& options = {}, const SiteConfig& config = {});
+    std::span<const ArticleSource> sources, const SiteBuildOptions& options = {}, const SiteConfig& config = {},
+    const SiteFileInputs& files = {});
 
 std::expected<SitePages, SitePageError> render_site_pages(
-    std::span<const ArticleSource> sources, const SitePageOptions& options, const SiteConfig& config,
-    std::optional<FingerprintedFile> custom_stylesheet);
-
-// Read content/, generate the home listing and register the optional static/ tree at the published site root.
-export std::expected<SitePages, SitePageError> build_site_pages_from_site(
-    const std::filesystem::path& site_root, SitePageOptions options = {});
+    std::span<const ArticleSource> sources, const SiteBuildOptions& options, const SiteConfig& config,
+    const SiteFileInputs& files, std::optional<FingerprintedFile> custom_stylesheet);
 
 // Static files still to copy from disk, alongside the outputs already held in memory.
 export struct SiteOutput
 {
+    std::filesystem::path site_root;
     SitePages pages;
     StaticFilePaths static_files;
 };
 
 export std::expected<SiteOutput, SitePageError> build_site_output(
-    const std::filesystem::path& site_root, SitePageOptions options);
+    const std::filesystem::path& site_root, const SiteBuildOptions& options = {}, SiteFileInputs files = {});
 }

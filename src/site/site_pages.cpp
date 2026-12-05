@@ -17,7 +17,7 @@ namespace
 constexpr std::string_view not_found_path = "404.html";
 
 // A host can serve the same file at any missing URL, so its links need the deployment root.
-std::string not_found_root(const SiteConfig& site, const SitePageOptions& options)
+std::string not_found_root(const SiteConfig& site, const SiteBuildOptions& options)
 {
     std::string root;
     if (site.url && !options.include_drafts)
@@ -37,7 +37,7 @@ std::string not_found_root(const SiteConfig& site, const SitePageOptions& option
     return root;
 }
 
-HtmlWriter not_found_html(const PageContext& context, const SitePageOptions& options, const Archives& archives)
+HtmlWriter not_found_html(const PageContext& context, const SiteBuildOptions& options, const Archives& archives)
 {
     const auto root = not_found_root(context.site, options);
     const NotFoundPage page{root + "index.html", archives.navigation(not_found_path, root)};
@@ -61,6 +61,31 @@ std::expected<ArticleFrontmatterByPath, SitePageError> read_article_metadata(std
             return std::unexpected(std::format("Duplicate article source '{}'", source.path));
     }
     return metadata;
+}
+
+struct SourcePage
+{
+    const ArticleSource& source;
+    ListedArticle listing;
+    MarkdownContent content;
+};
+
+// The returned pointers borrow the completed page collection.
+std::vector<ListedArticle*> order_articles(std::span<SourcePage> pages)
+{
+    std::vector<ListedArticle*> ordered;
+    for (auto& entry : pages)
+        if (entry.listing.page->article)
+            ordered.push_back(&entry.listing);
+    std::ranges::sort(ordered, [](const ListedArticle* a, const ListedArticle* b) {
+        if (a->page->date != b->page->date)
+            return a->page->date > b->page->date;
+        return a->sort_href < b->sort_href;
+    });
+
+    for (std::size_t i = 0; i < ordered.size(); ++i)
+        ordered[i]->list_index = i;
+    return ordered;
 }
 
 const NamedLicense* effective_license(const ArticleFrontmatter& page, const License& site_license)
@@ -109,14 +134,15 @@ std::string render_article(const ListedArticle& entry, MarkdownContent content,
 }
 
 std::expected<SitePages, SitePageError> build_site_pages(
-    std::span<const ArticleSource> sources, const SitePageOptions& options, const SiteConfig& config)
+    std::span<const ArticleSource> sources, const SiteBuildOptions& options, const SiteConfig& config,
+    const SiteFileInputs& files)
 {
-    return render_site_pages(sources, options, config, {});
+    return render_site_pages(sources, options, config, files, {});
 }
 
 std::expected<SitePages, SitePageError> render_site_pages(
-    std::span<const ArticleSource> sources, const SitePageOptions& options, const SiteConfig& config,
-    std::optional<FingerprintedFile> custom_stylesheet)
+    std::span<const ArticleSource> sources, const SiteBuildOptions& options, const SiteConfig& config,
+    const SiteFileInputs& files, std::optional<FingerprintedFile> custom_stylesheet)
 {
     auto metadata = read_article_metadata(sources);
     if (!metadata)
@@ -124,12 +150,6 @@ std::expected<SitePages, SitePageError> render_site_pages(
     if (config.page_size < 1)
         return std::unexpected("site.page_size must be positive");
     const auto routes = collect_article_routes(*metadata);
-    struct SourcePage
-    {
-        const ArticleSource& source;
-        ListedArticle listing;
-        MarkdownContent content;
-    };
     std::vector<SourcePage> pages;
     for (const auto& source : sources)
     {
@@ -148,60 +168,45 @@ std::expected<SitePages, SitePageError> render_site_pages(
     result.custom_stylesheet = std::move(custom_stylesheet);
     result.search_index = make_search_index(std::move(documents));
 
-    std::vector<ListedArticle*> ordered;
-    for (auto& entry : pages)
-        if (entry.listing.page->article)
-            ordered.push_back(&entry.listing);
-    std::ranges::sort(ordered, [](const ListedArticle* a, const ListedArticle* b) {
-        if (a->page->date != b->page->date)
-            return a->page->date > b->page->date;
-        return a->sort_href < b->sort_href;
-    });
-
-    for (std::size_t i = 0; i < ordered.size(); ++i)
-        ordered[i]->list_index = i;
-
+    const auto ordered = order_articles(pages);
     const Archives archives(ordered);
     const auto home_paths = home_page_paths(ordered.size(), static_cast<std::size_t>(config.page_size));
-    auto generated = home_paths;
-    generated.append_range(archives.paths());
     const bool publish_metadata = config.url && !options.include_drafts;
+    const PageContext context{
+        .site = config, .routes = routes, .search_index_path = result.search_index.path,
+        .feed_path = publish_metadata ? feed_path : "",
+        .custom_stylesheet_path = result.custom_stylesheet ? std::string_view(result.custom_stylesheet->path) : "",
+        .favicon_path = find_static_file(files.static_files, "favicon.svg"),
+    };
+
+    std::vector<std::string> generated;
+    const ListingOutput listings{result.html_by_path, generated};
+    render_home_pages(listings, ordered, home_paths, context, archives);
+    render_archive_pages(listings, archives, context);
     if (publish_metadata)
     {
         auto xml = make_site_xml(config, ordered, generated, *metadata);
         if (!xml)
             return std::unexpected(std::move(xml.error()));
         result.xml_by_path = std::move(*xml);
-        generated.append_range(result.xml_by_path | std::views::keys);
     }
-    generated.emplace_back(not_found_path);
-    if (result.custom_stylesheet)
-        generated.push_back(result.custom_stylesheet->path);
-    for (const auto path : result.search_index.paths())
+    listings.add(not_found_path, not_found_html(context, options, archives));
+
+    PublishedTargets published;
+    result.for_each_generated_resource([&](std::string_view path, std::string_view) {
         generated.emplace_back(path);
+        published.add_file(std::string(path));
+    });
     std::vector<std::string_view> theme_paths;
     for (const auto& asset : theme_assets())
     {
         theme_paths.push_back(asset.source_path);
         theme_paths.push_back(asset.output_path);
-    }
-    if (auto valid = validate_output_paths(*metadata, options.include_drafts, options.static_files, generated, theme_paths); !valid)
-        return std::unexpected(std::move(valid.error()));
-
-    const PageContext context{
-        .site = config, .routes = routes, .search_index_path = result.search_index.path,
-        .feed_path = publish_metadata ? feed_path : "",
-        .custom_stylesheet_path = result.custom_stylesheet ? std::string_view(result.custom_stylesheet->path) : "",
-        .favicon_path = find_static_file(options.static_files, "favicon.svg"),
-    };
-    PublishedTargets published;
-    for (const auto& asset : theme_assets())
         result.assets.emplace(asset.output_path, asset.bytes);
-    result.for_each_generated_file([&](std::string_view path, std::string_view) { published.add_file(std::string(path)); });
-    for (const auto& path : options.static_files)
-        published.add_file(path);
-    for (const auto& path : options.additional_files)
-        published.add_file(path);
+        published.add_file(std::string(asset.output_path));
+    }
+    if (auto valid = validate_output_paths(*metadata, options.include_drafts, files.static_files, generated, theme_paths); !valid)
+        return std::unexpected(std::move(valid.error()));
 
     std::map<std::string_view, std::vector<MarkdownReference>> references;
     for (auto& [source, entry, content] : pages)
@@ -209,14 +214,15 @@ std::expected<SitePages, SitePageError> render_site_pages(
         const auto& article = *entry.page;
         references.emplace(source.path, read_markdown_references(source.markdown, article.body_offset));
         auto html = render_article(entry, std::move(content), context, archives);
-        published.add_page(article.output_path, html);
         result.html_by_path.emplace(article.output_path, std::move(html));
     }
 
-    const ListingOutput listings{result.html_by_path, published};
-    render_home_pages(listings, ordered, home_paths, context, archives);
-    render_archive_pages(listings, archives, context);
-    listings.add(not_found_path, not_found_html(context, options, archives));
+    for (const auto& [path, html] : result.html_by_path)
+        published.add_page(path, html);
+    for (const auto& path : files.static_files)
+        published.add_file(path);
+    for (const auto& path : files.additional_files)
+        published.add_file(path);
 
     for (const auto& [path, refs] : references)
     {

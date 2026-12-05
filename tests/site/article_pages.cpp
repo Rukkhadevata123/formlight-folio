@@ -15,10 +15,11 @@ bool check_order_and_drafts()
                               "[back](a.md#a) [typo](a.md#wrong)\n\n[^x]: End.\n"},
         ArticleSource{"draft.md", "+++\ndraft = true\nurl = 'preview/draft.html'\n+++\n"
                                   "# Draft\n\n[broken](missing.md)\n"}};
-    SitePageOptions options{.deployment_path = "/blog/", .additional_files = {"img/chart.png"}};
-    const auto forward = build_site_pages(sources, options);
+    SiteBuildOptions options{.deployment_path = "/blog/"};
+    const SiteFileInputs files{.additional_files = {"img/chart.png"}};
+    const auto forward = build_site_pages(sources, options, {}, files);
     std::ranges::reverse(sources);
-    const auto reverse = build_site_pages(sources, options);
+    const auto reverse = build_site_pages(sources, options, {}, files);
     if (!forward || !reverse || forward->html_by_path != reverse->html_by_path || forward->html_by_path.size() != 5)
     {
         std::cerr << "The published HTML should be identical in either render order\n";
@@ -50,7 +51,7 @@ bool check_order_and_drafts()
         return false;
 
     options.include_drafts = true;
-    const auto preview = build_site_pages(sources, options);
+    const auto preview = build_site_pages(sources, options, {}, files);
     if (!preview || !preview->html_by_path.contains("preview/draft.html") || preview->diagnostics.size() != 3)
         return false;
     return preview->diagnostics[0].format() == issues[0].format() &&

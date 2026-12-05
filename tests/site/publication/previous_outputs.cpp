@@ -24,20 +24,22 @@ void check_previous_output(const fs::path& root, bool stale)
     else
         write_file(source, "# Revised");
 
+    const auto revised = build_site_output(root);
+    require(revised.has_value(), "could not build revised site");
     const auto expect_plan = [&]
     {
-        const auto result = plan_site_publication(root, output);
+        const auto result = plan_site_publication(*revised, output);
         require(result.has_value(), "expected a plan for an ordinary or missing previous output");
         const auto& paths = stale ? result->stale : result->retained;
         require(std::ranges::contains(paths, "notes/guide.html"), "a missing file changed the manifest classification");
     };
     const auto expect_conflict = [&](std::string_view reason)
     {
-        const auto plan = plan_site_publication(root, output);
-        const auto publish = publish_site(root, output);
+        const auto plan = plan_site_publication(*revised, output);
+        const auto publish = publish_site(*revised, output);
         require(!plan && !publish, "both entry points must reject an invalid previous output");
-        const auto& error = std::get<std::string>(plan.error());
-        require(error.contains("notes/guide.html") && error.contains(reason) && error == std::get<std::string>(publish.error()),
+        const auto& error = plan.error();
+        require(error.contains("notes/guide.html") && error.contains(reason) && error == publish.error(),
                 std::format("expected both entry points to identify the previous output, got {}", error));
         require(read_bytes(manifest) == original_manifest && read_bytes(output / "index.html") == original_home,
                 "checking a previous path changed the publication");

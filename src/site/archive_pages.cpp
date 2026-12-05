@@ -93,20 +93,6 @@ BrowseNav Archives::navigation(std::string_view from, std::string_view site_root
     return nav;
 }
 
-std::vector<std::string> Archives::paths() const
-{
-    std::vector<std::string> paths;
-    if (!articles.empty())
-        paths.emplace_back(year_path);
-    if (!categories.empty())
-        paths.emplace_back(category_path);
-    if (!tags.empty())
-        paths.emplace_back(tag_path);
-    for (const auto& [name, group] : tags)
-        paths.push_back(group.detail_path);
-    return paths;
-}
-
 namespace
 {
 ArchiveSection make_section(std::string_view name, std::string id, ArticleList articles,

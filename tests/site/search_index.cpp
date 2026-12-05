@@ -38,9 +38,9 @@ int main()
         require(reversed && reversed->search_index.bytes == index.bytes, "input order changed the search index");
         for (const auto path : index.paths())
         {
-            SitePageOptions options;
-            options.static_files.emplace(path);
-            const auto collision = build_site_pages(sources, options);
+            SiteFileInputs files;
+            files.static_files.emplace(path);
+            const auto collision = build_site_pages(sources, {}, {}, files);
             require(!collision && std::get<std::string>(collision.error()).contains("static/" + std::string(path)),
                     "expected both search outputs to be reserved");
         }

@@ -52,11 +52,14 @@ void check_republication(const fs::path& site)
     constexpr auto empty_css = "custom.e3b0c44298fc1c14.css";
     constexpr auto abc_css = "custom.ba7816bf8f01cfea.css";
     write_file(source / "custom.css", "");
-    publish();
-    check_pages(output, empty_css, {}, "/blog/");
-    require(read_bytes(output / empty_css).empty(), "empty CSS should be published");
-
+    const auto initial = build_site_output(site);
+    require(initial && initial->pages.diagnostics.empty(), "could not prepare empty CSS");
     write_file(source / "custom.css", "abc");
+    require(publish_site(*initial, output).has_value(), "could not publish prepared CSS");
+    check_pages(output, empty_css, {}, "/blog/");
+    require(read_bytes(output / empty_css).empty() && read_bytes(output / "custom.css").empty(),
+            "both CSS paths must use the prepared bytes even after an edit");
+
     write_file(source / "favicon.svg", "<svg/>");
     write_file(source / abc_css, "occupied");
     const auto conflict = publish_site(site, output);

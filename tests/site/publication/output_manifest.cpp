@@ -1,5 +1,5 @@
 #include <nlohmann/json.hpp>
-#include "../site_fixture.hpp"
+#include "published_index.hpp"
 #include "expected_outputs.hpp"
 
 import formlight.folio.publication;
@@ -24,17 +24,19 @@ void check_inventory(const fs::path& root)
     write_file(root / "content" / "draft.md", "+++\ndraft = true\n+++\n");
     write_file(root / "static" / "attachment", "");
     write_file(root / "static" / u8"图片/a b.png", "image");
-    SitePageOptions options{.additional_files = {"feed.xml"}, .static_files = {"virtual.css"}};
+    const SiteFileInputs inputs{.additional_files = {"feed.xml"}, .static_files = {"virtual.css"}};
 
     for (const auto* name : {"public", "second"})
     {
         const auto output = root / name;
-        const auto result = publish_site(root, output / ".", options);
-        require(result && result->size() == 1, "a link warning should still allow a successful publication");
+        const auto site = build_site_output(root, {}, inputs);
+        require(site && site->pages.diagnostics.size() == 1, "expected one broken link in the prepared site");
+        require(publish_site(*site, output / ".").has_value(), "a link warning should still allow publication");
         const auto bytes = read_manifest(root / std::format(".{}.folio-manifest.json", name));
         const auto paths = nlohmann::json::parse(bytes).get<std::vector<std::string>>();
-        require(paths == with_site_assets({"404.html", "archives.html", "attachment", "docs/guide.html", "index.html", "图片/a b.png"}, expected_index(root)),
-                "expected sorted relative output paths for published articles and physical static files");
+        const auto expected = with_site_assets(
+            {"404.html", "archives.html", "attachment", "docs/guide.html", "index.html", "图片/a b.png"}, published_index(output));
+        require(paths == expected, "expected sorted relative output paths for published articles and physical static files");
 
         std::vector<std::string> actual;
         for (const auto& entry : fs::recursive_directory_iterator(output))
@@ -69,7 +71,8 @@ void check_commit_failure(const fs::path& root)
     fs::remove(root / "content" / "z.md");
     fs::remove(root / "content" / "a.md");
     require(publish_site(root, output).has_value() && fs::exists(output / "index.html"), "expected the empty site home on retry");
-    require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json(with_site_assets({"404.html", "index.html"}, expected_index(root))), "expected an empty-site manifest array");
+    const auto expected = with_site_assets({"404.html", "index.html"}, published_index(output));
+    require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json(expected), "expected an empty-site manifest array");
 }
 
 void check_previous_manifest(const fs::path& root)
@@ -112,9 +115,11 @@ void check_previous_manifest(const fs::path& root)
     {
         write_file(manifest, json);
         require(publish_site(root, output).has_value(), "a valid previous manifest should allow repeat publication");
-        require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json(with_site_assets({"404.html", "index.html"}, expected_index(root))), "expected an empty-site current inventory");
+        const auto expected = with_site_assets({"404.html", "index.html"}, published_index(output));
+        require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json(expected),
+                "expected an empty-site current inventory");
         // Each sample describes an independent previous publication.
-        for (const auto& file : with_site_assets({"index.html", "404.html"}, expected_index(root)))
+        for (const auto& file : expected)
             fs::remove(output / file);
     };
 #ifndef _WIN32
