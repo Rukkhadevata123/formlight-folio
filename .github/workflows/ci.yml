@@ -62,3 +62,32 @@ jobs:
           cmake --preset $env:PRESET -DBUILD_TESTING=ON -DCMAKE_REQUIRE_FIND_PACKAGE_Python3=ON
           cmake --build --preset $env:PRESET --parallel 4
           ctest --preset $env:PRESET --parallel 4 --no-tests=error
+
+      - name: Package the tested executable
+        shell: pwsh
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: cpack --config "build/$env:PRESET/CPackConfig.cmake" -B "$env:RUNNER_TEMP/packages"
+
+      - name: Test the Windows ZIP
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: python -B tests/package/windows.py (Get-Item "$env:RUNNER_TEMP/packages/*.zip").FullName
+
+      - name: Test the Linux archive on Ubuntu 24.04
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm --network none \
+            -v "$RUNNER_TEMP/packages:/packages:ro" \
+            -v "$GITHUB_WORKSPACE/tests/package:/checks:ro" \
+            ubuntu:24.04 bash /checks/ubuntu.sh /packages
+
+      - name: Upload verified package and checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: formlight-folio-${{ matrix.preset }}
+          path: |
+            ${{ runner.temp }}/packages/*.zip*
+            ${{ runner.temp }}/packages/*.tar.gz*
+          if-no-files-found: error
+          compression-level: 0
