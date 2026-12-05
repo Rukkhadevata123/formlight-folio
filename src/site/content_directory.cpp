@@ -129,6 +129,6 @@ std::expected<SiteOutput, SitePageError> build_site_output(
     auto pages = render_site_pages(sources, options, *config, inputs, std::move(stylesheet));
     if (!pages)
         return std::unexpected(std::move(pages.error()));
-    return SiteOutput{std::move(root), std::move(*pages), std::move(files)};
+    return SiteOutput{std::move(root), std::move(*pages), std::move(files), config->strict_links};
 }
 } // namespace formlight::folio

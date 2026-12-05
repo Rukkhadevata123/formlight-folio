@@ -90,3 +90,5 @@ target_sources(formlight_site PRIVATE FILE_SET internal_modules TYPE CXX_MODULES
     site/publication/publication_io.cppm
 )
 target_link_libraries(formlight_site PUBLIC formlight_markdown PRIVATE formlight_theme nlohmann_json hash_library)
+
+add_subdirectory(cli)

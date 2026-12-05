@@ -1,0 +1,5 @@
+add_executable(folio main.cpp new_site.cpp build.cpp)
+target_sources(folio PRIVATE FILE_SET CXX_MODULES FILES commands.cppm)
+target_link_libraries(folio PRIVATE formlight_site)
+target_compile_definitions(folio PRIVATE FOLIO_VERSION="${PROJECT_VERSION}")
+set_target_properties(folio PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")

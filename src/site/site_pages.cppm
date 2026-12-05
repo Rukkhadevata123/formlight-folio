@@ -95,6 +95,7 @@ export struct SiteOutput
     std::filesystem::path site_root;
     SitePages pages;
     StaticFilePaths static_files;
+    bool strict_links = false;
 };
 
 export std::expected<SiteOutput, SitePageError> build_site_output(
