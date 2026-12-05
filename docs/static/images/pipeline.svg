@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 210" width="760" height="210" role="img" aria-labelledby="pipeline-title pipeline-desc">
+  <title id="pipeline-title">Formlight Folio 站点构建流程</title>
+  <desc id="pipeline-desc">展示 content、static、folio.toml 与 theme.toml 经过 folio build 生成 public 静态站点的过程</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect x="2" y="2" width="756" height="206" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+
+  <rect x="28" y="34" width="186" height="142" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="121" y="64" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#1e3a8a">站点输入</text>
+  <text x="121" y="92" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#334155">folio.toml / theme.toml</text>
+  <text x="121" y="118" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#334155">content/**/*.md</text>
+  <text x="121" y="144" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#334155">static/ (图片 / CSS)</text>
+
+  <line x1="214" y1="105" x2="274" y2="105" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <rect x="282" y="34" width="196" height="142" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="380" y="64" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#1d4ed8">folio build</text>
+  <text x="380" y="92" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#1e293b">TOML 配置与 Markdown 解析</text>
+  <text x="380" y="118" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#1e293b">已编译模板渲染 + 锚点收集</text>
+  <text x="380" y="144" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#1e293b">跨页坏链检查 + 事务发布</text>
+
+  <line x1="478" y1="105" x2="538" y2="105" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <rect x="546" y="34" width="186" height="142" rx="10" fill="#ffffff" stroke="#86efac" stroke-width="2"/>
+  <text x="639" y="64" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#166534">public/ 输出</text>
+  <text x="639" y="92" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#334155">HTML 页面 / 404.html</text>
+  <text x="639" y="118" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#334155">search-index.*.json</text>
+  <text x="639" y="144" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#334155">feed.xml / sitemap.xml</text>
+</svg>

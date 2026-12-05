@@ -1,0 +1,34 @@
+footer = "Formlight Folio v1.0.0 官方文档"
+
+sidebar = [
+    { text = "快速入门", link = "getting-started.md" },
+    { text = "写文章与配置主题", link = "guides/writing-and-config.md" },
+    { text = "写富文本与排错", link = "guides/rich-text-and-troubleshooting.md" },
+    { text = "构建、预览与部署", link = "guides/build-and-deploy.md" },
+    { text = "贡献与维护说明", link = "contributing/maintaining.md" },
+    { text = "关于文档站", link = "about.md" },
+]
+
+[brand]
+text = "Formlight Folio"
+image = "favicon.svg"
+
+[hero]
+title = "Formlight Folio"
+description = "使用现代 C++23 与构建期模板编译打造的原生静态站点生成器。单个可执行文件，开箱即用。"
+image = "favicon.svg"
+full_screen = false
+
+[hero.background]
+mode = "none"
+
+[profile]
+name = "Formlight Folio"
+avatar = "favicon.svg"
+description = "v1.0.0 · 原生 C++23 SSG"
+bio = "原生可执行文件，内置明暗主题、全文搜索、KaTeX、Mermaid 与严格坏链检查。"
+links = [
+    { text = "快速入门", link = "getting-started.md" },
+    { text = "GitHub 仓库", link = "https://github.com/Rukkhadevata123/formlight-folio" },
+    { text = "v1.0.0 发行页", link = "https://github.com/Rukkhadevata123/formlight-folio/releases/tag/v1.0.0" },
+]

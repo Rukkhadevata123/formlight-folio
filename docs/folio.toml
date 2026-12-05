@@ -1,0 +1,26 @@
+navigation = [
+    { text = "首页", link = "index.html" },
+    { text = "快速入门", link = "getting-started.md" },
+    { text = "写作与配置", link = "guides/writing-and-config.md" },
+    { text = "富文本与排错", link = "guides/rich-text-and-troubleshooting.md" },
+    { text = "构建与部署", link = "guides/build-and-deploy.md" },
+    { text = "维护说明", link = "contributing/maintaining.md" },
+    { text = "关于", link = "about.md" },
+]
+
+[site]
+title = "Formlight Folio 文档"
+description = "基于现代 C++23 与构建期模板编译的原生静态站点生成器用户指南与维护说明。"
+language = "zh-CN"
+page_size = 10
+url = "https://yoimiyalove.top/formlight-folio/"
+
+[author]
+name = "Formlight Folio"
+
+[build]
+strict_links = true
+
+[license]
+name = "MIT License"
+url = "https://github.com/Rukkhadevata123/formlight-folio/blob/main/LICENSE"

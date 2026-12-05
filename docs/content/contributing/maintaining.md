@@ -1,0 +1,120 @@
++++
+title = "给贡献者的维护说明"
+description = "面向源码贡献者与维护者，介绍 C++23 模块架构、双平台工具链与 CMake 预设、CTest、内置依赖、模板编译器、CPack 打包与 Publish Release 发版流程。"
+date = 2026-12-01
+category = ["开发与维护"]
+tags = ["C++23", "CMake", "维护", "发版"]
++++
+
+# 给贡献者的维护说明
+
+如果你只需要使用 Formlight Folio 建站，直接下载发行包即可，见 [快速入门](../getting-started.md)。本页只面向从源码编译、修改核心逻辑、运行测试或发布新版本的贡献者。
+
+## C++23 模块与工程分层
+
+整个工程采用 **C++23 命名模块（`.cppm` / `.cpp`）** 与 **`import std;`**，第三方 C/单头文件库全部隔离在 `.cpp` 顶部的全局模块片段（`module;`）内，不向公共模块接口泄露宏与头文件。
+
+核心源码在 `src/CMakeLists.txt` 中划分为 5 个静态库与 1 个 CLI 可执行目标：
+
+```mermaid
+flowchart TB
+    HTML["formlight_html (HtmlWriter / HtmlFragment)"]
+    INPUTS["formlight_inputs (TOML 配置与 Frontmatter / URL / 文本)"]
+    MD["formlight_markdown (MD4C 渲染 / 标题 / 路由 / 坏链诊断)"]
+    THEME["formlight_theme (构建期编译模板 + 内嵌主题资产)"]
+    SITE["formlight_site (整站页面 / 索引 / XML / 事务发布)"]
+    CLI["folio CLI (new / build / preview / dev)"]
+
+    HTML --> MD
+    INPUTS --> MD
+    MD --> SITE
+    THEME --> SITE
+    SITE --> CLI
+```
+
+## 工具链与 CMake 预设
+
+工程要求 **CMake ≥ 4.5** 与 **Ninja**（CI 固定为 `cmake==4.5.1`、`ninja==1.13.2`）。`CMakePresets.json` 定义了两个平台预设：
+
+| 预设名 | 平台 | 编译器与运行时 | 说明 |
+| --- | --- | --- | --- |
+| `release-win` | Windows x64 | `clang-cl.exe`（CI 使用 LLVM 23.1.7 含 `clang-scan-deps`）+ Visual Studio C++ 工具集 | 开启 `CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded` 静态链接 CRT |
+| `release-linux` | Linux x64 | `gcc-15` / `g++-15`（CI 运行在 `ubuntu-26.04`） | 静态链接 `libstdc++` 与 `libgcc` |
+
+### Windows 本地构建与测试
+
+需在已加载 VS x64 开发环境且 `clang-cl.exe`、`clang-scan-deps.exe`、`cmake`、`ninja` 在 `PATH` 中的 PowerShell 终端运行：
+
+```powershell
+cmake --preset release-win -DBUILD_TESTING=ON
+cmake --build --preset release-win --parallel 4
+ctest --preset release-win --parallel 4 --output-on-failure
+```
+
+### Linux 本地构建与测试
+
+```bash
+cmake --preset release-linux -DBUILD_TESTING=ON
+cmake --build --preset release-linux --parallel 4
+ctest --preset release-linux --parallel 4 --output-on-failure
+```
+
+如需指定版本号（供 `folio --version` 与 CPack 包名使用），配置时传入 `"-DFOLIO_VERSION=1.0.0"`（PowerShell 中保留双引号）（支持 `major.minor.patch` 及预发布后缀如 `1.0.0-rc.1`，默认 `0.1.0`）。
+
+## 测试体系（CTest）
+
+`tests/` 下的测试通过 `ctest --preset <preset> --output-on-failure` 统一执行，覆盖 5 层验证：
+
+- **模板编译器测试（`tests/template_compiler/`）**：验证错误模板字段通过 `#line` 精准报错在原始 `.html.tmpl` 行号、验证 `@raw` 与控制指令禁止出现在 HTML 属性/脚本文本上下文。
+- **Markdown 与链接测试（`tests/markdown/`、`tests/links/`）**：验证标题、TOC、阅读时间、表格、任务列表、公式、提示容器、脚注、锚点提取与 4 类坏链诊断。
+- **站点与事务发布测试（`tests/site/`、`tests/site/publication/`）**：验证配置校验、Frontmatter、首页分页、归档、搜索索引、RSS/Sitemap、OutputManifest 校验、失败回滚与崩溃重启恢复。
+- **CLI 与热重载测试（`tests/cli/`）**：CMake 脚本验证 `new` 和 `build`，Python 3.9+ 脚本验证 `preview`、`dev` 与 SSE 热重载。完整回归需提供 Python，可在 configure 命令中加入 `-DCMAKE_REQUIRE_FIND_PACKAGE_Python3=ON`。
+- **原生发行包验收（`tests/package/`，由 CI 在 CTest 成功且打包完成后另行执行）**：
+  - Windows：`tests/package/windows.py` 校验 `.sha256`、用 `llvm-readobj` 确认零动态 CRT 依赖并跑通 CLI 套件；
+  - Linux：`tests/package/ubuntu.sh` 在干净的 `ubuntu:24.04` 无网容器里校验 `.sha256`、用 `ldd` 确认不依赖 `libstdc++`/`libgcc_s` 并实测 `preview` 与 `dev` 热重载。
+
+## 内置第三方依赖
+
+项目不依赖外部 C++ 包管理器，全部第三方源码固定版本与 SHA-256 随仓库存放在 `third_party/`（清单与补丁说明见仓库 `third_party/README.md`）：
+
+| 依赖 | 固定版本 | 用途与本地改动 |
+| --- | --- | --- |
+| MD4C | v0.6.0 | Markdown 解析与 HTML 渲染；含本地小补丁暴露链接/图片偏移、标题首行偏移、`md_html_with_callbacks` 钩子、数学/容器/脚注扩展 |
+| toml++ | v3.5.1 | `folio.toml`、`theme.toml` 与 `+++` Frontmatter 解析 |
+| nlohmann/json | v3.12.0 | `search-index.json` 与发布清单读写 |
+| hash-library | 固定源码快照 | SHA-256（资源指纹与标签页路径），已做 `memcpy` 对齐适配 |
+| cpp-httplib | v0.69.0 | `preview` 与 `dev` 的本地 HTTP/SSE 服务器（未修改上游源码） |
+
+内置主题前端资产（`highlight.js`、`mermaid.tiny.js`、KaTeX 及 WOFF2/WOFF/TTF 字体）存放在 `src/theme/default/scripts/vendor/`，其许可证随发行包一并安装到 `licenses/`。
+
+## 构建期模板编译器与资产内嵌
+
+- **模板编译器（`tools/template_compiler/`）**：作为构建期宿主工具先于 `formlight_theme` 编译。CMake 通过 `cmake/GenerateTemplate.cmake` 调用它把 `src/theme/default/*.html.tmpl` 转译成 `*.generated.cpp`（用 `copy_if_different` 避免无意义重编），生成的函数以模块实现单元直接编入 `formlight_theme`，支持强类型字段检查、`#line` 源码映射与默认 HTML 转义。最终发行包不需要携带 `template_compiler`。
+- **主题资产内嵌（`cmake/EmbedThemeAssets.cmake`）**：在构建期把 `src/theme/default/styles/`、`scripts/` 和 `vendor/` 资源计算指纹并打包为 `theme_assets.generated.cpp`，静态编入 `folio` 可执行文件。
+
+## CPack 原生打包
+
+`cmake/Packaging.cmake` 定义了 `folio` 可执行文件、`LICENSE` 和全部 `licenses/*` 的安装规则与 CPack 配置：
+
+```bash
+cpack --config build/release-linux/CPackConfig.cmake -B dist
+```
+
+```powershell
+cpack --config build/release-win/CPackConfig.cmake -B dist
+```
+
+- Windows 生成 `formlight-folio-<version>-win-x64.zip` 及 `.sha256`；
+- Linux 生成 `formlight-folio-<version>-linux-x64.tar.gz` 及 `.sha256`。
+
+## 通过 GitHub Actions 发布新版本（`Publish Release`）
+
+发布流程由 `.github/workflows/release.yml`（工作流名 **`Publish Release`**）托管，采用手动触发，确保发布的二进制与经过完整验收的制品完全一致：
+
+1. 将目标提交合并并推送到目标分支（通常是 `main`）。
+2. 打开仓库的 **Actions → Publish Release → Run workflow**。
+3. 选择目标分支，在 **`version`** 输入框填写**不带 `v` 前缀**的版本号（例如 `1.0.0` 或 `1.0.0-rc.1`），点击运行。
+4. 工作流会自动完成以下步骤：
+   - 调用 `.github/workflows/ci.yml`，在 `windows-2025`（`release-win`）与 `ubuntu-26.04`（`release-linux`）上注入 `-DFOLIO_VERSION=<version>` 完整构建并跑全部 CTest；
+   - 两端各自运行 CPack 生成归档与 `.sha256`，分别通过 `tests/package/windows.py` 与 `ubuntu:24.04` 容器验收；
+   - 汇总 4 个制品文件，在发布作业中用 `sha256sum --check` 二次复核，校验 tag `v<version>` 未指向其他提交，然后自动调用 `gh release create` 创建 GitHub Release 并生成发布说明（含 `-` 后缀的版本自动标记 `--prerelease --latest=false`）。
