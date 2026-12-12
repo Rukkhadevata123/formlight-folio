@@ -65,7 +65,8 @@ endif()
 
 set(output "${CMAKE_CURRENT_BINARY_DIR}/schema-generated")
 run_schema(0 "" --generate "${SCHEMA}" "${output}")
-set(products theme_options.generated.cppm theme_reader.generated.cpp theme_css.generated.cpp theme_defaults.css.inc)
+set(products theme_options.generated.cppm theme_reader.generated.cpp theme_css.generated.cpp
+    theme_defaults.css.inc theme_palettes.css.inc)
 foreach(name IN LISTS products)
     file(SHA256 "${output}/${name}" "hash_${name}")
 endforeach()

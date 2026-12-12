@@ -54,6 +54,12 @@ struct FieldEmitter
         out.reader += std::format("field.boolean(options.{});\n", member);
     }
 
+    void operator()(const Identifier& spec) const
+    {
+        option("std::string", std::format("\"{}\"", spec.default_value));
+        out.reader += std::format("field.identifier(options.{});\n", member);
+    }
+
     void operator()(const Enumeration& spec) const
     {
         const auto type = type_name(name);
@@ -128,7 +134,7 @@ namespace formlight::folio
 {
 std::string theme_css(const ThemeOptions& options)
 {
-    constexpr ThemeOptions defaults{};
+    const ThemeOptions defaults{};
     std::string css;
 )";
     for (const auto& group : schema.groups)

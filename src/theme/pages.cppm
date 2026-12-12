@@ -1,6 +1,7 @@
 export module formlight.folio.theme_pages;
 
 export import formlight.folio.html_writer;
+export import formlight.folio.palettes;
 import std;
 
 namespace formlight::folio
@@ -21,12 +22,39 @@ export struct BrowseNav
     std::vector<BrowseLink> links;
 };
 
+export struct PaletteChoice
+{
+    std::string_view id, name, checked;
+};
+
+// The menu borrows palette strings from the site configuration or the built-in table.
+export struct PaletteMenu
+{
+    std::string_view seed, mode;
+    std::string ids;
+    std::vector<PaletteChoice> choices;
+
+    // All pages in a build share the menu owned by their page context.
+    struct View
+    {
+        std::string_view seed, mode, ids;
+        std::span<const PaletteChoice> choices;
+    };
+    View view() const & { return {seed, mode, ids, choices}; }
+    View view() const && = delete;
+};
+
+export PaletteMenu make_palette_menu(std::span<const Palette> custom, std::string_view seed,
+                                     std::string_view mode, bool enabled);
+export PaletteMenu::View default_palette_menu();
+
 export struct SiteHeader
 {
     std::string home_href = "./index.html";
     std::string brand_text = "Formlight Folio";
     std::string brand_image;
     BrowseNav navigation;
+    PaletteMenu::View appearance = default_palette_menu();
 };
 
 export struct PageHead

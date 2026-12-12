@@ -3,6 +3,39 @@ import std;
 
 namespace formlight::folio
 {
+PaletteMenu make_palette_menu(std::span<const Palette> custom, std::string_view seed,
+                              std::string_view mode, bool enabled)
+{
+    PaletteMenu menu{seed, mode};
+    if (!enabled)
+        return menu;
+
+    // Replace a built-in in place, then append new IDs in declaration order.
+    const auto builtins = builtin_palettes();
+    menu.choices.reserve(builtins.size() + custom.size());
+    const auto append = [&](const Palette& palette) {
+        if (!menu.ids.empty())
+            menu.ids += ' ';
+        menu.ids += palette.id;
+        menu.choices.push_back({palette.id, palette.name, palette.id == seed ? "true" : "false"});
+    };
+    for (const auto& item : builtins)
+    {
+        const auto replacement = std::ranges::find(custom, item.id, &Palette::id);
+        append(replacement == custom.end() ? item : *replacement);
+    }
+    for (const auto& item : custom)
+        if (!std::ranges::contains(builtins, item.id, &Palette::id))
+            append(item);
+    return menu;
+}
+
+PaletteMenu::View default_palette_menu()
+{
+    static const auto menu = make_palette_menu({}, builtin_palettes().front().id, {}, true);
+    return menu.view();
+}
+
 void render_post(HtmlWriter& out, const Post& post)
 {
     const auto title = post.head.site_title.empty() ? post.title : std::format("{} — {}", post.title, post.head.site_title);

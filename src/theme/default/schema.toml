@@ -1,3 +1,19 @@
+[appearance.mode]
+type = "enum"
+values = ["system", "light", "dark"]
+default = "system"
+description = "没有访客偏好时的明暗模式"
+
+[appearance.default_palette]
+type = "identifier"
+default = "atri"
+description = "默认配色 ID"
+
+[appearance.show_palette_picker]
+type = "boolean"
+default = true
+description = "允许访客选择并恢复主题色"
+
 [layout.max_width]
 type = "integer"
 default = 1380

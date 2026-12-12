@@ -2,6 +2,7 @@ export module formlight.folio.site_config;
 
 export import formlight.folio.license;
 export import formlight.folio.navigation;
+export import formlight.folio.palettes;
 export import formlight.folio.config_error;
 export import formlight.folio.theme_options;
 import std;
@@ -54,6 +55,7 @@ export struct ThemeConfig
     std::optional<std::string> footer;
     AssetConfig assets;
     ThemeOptions options;
+    std::vector<Palette> palettes;
 };
 
 export struct SiteConfig

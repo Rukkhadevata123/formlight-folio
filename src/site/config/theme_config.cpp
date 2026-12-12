@@ -6,6 +6,7 @@ import formlight.folio.config_file;
 import formlight.folio.content_urls;
 import formlight.folio.navigation_toml;
 import formlight.folio.output_path;
+import formlight.folio.palette_toml;
 import formlight.folio.theme_reader;
 import formlight.folio.toml_values;
 import std;
@@ -231,11 +232,17 @@ std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesys
         }
         else if (key == "footer")
             result = read_text(*file, node, "footer", theme.footer);
+        else if (key == "palette")
+            continue; // Resolve the default ID after all appearance options have been read.
         else
             result = read_theme_group(*file, key, node, theme.options);
         if (!result)
             return std::unexpected(std::move(result.error()));
     }
+    auto palettes = read_palettes(*file, theme.options.appearance.default_palette.value);
+    if (!palettes)
+        return std::unexpected(std::move(palettes.error()));
+    theme.palettes = std::move(*palettes);
     return theme;
 }
 } // namespace formlight::folio

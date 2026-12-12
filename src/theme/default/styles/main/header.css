@@ -159,7 +159,10 @@
     position: absolute;
     top: calc(100% + 12px);
     right: 0;
-    width: 210px;
+    width: min(210px, 100vw - 7rem);
+    max-height: min(65svh, 32rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: .5rem;
     border-radius: 20px;
     background: var(--md-surface-lowest);
@@ -181,6 +184,8 @@
     align-items: center;
     gap: .75rem;
     width: 100%;
+    flex-shrink: 0;
+    overflow-wrap: anywhere;
     padding: .55rem .7rem;
     border-radius: var(--shape-sm);
     background: transparent;

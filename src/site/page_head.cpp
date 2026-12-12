@@ -52,7 +52,7 @@ BrowseNav PageContext::navigation(std::string_view from, std::span<const Navigat
 
 PageHead PageContext::base_head(std::string_view path, std::string_view deployment_root) const
 {
-    PageHead head{.language = site.language, .site_title = site.title};
+    PageHead head{.language = site.language, .site_title = site.title, .header = {.appearance = appearance.view()}};
     head.search_index_href = output_href(path, search_index_path, deployment_root);
     head.footer_text = site.theme.footer.value_or("");
     if (!feed_path.empty())

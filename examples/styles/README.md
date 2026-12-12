@@ -38,6 +38,44 @@ Copy-Item -Path examples/styles/journal/* -Destination artifacts/demo-journal -R
 
 打开 <http://127.0.0.1:8081/>。首页翻页再后退，两页卡片都应保留相同的侧边线。点开「渡口」标签，标签详情页的卡片使用另一种颜色。比较[最后一班渡船](journal/content/hello.md)和[从老桥走到码头](journal/content/walk.md)，只有前者采用日记排版。停止预览后可运行 `& $folio dev --site artifacts/demo-journal`，边改样式边看效果。
 
+<a id="palettes"></a>
+
+## 添加樱花粉和海蓝
+
+在开发版的新站中，把 [palettes.toml](palettes.toml) 的内容复制到 `theme.toml`。已有站点可将下列配置放在顶层字段之后。若已定义 `[appearance]`，将字段合并到原表。
+
+```toml
+[appearance]
+mode = "system"
+default_palette = "sakura"
+show_palette_picker = true
+
+[[palette]]
+id = "sakura"
+name = "樱花粉"
+hue = 350
+chroma = 0.15
+tertiary_hue = 280
+```
+
+每增加一套配色就追加一个 `[[palette]]` 表，五个字段都要填写。完整示例还包含 `ocean`。保存后运行 `folio build --strict-links`，在顶栏打开主题色菜单。按方向键移动，Home 和 End 跳到首尾，Enter 或空格确认，Esc 关闭并回到触发按钮，Tab 离开菜单。
+
+| 字段 | 规则 |
+| --- | --- |
+| `id` | 区分大小写，用英文字母开头，后面可用英文字母、数字、`_` 和 `-`。同一站点不能重复声明 |
+| `name` | 菜单显示名，去除首尾空白后必须有内容，内部不能含控制字符 |
+| `hue`、`tertiary_hue` | 主色相和第三色相，取 0 到 360 度的有限数，包含端点 |
+| `chroma` | 浅色主色和菜单色块使用的色度，取 0 到 0.4 的有限数，包含端点。深色主色沿用内置色度 |
+
+内置顺序为 `atri`（晴空蓝）、`yoimiya`（绯霞红）、`forest`（森林松绿）、`gentoo`（紫罗兰）。使用内置 ID 可以替换该项并保留其位置，新 ID 按声明顺序追加。
+
+### 首次访问和偏好恢复
+
+- `mode` 可选 `system`、`light` 或 `dark`，默认跟随系统。`default_palette` 默认为 `atri`，也可以指定已声明的配色 ID。
+- 浏览器中保存的有效选择优先于站点默认值。访客主动选择跟随系统后，刷新仍跟随系统。保存的配色已删除时回到站点默认值。若配置本身指向不存在的 ID，构建会报告错误位置。
+- `show_palette_picker = false` 隐藏配色菜单，固定使用站点默认配色。旧偏好留在浏览器中，重新开放菜单后可恢复。明暗切换独立可用。
+- 禁用 JavaScript 时直接使用站点默认值。浏览器存储不可用时仍可切换，刷新后恢复站点默认值。
+
 ## 选择组件和页面
 
 下表的名称用于属性选择器，例如 `[data-folio="card"]`。模板内部类名和脚本使用的 `data-page`、`data-toc` 等属性可能随实现调整。没有渲染的可选组件不会留下占位元素。
@@ -109,7 +147,7 @@ style = "journal"
 | `--seed-h`、`--seed-c`、`--tert-h` | 默认配色 `atri` 的主色相、色度和第三色相分别为 `256`、`0.165`、`350`。色相以度计，色度无单位 |
 | `--md-primary`、`--md-tertiary`、`--md-on-surface` | 强调色、辅助强调色和正文颜色。随配色和明暗模式变化，默认公式见[浅色](../../src/theme/default/styles/main/tokens.css.in)和[深色](../../src/theme/default/styles/main/dark.css.inc) |
 
-内置样式先加载。若 `theme.toml` 中的[尺寸或行高](../../src/theme/default/styles/README.md)与默认值不同，接着加载配置生成的样式。其后按 `assets.stylesheets` 的声明顺序加载站点样式，最后加载根目录 `static/custom.css`。同一来源、层和重要性下，选择器优先级相同时后写的规则胜出。例如 `:root[data-seed="atri"]` 比单独的 `:root` 优先级高。调整色相时在根元素上覆盖，让依赖它的其他颜色一起重新计算。只在屏幕上生效的规则可放进 `@media screen`，避免影响打印。
+内置样式先加载。若 `theme.toml` 声明了配色或调整了[尺寸或行高](../../src/theme/default/styles/README.md)，接着加载配置生成的样式。其后按 `assets.stylesheets` 的声明顺序加载站点样式，最后加载根目录 `static/custom.css`。同一来源、层和重要性下，选择器优先级相同时后写的规则胜出。例如 `:root[data-seed="atri"]` 比单独的 `:root` 优先级高。调整色相时在根元素上覆盖，让依赖它的其他颜色一起重新计算。只在屏幕上生效的规则可放进 `@media screen`，避免影响打印。
 
 ## 字体、脚本与调试
 

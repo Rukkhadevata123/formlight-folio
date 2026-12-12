@@ -8,19 +8,25 @@ void theme_options()
 {
     using formlight::folio::ThemeOptions;
     using Sidebar = ThemeOptions::LayoutOptions::Sidebar;
-    constexpr ThemeOptions defaults{};
-    static_assert(std::same_as<decltype(defaults.layout.max_width.value), std::int64_t>);
-    static_assert(std::same_as<decltype(defaults.typography.line_height.value), double>);
+    constexpr ThemeOptions::LayoutOptions layout{};
+    constexpr ThemeOptions::TypographyOptions typography{};
+    static_assert(std::same_as<decltype(layout.max_width.value), std::int64_t>);
+    static_assert(std::same_as<decltype(typography.line_height.value), double>);
     static_assert(std::is_scoped_enum_v<Sidebar>);
-    static_assert(defaults.layout.max_width.value == 1380 && defaults.layout.sidebar.value == Sidebar::value_left);
-    static_assert(defaults.shape.medium.value == 16 && defaults.typography.line_height.value == 1.8);
-    static_assert(defaults.features.reading_progress.value);
+    static_assert(layout.max_width.value == 1380 && layout.sidebar.value == Sidebar::value_left);
+    static_assert(ThemeOptions::ShapeOptions{}.medium.value == 16 && typography.line_height.value == 1.8);
+    static_assert(ThemeOptions::FeaturesOptions{}.reading_progress.value);
 
     const TemporarySite directory;
     const auto& path = directory.path;
     const auto absent = load_site_config(path);
     require(absent && !absent->theme.options.layout.max_width.specified &&
             theme_css(absent->theme.options).empty(), "missing configuration changed the built-in CSS");
+    const auto& appearance = absent->theme.options.appearance;
+    require(!appearance.default_palette.specified &&
+            appearance.default_palette.value == formlight::folio::builtin_palettes().front().id &&
+            appearance.mode.value == ThemeOptions::AppearanceOptions::Mode::value_system &&
+            appearance.show_palette_picker.value, "appearance defaults differ from the built-in theme");
 
     write_config(path, "sidebar = [{text='Home', link='/'}]\nbrand.text = 'Site'\n"
                        "layout.sidebar = 'right'\nfeatures.reading_progress = false\n"

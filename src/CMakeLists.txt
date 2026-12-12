@@ -5,6 +5,11 @@ target_sources(formlight_html PUBLIC FILE_SET CXX_MODULES FILES render/html_writ
 add_library(formlight_source_text STATIC content/source_text.cpp)
 target_sources(formlight_source_text PUBLIC FILE_SET CXX_MODULES FILES content/source_text.cppm)
 
+# The build tool and the site use identical palette rules without importing site configuration.
+add_library(formlight_palettes STATIC theme/palettes.cpp)
+target_sources(formlight_palettes PUBLIC FILE_SET CXX_MODULES FILES theme/palettes.cppm)
+target_link_libraries(formlight_palettes PRIVATE formlight_source_text)
+
 # Metadata and configuration readers share the TOML, text and URL rules.
 set(theme_generated "${CMAKE_CURRENT_BINARY_DIR}/theme_schema")
 generate_theme_options("${CMAKE_CURRENT_SOURCE_DIR}/theme/default/schema.toml" "${theme_generated}")
@@ -15,6 +20,7 @@ add_library(formlight_inputs STATIC
     content/metadata/license_toml.cpp
     site/config/config_file.cpp
     site/config/navigation_toml.cpp
+    site/config/palette_toml.cpp
     site/config/site_config.cpp
     site/config/theme_config.cpp
     "${theme_generated}/theme_reader.generated.cpp"
@@ -37,9 +43,10 @@ target_sources(formlight_inputs PRIVATE FILE_SET internal_modules TYPE CXX_MODUL
     content/metadata/toml_values.cppm
     site/config/config_file.cppm
     site/config/navigation_toml.cppm
+    site/config/palette_toml.cppm
     site/config/theme_reader.cppm
 )
-target_link_libraries(formlight_inputs PUBLIC formlight_source_text PRIVATE tomlplusplus)
+target_link_libraries(formlight_inputs PUBLIC formlight_source_text formlight_palettes PRIVATE tomlplusplus)
 if(WIN32)
     target_link_libraries(formlight_inputs PRIVATE ws2_32)
 endif()

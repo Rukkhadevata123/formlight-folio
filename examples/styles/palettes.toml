@@ -1,0 +1,18 @@
+[appearance]
+mode = "system"
+default_palette = "sakura"
+show_palette_picker = true
+
+[[palette]]
+id = "sakura"
+name = "樱花粉"
+hue = 350
+chroma = 0.15
+tertiary_hue = 280
+
+[[palette]]
+id = "ocean"
+name = "海蓝"
+hue = 220
+chroma = 0.12
+tertiary_hue = 165

@@ -19,30 +19,22 @@
                     <span class="search-trigger-text">搜索</span>
                     <kbd class="kbd" aria-hidden="true">Ctrl K</kbd>
                 </button>
+                @if (!post.appearance.choices.empty())
                 <div class="palette-wrap" data-seed-picker hidden>
-                    <button class="icon-circle palette-trigger" type="button" data-seed-trigger aria-haspopup="menu" aria-expanded="false" aria-label="切换主题色" title="切换主题色">
+                    <button class="icon-circle palette-trigger" type="button" data-seed-trigger aria-haspopup="menu" aria-controls="rf-palettes" aria-expanded="false" aria-label="切换主题色" title="切换主题色">
                         <span class="palette-indicator" aria-hidden="true"></span>
                     </button>
-                    <div class="palette-menu" data-seed-menu role="menu" aria-label="主题色方案" hidden>
+                    <div class="palette-menu" id="rf-palettes" data-seed-menu role="menu" aria-label="主题色方案" hidden>
                         <div class="palette-menu-title">动态主题色</div>
-                        <button type="button" class="seed-option" role="menuitemradio" aria-checked="true" data-seed-option="atri">
-                            <span class="swatch" style="background:#5472E4"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
-                            <span>晴空蓝</span>
+                        @for (const auto& choice : post.appearance.choices)
+                        <button type="button" class="seed-option" role="menuitemradio" tabindex="-1" aria-checked="@(choice.checked)" data-seed-option="@(choice.id)">
+                            <span class="swatch"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
+                            <span>@(choice.name)</span>
                         </button>
-                        <button type="button" class="seed-option" role="menuitemradio" aria-checked="false" data-seed-option="yoimiya">
-                            <span class="swatch" style="background:#E05D3E"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
-                            <span>绯霞红</span>
-                        </button>
-                        <button type="button" class="seed-option" role="menuitemradio" aria-checked="false" data-seed-option="forest">
-                            <span class="swatch" style="background:#2E8B67"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
-                            <span>森林松绿</span>
-                        </button>
-                        <button type="button" class="seed-option" role="menuitemradio" aria-checked="false" data-seed-option="gentoo">
-                            <span class="swatch" style="background:#8E5CE6"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
-                            <span>紫罗兰</span>
-                        </button>
+                        @endfor
                     </div>
                 </div>
+                @endif
                 <button class="icon-circle theme-toggle" type="button" data-theme-toggle aria-label="切换配色" title="切换明暗模式" hidden>
                     <svg data-theme-icon width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
                 </button>

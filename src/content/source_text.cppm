@@ -6,6 +6,8 @@ namespace formlight::folio
 {
 // Byte length of a leading ASCII letter/digit or supported East Asian scalar; zero for other input.
 export std::size_t word_character_size(std::string_view text);
+// Theme identifiers are case-sensitive ASCII tokens: [A-Za-z][A-Za-z0-9_-]*.
+export bool valid_theme_id(std::string_view text);
 export std::string_view next_line(std::string_view source, std::size_t& offset);
 export std::string_view trim_ascii_space(std::string_view text);
 export std::string_view trim_unicode_space(std::string_view text);

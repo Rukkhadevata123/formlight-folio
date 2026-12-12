@@ -150,6 +150,16 @@ void structure()
 
 void names()
 {
+    const auto ids = valid("[appearance.selected]\ntype='identifier'\ndefault='Sea-blue_2'");
+    require(std::get<Identifier>(ids.groups.front().fields.front().type).default_value == "Sea-blue_2" &&
+            dump(valid(dump(ids))) == dump(ids), "identifier was not preserved");
+    const auto output = generate(ids);
+    require(output.options.contains("ThemeOption<std::string> selected{\"Sea-blue_2\"}") &&
+            output.reader.contains("field.identifier(options.appearance.selected)") && output.defaults.empty(),
+            "identifier must be an owning, non-CSS option");
+    for (auto bad : {"0", "''", "'a b'", "'a\"b'", "'a;b'", "'_first'"})
+        error_at(std::format("[a.b]\ntype='identifier'\ndefault={}", bad), 3, 9, "a.b.default", "identifier");
+    error_at("[a.b]\ntype='identifier'\ndefault='ok'\ncss_variable='--x'", 4, 1, "a.b.css_variable", "unknown");
     for (const auto* name : {"2d", "_X", "a.b", "x/y", "宽度", "bad key"})
         error_at(std::format("[a.'{}']", name), 1, 4, std::format("a.{}", name), "expected");
     for (const auto* name : {"co-await", "class", "new", "xor_eq", "Module", "a__b", "a--b"})

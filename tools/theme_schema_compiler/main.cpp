@@ -1,5 +1,6 @@
 import std;
 import formlight.folio.theme_schema;
+import formlight.folio.palettes;
 
 namespace
 {
@@ -27,6 +28,9 @@ std::string read_source(const fs::path& file)
 
 void write_outputs(const fs::path& directory, const formlight::folio::schema::GeneratedTheme& generated)
 {
+    const auto palettes = formlight::folio::palette_css(formlight::folio::builtin_palettes());
+    if (!palettes)
+        throw std::runtime_error(palettes.error());
     fs::create_directories(directory);
     const auto write = [&](const char* name, const std::string& bytes) {
         std::ofstream file(directory / name, std::ios::binary);
@@ -39,6 +43,7 @@ void write_outputs(const fs::path& directory, const formlight::folio::schema::Ge
     write("theme_reader.generated.cpp", generated.reader);
     write("theme_css.generated.cpp", generated.css);
     write("theme_defaults.css.inc", generated.defaults);
+    write("theme_palettes.css.inc", *palettes);
 }
 }
 

@@ -9,14 +9,6 @@ namespace formlight::folio::schema
 {
 namespace
 {
-bool valid_token(std::string_view text)
-{
-    constexpr std::string_view letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    return !text.empty() && letters.contains(text.front()) && std::ranges::all_of(text, [letters](char c) {
-        return letters.contains(c) || (c >= '0' && c <= '9') || c == '_' || c == '-';
-    });
-}
-
 struct Source
 {
     std::string_view text;
@@ -49,7 +41,7 @@ struct Source
             {
                 // A missing '=' should not blame the previous assignment.
                 const auto key = row.substr(0, row.find_first_of(" \t:"));
-                if (valid_token(key))
+                if (valid_theme_id(key))
                     attribute = key;
             }
         }
@@ -103,7 +95,7 @@ std::expected<void, Diagnostic> declare(Declarations& names, const std::string& 
 std::expected<Name, Diagnostic> read_name(Declarations& names, std::string_view key, Declaration location,
                                           std::string_view prefix = {})
 {
-    if (!valid_token(key))
+    if (!valid_theme_id(key))
         return std::unexpected(Diagnostic{location.position, location.path, "expected [A-Za-z][A-Za-z0-9_-]*"});
     std::string cpp_name(prefix);
     for (char c : key)
@@ -141,7 +133,7 @@ struct FieldReader
     std::expected<CssBinding, Diagnostic> binding(const toml::node& node) const
     {
         const auto variable = node.value_exact<std::string_view>();
-        if (!variable || !variable->starts_with("--") || !valid_token(variable->substr(2)))
+        if (!variable || !variable->starts_with("--") || !valid_theme_id(variable->substr(2)))
             return error("css_variable", "expected a CSS custom property matching --[A-Za-z][A-Za-z0-9_-]*");
         CssBinding css{std::string(*variable), CssUnit::none, source.position(node.source().begin)};
         if (const auto* unit = table.get("unit"))
@@ -246,8 +238,8 @@ struct FieldReader
     {
         const auto type = table["type"].value_exact<std::string_view>();
         const bool is_numeric = type == "integer" || type == "number";
-        if (table.contains("type") && !is_numeric && type != "boolean" && type != "enum")
-            return error("type", "expected integer, number, boolean or enum");
+        if (table.contains("type") && !is_numeric && type != "boolean" && type != "enum" && type != "identifier")
+            return error("type", "expected integer, number, boolean, enum or identifier");
 
         // Check misspelled attributes before reporting a missing type or default.
         for (const auto& [key, value] : table)
@@ -273,6 +265,13 @@ struct FieldReader
             return numeric<double>(variables);
         if (type == "enum")
             return enumeration();
+        if (type == "identifier")
+        {
+            const auto id = table.at("default").value_exact<std::string_view>();
+            if (!id || !valid_theme_id(*id))
+                return error("default", "expected an identifier matching [A-Za-z][A-Za-z0-9_-]*");
+            return Identifier{std::string(*id)};
+        }
         const auto value = table.at("default").value_exact<bool>();
         if (!value)
             return error("default", "expected a boolean");

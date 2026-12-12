@@ -16,6 +16,20 @@ namespace
 {
 constexpr std::string_view not_found_path = "404.html";
 
+PaletteMenu site_palette_menu(const ThemeConfig& theme)
+{
+    const auto& appearance = theme.options.appearance;
+    using Mode = ThemeOptions::AppearanceOptions::Mode;
+    std::string_view mode;
+    switch (appearance.mode.value)
+    {
+        case Mode::value_system: break;
+        case Mode::value_light: mode = "light"; break;
+        case Mode::value_dark: mode = "dark"; break;
+    }
+    return make_palette_menu(theme.palettes, appearance.default_palette.value, mode, appearance.show_palette_picker.value);
+}
+
 std::string deployment_root(const SiteConfig& site, const SiteBuildOptions& options)
 {
     if (site.url && !options.include_drafts)
@@ -169,7 +183,11 @@ std::expected<SitePages, SitePageError> render_site_pages(
     result.custom_assets = std::move(custom_assets);
     result.search_index = make_search_index(std::move(documents));
     std::string_view theme_stylesheet_path;
-    if (auto css = theme_css(config.theme.options); !css.empty())
+    auto colors = palette_css(config.theme.palettes);
+    if (!colors)
+        return std::unexpected(std::move(colors.error()));
+    auto css = theme_css(config.theme.options) + std::move(*colors);
+    if (!css.empty())
     {
         result.theme_stylesheet = fingerprint_file("assets/theme.css", std::move(css));
         theme_stylesheet_path = result.theme_stylesheet->path;
@@ -180,7 +198,8 @@ std::expected<SitePages, SitePageError> render_site_pages(
     const auto home_paths = home_page_paths(ordered.size(), static_cast<std::size_t>(config.page_size));
     const bool publish_metadata = config.url && !options.include_drafts;
     const PageContext context{
-        .site = config, .routes = routes, .search_index_path = result.search_index.path,
+        .site = config, .routes = routes, .appearance = site_palette_menu(config.theme),
+        .search_index_path = result.search_index.path,
         .feed_path = publish_metadata ? feed_path : "",
         .theme_stylesheet_path = theme_stylesheet_path,
         .custom_assets = result.custom_assets,

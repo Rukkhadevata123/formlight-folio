@@ -33,6 +33,8 @@ line_height = 1.95
 
 保存后运行 `folio build`，或让 `folio dev` 自动重建。只填写需要调整的字段，省略时使用[内置默认值](src/theme/default/styles/README.md)。改站点配置无需编译程序。
 
+想调整主题色，可以把[樱花粉和海蓝示例](examples/styles/palettes.toml)合并到 `theme.toml`。示例保留四套内置配色，首次访问默认使用樱花粉。访客可以在顶栏切换配色，刷新后保留选择。[配色指南](examples/styles/README.md#palettes)介绍取值范围、默认偏好和键盘操作。
+
 多个本地文件放在 `static/` 下，在同一份 `theme.toml` 中列出加载顺序。
 
 ```toml

@@ -48,7 +48,12 @@ export struct Enumeration
     std::vector<Name> values;
 };
 
-export using FieldType = std::variant<Numeric<std::int64_t>, Numeric<double>, Boolean, Enumeration>;
+export struct Identifier
+{
+    std::string default_value;
+};
+
+export using FieldType = std::variant<Numeric<std::int64_t>, Numeric<double>, Boolean, Enumeration, Identifier>;
 
 export struct Field
 {

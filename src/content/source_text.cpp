@@ -15,6 +15,14 @@ bool east_asian_character(char32_t c)
 
 } // namespace
 
+bool valid_theme_id(std::string_view text)
+{
+    constexpr std::string_view letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    return !text.empty() && letters.contains(text.front()) && std::ranges::all_of(text, [letters](char c) {
+        return letters.contains(c) || (c >= '0' && c <= '9') || c == '_' || c == '-';
+    });
+}
+
 std::size_t word_character_size(std::string_view text)
 {
     if (text.empty())

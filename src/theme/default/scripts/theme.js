@@ -87,9 +87,8 @@
     // Three-State Color Mode Toggle: system (follow OS) <-> light <-> dark
     const toggle = document.querySelector('[data-theme-toggle]');
     const themeIcon = toggle?.querySelector('[data-theme-icon]');
-    let preference;
-    try { preference = localStorage.getItem('razorfolio-color-mode'); } catch { }
-    if (preference !== 'light' && preference !== 'dark') preference = 'system';
+    // The head already reconciled stored preferences with this site's defaults.
+    let preference = root.dataset.theme || 'system';
     const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
     const applyColorMode = () => {
@@ -135,8 +134,8 @@
         toggle.addEventListener('click', () => {
             preference = getNextMode();
             try {
-                if (preference === 'system') localStorage.removeItem('razorfolio-color-mode');
-                else localStorage.setItem('razorfolio-color-mode', preference);
+                // Explicit "system" must also override a site's light or dark default.
+                localStorage.setItem('razorfolio-color-mode', preference);
             } catch { }
             applyColorMode();
         });
@@ -148,28 +147,54 @@
     const seedMenu = seedPicker?.querySelector('[data-seed-menu]');
     const seedOptions = [...(seedMenu?.querySelectorAll('[data-seed-option]') || [])];
     if (seedPicker && seedTrigger && seedMenu && seedOptions.length) {
-        const validSeeds = new Set(seedOptions.map(option => option.dataset.seedOption));
-        let savedSeed;
-        try { savedSeed = localStorage.getItem('razorfolio-color-seed'); } catch { }
-        const currentSeed = validSeeds.has(savedSeed) ? savedSeed : (root.dataset.seed || 'atri');
-        root.dataset.seed = currentSeed;
-
         const syncSeedOptions = seed => {
             for (const option of seedOptions) {
                 option.setAttribute('aria-checked', String(option.dataset.seedOption === seed));
             }
         };
-        const setMenuOpen = open => {
-            seedMenu.hidden = !open;
-            seedTrigger.setAttribute('aria-expanded', String(open));
+        const openMenu = option => {
+            seedMenu.hidden = false;
+            seedTrigger.setAttribute('aria-expanded', 'true');
+            option.focus();
+        };
+        const closeMenu = (restoreFocus = false) => {
+            seedMenu.hidden = true;
+            seedTrigger.setAttribute('aria-expanded', 'false');
+            if (restoreFocus) seedTrigger.focus({ preventScroll: true });
         };
 
-        syncSeedOptions(currentSeed);
+        syncSeedOptions(root.dataset.seed);
         seedPicker.hidden = false;
 
-        seedTrigger.addEventListener('click', event => {
-            event.stopPropagation();
-            setMenuOpen(seedMenu.hidden);
+        seedTrigger.addEventListener('click', () => {
+            if (!seedMenu.hidden) return closeMenu();
+            openMenu(seedOptions.find(item => item.dataset.seedOption === root.dataset.seed) || seedOptions[0]);
+        });
+        seedTrigger.addEventListener('keydown', event => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            event.preventDefault();
+            openMenu(event.key === 'ArrowDown' ? seedOptions[0] : seedOptions.at(-1));
+        });
+        seedMenu.addEventListener('keydown', event => {
+            const index = seedOptions.indexOf(document.activeElement);
+            const count = seedOptions.length;
+            let next;
+            switch (event.key) {
+                case 'ArrowDown': next = (index + 1) % count; break;
+                case 'ArrowUp': next = (index + count - 1) % count; break;
+                case 'Home': next = 0; break;
+                case 'End': next = count - 1; break;
+                case 'Escape':
+                    event.preventDefault();
+                    closeMenu(true);
+                    return;
+                case 'Tab':
+                    closeMenu(true);
+                    return;
+                default: return;
+            }
+            event.preventDefault();
+            seedOptions[next].focus();
         });
         for (const option of seedOptions) {
             option.addEventListener('click', () => {
@@ -177,18 +202,14 @@
                 root.dataset.seed = seed;
                 syncSeedOptions(seed);
                 try { localStorage.setItem('razorfolio-color-seed', seed); } catch { }
-                setMenuOpen(false);
+                closeMenu(true);
             });
         }
-        document.addEventListener('click', event => {
-            if (!seedMenu.hidden && !seedPicker.contains(event.target)) setMenuOpen(false);
-        });
-        document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && !seedMenu.hidden) {
-                setMenuOpen(false);
-                seedTrigger.focus({ preventScroll: true });
-            }
-        });
+        const closeIfOutside = event => {
+            if (!seedMenu.hidden && !seedPicker.contains(event.target)) closeMenu();
+        };
+        document.addEventListener('click', closeIfOutside);
+        document.addEventListener('focusin', closeIfOutside);
     }
 
     // Reading Progress Bar & Back-to-Top FAB

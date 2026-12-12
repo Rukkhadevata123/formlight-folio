@@ -37,13 +37,15 @@ set(main_styles
 list(TRANSFORM main_styles PREPEND "${styles_dir}/main/")
 set(dark_colors "${styles_dir}/main/dark.css.inc")
 set(theme_defaults "${theme_generated}/theme_defaults.css.inc")
+set(theme_palettes "${theme_generated}/theme_palettes.css.inc")
 set(main_stylesheet "${CMAKE_CURRENT_BINARY_DIR}/razorfolio.css.in")
 set(merge_script "${PROJECT_SOURCE_DIR}/cmake/MergeThemeStyles.cmake")
 add_custom_command(
     OUTPUT "${main_stylesheet}"
     COMMAND "${CMAKE_COMMAND}" "-DINPUTS=${main_styles}" "-DDARK_COLORS=${dark_colors}"
-            "-DTHEME_DEFAULTS=${theme_defaults}" "-DOUTPUT=${main_stylesheet}" -P "${merge_script}"
-    DEPENDS ${main_styles} "${dark_colors}" "${merge_script}" theme_schema_sources "${theme_defaults}"
+            "-DTHEME_DEFAULTS=${theme_defaults}" "-DTHEME_PALETTES=${theme_palettes}"
+            "-DOUTPUT=${main_stylesheet}" -P "${merge_script}"
+    DEPENDS ${main_styles} "${dark_colors}" "${merge_script}" theme_schema_sources "${theme_defaults}" "${theme_palettes}"
     VERBATIM
 )
 
@@ -74,4 +76,4 @@ add_custom_command(
 )
 target_sources(formlight_theme PRIVATE "${asset_source}")
 target_sources(formlight_theme PUBLIC FILE_SET CXX_MODULES FILES pages.cppm assets.cppm)
-target_link_libraries(formlight_theme PUBLIC formlight_html)
+target_link_libraries(formlight_theme PUBLIC formlight_html formlight_palettes)

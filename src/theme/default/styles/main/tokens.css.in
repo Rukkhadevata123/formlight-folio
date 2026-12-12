@@ -40,11 +40,6 @@
     --duration-open: .18s;
     --duration-close: .16s;
 
-    /* Dynamic Seed (Default: ATRI Sky Blue) */
-    --seed-h: 256;
-    --seed-c: 0.165;
-    --tert-h: 350;
-
     /* MD3 Shape Scale */
     --shape-xs: 8px;
     --shape-sm: 12px;
@@ -96,11 +91,7 @@
     line-height: var(--line-height);
 }
 
-:root[data-seed="atri"]    { --seed-h: 256; --seed-c: 0.165; --tert-h: 350; }
-:root[data-seed="yoimiya"] { --seed-h: 26;  --seed-c: 0.175; --tert-h: 72;  }
-:root[data-seed="forest"]  { --seed-h: 158; --seed-c: 0.125; --tert-h: 230; }
-:root[data-seed="gentoo"]  { --seed-h: 292; --seed-c: 0.155; --tert-h: 185; }
-
+@theme_palettes@
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
 @dark_colors@

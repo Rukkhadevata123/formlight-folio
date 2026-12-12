@@ -4,6 +4,7 @@ module;
 export module formlight.folio.theme_reader;
 import formlight.folio.config_error;
 import formlight.folio.config_file;
+import formlight.folio.source_text;
 import formlight.folio.theme_options;
 import std;
 
@@ -30,6 +31,15 @@ struct ThemeField
     FieldResult invalid(std::string_view reason) const
     {
         return file.error_at(node.source().begin, std::format("{}.{} must be {}", group, key.str(), reason));
+    }
+
+    FieldResult identifier(ThemeOption<std::string>& option) const
+    {
+        const auto value = node.value_exact<std::string_view>();
+        if (!value || !valid_theme_id(*value))
+            return invalid("an identifier matching [A-Za-z][A-Za-z0-9_-]*");
+        option = {std::string(*value), true};
+        return {};
     }
 
     FieldResult boolean(ThemeOption<bool>& option) const

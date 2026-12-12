@@ -25,7 +25,9 @@
 | `shape.medium` | 整数 0–100 | `--shape-md: 16px` |
 | `typography.line_height` | 数值 1–3 | `--line-height: 1.8`，无单位 |
 
-只有与默认值不同的声明才会写入 `assets/theme.<指纹>.css`。它排在内置样式之后、站点样式之前。移除所有覆盖后再次构建，页面会恢复默认值，旧的配置样式表会被清理。
+与默认值不同的数值和 `[[palette]]` 声明的配色共用 `assets/theme.<指纹>.css`。它排在内置样式之后、站点样式之前。只选择其他内置配色或改变默认明暗模式无需额外样式表。移除所有覆盖后再次构建，旧的配置样式表会被清理。
+
+`[[palette]]` 的 `hue`、`chroma`、`tertiary_hue` 依次映射到 `--seed-h`、`--seed-c`、`--tert-h`。参见[配色指南和示例](../../../../examples/styles/README.md#palettes)。在 CSS 中用 `:root[data-seed="sakura"]` 覆盖同一套配色时，菜单色块仍表示 TOML 中的设置。
 
 ## 站点可覆盖的变量
 
@@ -66,7 +68,7 @@
 | `pagination.css`、`not-found.css`、`archives.css`、`shared.css` | 分页、404、归档、文内目录、脚注、草稿标识、返回顶部和页脚等规则 |
 | `responsive.css`、`motion.css` | 按原顺序覆盖断点样式，再按动效偏好应用过渡与动画 |
 
-构建时，`MergeThemeStyles.cmake` 用空行分隔片段，统一为 LF，将[配置 Schema](../schema.toml) 生成的 `theme_defaults.css.inc` 填入 `:root`，并将 `main/dark.css.inc` 填入系统和手动深色两个选择器。显式浅色优先于系统深色，无脚本时跟随系统。
+构建时，`MergeThemeStyles.cmake` 用空行分隔片段，统一为 LF，将[配置 Schema](../schema.toml) 生成的 `theme_defaults.css.inc` 填入 `:root`，并引入由[内置配色表](../../palettes.cpp)生成的 `theme_palettes.css.inc`。`main/dark.css.inc` 填入系统和手动深色两个选择器。显式浅色优先于系统深色，无脚本时采用站点配置的明暗模式。
 
 `EmbedThemeAssets.cmake` 在解析资源引用后，对最终字节计算 SHA-256，取前 16 个十六进制字符作为文件名指纹。片段共用 `assets/razorfolio.<指纹>.css`，其中的相对 URL 以发布后的 `assets/` 为基准。引用已登记且先处理的内置资源时使用 `url(@icons/link.svg@)` 这样的占位符。普通 `url(../paper.png)` 原样保留。构建时会拒绝同名或仅大小写不同的发布名。
 

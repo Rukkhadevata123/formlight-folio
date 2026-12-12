@@ -1,5 +1,10 @@
 <!doctype html>
-<html lang="@(post.head.language)" data-seed="atri">
+@if (post.head.header.appearance.mode.empty())
+<html lang="@(post.head.language)" data-seed="@(post.head.header.appearance.seed)" data-seeds="@(post.head.header.appearance.ids)">
+@endif
+@if (!post.head.header.appearance.mode.empty())
+<html lang="@(post.head.language)" data-seed="@(post.head.header.appearance.seed)" data-seeds="@(post.head.header.appearance.ids)" data-theme="@(post.head.header.appearance.mode)">
+@endif
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,17 +34,19 @@
     @if (!post.head.feed_url.empty())
     <link rel="alternate" type="application/rss+xml" title="RSS" href="@(post.head.feed_url)">
     @endif
+    <script>
+        try {
+            const root = document.documentElement;
+            const mode = localStorage.getItem("razorfolio-color-mode");
+            if (mode === "light" || mode === "dark") root.dataset.theme = mode;
+            if (mode === "system") delete root.dataset.theme;
+            const seed = localStorage.getItem("razorfolio-color-seed");
+            if (seed && root.dataset.seeds.split(" ").includes(seed)) root.dataset.seed = seed;
+        } catch { }
+    </script>
     @for (const auto& href : post.head.stylesheets)
     <link rel="stylesheet" href="@(href)">
     @endfor
-    <script>
-        try {
-            const mode = localStorage.getItem("razorfolio-color-mode");
-            if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
-            const seed = localStorage.getItem("razorfolio-color-seed");
-            if (seed === "atri" || seed === "yoimiya" || seed === "forest" || seed === "gentoo") document.documentElement.dataset.seed = seed;
-        } catch { }
-    </script>
     @for (const auto& href : post.head.scripts)
     <script src="@(href)" defer></script>
     @endfor

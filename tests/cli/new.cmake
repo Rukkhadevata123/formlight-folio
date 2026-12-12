@@ -44,7 +44,7 @@ if(NOT entries STREQUAL ".keep" OR NOT data STREQUAL "existing data")
     message(FATAL_ERROR "Failed initialization changed an occupied directory")
 endif()
 
-# Build both documented examples with the same generator.
+# Build the documented examples with the same generator.
 set(examples "${CMAKE_CURRENT_LIST_DIR}/../../examples/styles")
 file(COPY_FILE "${examples}/custom.css" "${site}/static/custom.css")
 run("${site}" 0 build --strict-links)
@@ -67,4 +67,14 @@ if(NOT second MATCHES "[.][.]/styles/site[.][0-9a-f]+[.]css" OR
    NOT second MATCHES "[.][.]/styles/journal[.][0-9a-f]+[.]css" OR
    NOT styled MATCHES "data-style=\"journal\"" OR plain MATCHES "data-style=")
     message(FATAL_ERROR "Unexpected journal example stylesheet links or article style")
+endif()
+
+set(colors "${root}/colors")
+run("${root}" 0 new colors)
+file(COPY_FILE "${examples}/palettes.toml" "${colors}/theme.toml")
+run("${colors}" 0 build --strict-links)
+file(READ "${colors}/public/hello.html" article)
+if(NOT article MATCHES "data-seed=\"sakura\"" OR NOT article MATCHES "data-seed-option=\"ocean\"" OR
+   NOT article MATCHES "assets/theme[.][0-9a-f]+[.]css")
+    message(FATAL_ERROR "Missing default, custom palette option or generated stylesheet")
 endif()

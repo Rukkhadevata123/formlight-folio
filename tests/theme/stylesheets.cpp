@@ -94,6 +94,18 @@ std::string expected_theme_css(const fs::path& sources)
     const auto pos = css.find(defaults);
     require(pos != css.npos, "missing schema defaults");
     css.replace(pos, defaults.size(), "    --content-max: 1380px;\n    --shape-md: 16px;\n    --line-height: 1.8;\n");
+    constexpr std::string_view palettes = "@theme_palettes@";
+    const auto colors = css.find(palettes);
+    require(colors != css.npos, "missing palette declarations");
+    css.replace(colors, palettes.size(), R"(:root, :root[data-seed="atri"] { --seed-h: 256; --seed-c: 0.165; --tert-h: 350; }
+[data-seed-option="atri"] .swatch { background: #5472E4; }
+:root[data-seed="yoimiya"] { --seed-h: 26; --seed-c: 0.175; --tert-h: 72; }
+[data-seed-option="yoimiya"] .swatch { background: #E05D3E; }
+:root[data-seed="forest"] { --seed-h: 158; --seed-c: 0.125; --tert-h: 230; }
+[data-seed-option="forest"] .swatch { background: #2E8B67; }
+:root[data-seed="gentoo"] { --seed-h: 292; --seed-c: 0.155; --tert-h: 185; }
+[data-seed-option="gentoo"] .swatch { background: #8E5CE6; }
+)");
     const auto dark = read_bytes(fragments / "dark.css.inc");
     require(dark.contains("color-scheme: dark") && dark.contains("--md-surface:") && dark.contains("--code-background:"),
             "the dark palette must cover the page and code blocks");
