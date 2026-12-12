@@ -1,4 +1,5 @@
 module formlight.folio.site_pages;
+import formlight.folio.asset_files;
 import formlight.folio.article_links;
 import formlight.folio.output_path;
 import std;

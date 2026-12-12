@@ -1,4 +1,5 @@
 module formlight.folio.site_pages;
+import formlight.folio.asset_files;
 import formlight.folio.page_head;
 import formlight.folio.site_metadata;
 import formlight.folio.article_listing;

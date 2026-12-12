@@ -11,6 +11,6 @@ function(generate_theme_options schema directory)
         DEPENDS theme_schema_compiler "${schema}"
         VERBATIM
     )
-    # The input library and the stylesheet pipeline in the theme subdirectory share this rule.
+    # The options, configuration reader and embedded stylesheet share this rule.
     add_custom_target(theme_schema_sources DEPENDS ${outputs})
 endfunction()

@@ -1,25 +1,9 @@
-#include "config_fixture.hpp"
-import formlight.folio.site_pages;
+#include "theme_fixture.hpp"
 
 namespace
 {
 using namespace site_test;
 using namespace formlight::folio;
-
-SitePages render(const fs::path& root, std::string_view theme)
-{
-    const ArticleSource sources[]{
-        {"a.md", "+++\ntags=['tag']\n+++\n# A"},
-        {"b.md", "+++\ntags=['tag']\n+++\n# B"},
-        {"c.md", "# C"}
-    };
-    write_config(root, theme, "theme.toml");
-    const auto site = load_site_config(root);
-    require(site.has_value(), "could not load feature flags");
-    auto pages = build_site_pages(sources, {}, *site);
-    require(pages && pages->diagnostics.empty(), "could not build pages with feature flags");
-    return std::move(*pages);
-}
 
 void check(const SitePages& pages, std::string_view disabled)
 {
@@ -52,18 +36,24 @@ void check(const SitePages& pages, std::string_view disabled)
 
 void check_features(const fs::path& root)
 {
-    const auto defaults = render(root, "");
+    const ArticleSource sources[]{
+        {"a.md", "+++\ntags=['tag']\n+++\n# A"},
+        {"b.md", "+++\ntags=['tag']\n+++\n# B"},
+        {"c.md", "# C"}
+    };
+    const auto render = [&](std::string_view theme) { return render_theme(root, theme, sources); };
+    const auto defaults = render("");
     check(defaults, "");
     std::string all_off, all_on;
     for (std::string_view key : {"search", "reading_progress", "back_to_top", "related_articles", "reading_time", "previous_next"})
     {
         const auto setting = std::format("features.{} = false\n", key);
-        check(render(root, setting), key);
+        check(render(setting), key);
         all_off += setting;
         all_on += std::format("features.{} = true\n", key);
     }
-    check(render(root, all_off), "all");
-    require(render(root, all_on).html_by_path == defaults.html_by_path, "explicit defaults changed HTML");
+    check(render(all_off), "all");
+    require(render(all_on).html_by_path == defaults.html_by_path, "explicit defaults changed HTML");
 }
 }
 

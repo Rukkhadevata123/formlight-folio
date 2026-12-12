@@ -1,4 +1,4 @@
-#include "config_fixture.hpp"
+#include "../config_fixture.hpp"
 import formlight.folio.publication;
 
 namespace

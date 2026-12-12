@@ -12,7 +12,7 @@ export struct FingerprintedFile
 export struct SiteAsset
 {
     enum class Kind { stylesheet, script };
-    Kind kind;
+    Kind kind = Kind::stylesheet;
     FingerprintedFile file;
 };
 }

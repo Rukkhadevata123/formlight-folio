@@ -26,6 +26,7 @@ add_folio_test(link_diagnostics links/link_diagnostics.cpp formlight_markdown)
 target_sources(link_diagnostics_test PRIVATE links/url_diagnostics.cpp links/fragment_diagnostics.cpp)
 add_folio_test(page_anchors links/page_anchors.cpp formlight_markdown formlight_theme)
 
+add_custom_target(theme_tests)
 add_executable(theme_stylesheets_test theme/stylesheets.cpp)
 target_link_libraries(theme_stylesheets_test PRIVATE formlight_site hash_library)
 add_test(NAME theme_stylesheets COMMAND theme_stylesheets_test "${PROJECT_SOURCE_DIR}/src/theme/default/styles")
@@ -35,6 +36,8 @@ add_test(NAME theme_stylesheet_pipeline COMMAND "${CMAKE_COMMAND}"
 add_executable(render_post_test theme/render_post.cpp)
 target_link_libraries(render_post_test PRIVATE formlight_theme)
 add_test(NAME render_post COMMAND render_post_test "${CMAKE_CURRENT_SOURCE_DIR}/theme/expected")
+add_dependencies(theme_tests theme_stylesheets_test render_post_test)
+set_tests_properties(theme_stylesheets theme_stylesheet_pipeline render_post PROPERTIES LABELS theme)
 
 add_subdirectory(site)
 add_subdirectory(cli)

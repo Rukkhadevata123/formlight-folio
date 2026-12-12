@@ -1,7 +1,7 @@
 module;
 #include <sha256.h>
 
-module formlight.folio.site_pages;
+module formlight.folio.asset_files;
 import std;
 
 namespace formlight::folio

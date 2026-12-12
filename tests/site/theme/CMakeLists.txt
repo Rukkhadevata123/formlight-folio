@@ -1,0 +1,11 @@
+function(add_site_theme_test name)
+    add_folio_test(${name} "${name}.cpp" ${ARGN})
+    add_dependencies(theme_tests ${name}_test)
+    set_tests_properties(${name} PROPERTIES LABELS theme)
+endfunction()
+
+add_site_theme_test(theme_config formlight_config)
+add_site_theme_test(theme_css formlight_site hash_library)
+add_site_theme_test(theme_palettes formlight_site)
+add_site_theme_test(theme_layout formlight_site)
+add_site_theme_test(theme_features formlight_site)

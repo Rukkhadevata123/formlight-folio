@@ -2,6 +2,7 @@ module;
 #include <cstdio>
 
 module formlight.folio.commands;
+import formlight.folio.site_config;
 import std;
 
 namespace formlight::folio

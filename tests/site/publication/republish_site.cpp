@@ -1,4 +1,3 @@
-#include <nlohmann/json.hpp>
 #ifndef _WIN32
 #include <csignal>
 #include <fcntl.h>
@@ -10,6 +9,7 @@
 #include "expected_outputs.hpp"
 
 import formlight.folio.publication;
+import formlight.folio.tests.manifest_json;
 
 namespace
 {
@@ -49,9 +49,11 @@ void republish(const fs::path& root)
             "retained outputs were not replaced");
     require(!fs::exists(output / "notes" / "old.html") && !fs::exists(output / "obsolete"), "stale outputs survived");
     require(read_bytes(output / "notes" / "mine.txt") == "keep this", "untracked sibling was modified");
-    const auto files = nlohmann::json::parse(read_bytes(manifest));
-    require(files == nlohmann::json(with_site_assets({"404.html", "archives.html", "entry.html", "image.png", "index.html", "notes/new.html", "recreated"}, expected->pages.search_index.value().path)) &&
-            read_bytes(manifest) != old_manifest, "incorrect replacement manifest");
+    const auto bytes = read_bytes(manifest);
+    const auto expected_files = with_site_assets(
+        {"404.html", "archives.html", "entry.html", "image.png", "index.html", "notes/new.html", "recreated"},
+        expected->pages.search_index.value().path);
+    require(manifest_paths(bytes) == expected_files && bytes != old_manifest, "incorrect replacement manifest");
 
     fs::remove(output / "recreated");
     fs::remove(content / "notes" / "new.md");
@@ -93,7 +95,7 @@ void republish_assets(const fs::path& root)
     require(read_bytes(new_js) == "occupied", "preflight modified an unmanaged script");
     fs::remove(new_js);
     require(publish_site(root, output).has_value(), "could not publish repaired assets");
-    const auto files = nlohmann::json::parse(read_bytes(manifest)).get<std::vector<std::string>>();
+    const auto files = manifest_paths(read_bytes(manifest));
     for (const auto* name : {"ui/main.css", "ui/main.js", "ui/main.e3b0c44298fc1c14.css", "ui/main.e3b0c44298fc1c14.js"})
         require(std::ranges::count(files, name) == 1 && read_bytes(output / name).empty(), "incorrect asset manifest");
     require(!fs::exists(old_css) && !fs::exists(old_js), "obsolete fingerprints survived");

@@ -28,16 +28,7 @@ export struct SiteFileInputs
     StaticFilePaths static_files; // Also reserve their published paths.
 };
 
-FingerprintedFile fingerprint_file(std::string_view filename, std::string bytes);
 std::string_view find_static_file(const StaticFilePaths& files, std::string_view filename);
-
-struct SearchDocument
-{
-    std::string_view title, text, url;
-    std::span<const std::string> tags;
-};
-
-FingerprintedFile make_search_index(std::vector<SearchDocument> documents);
 
 export struct SitePages
 {

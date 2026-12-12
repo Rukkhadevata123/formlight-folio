@@ -7,12 +7,19 @@
 在已配置好 Windows 构建环境的仓库根目录执行以下命令。Linux 使用 `release-linux` 和无扩展名的可执行文件。
 
 ```powershell
-cmake --build --preset release-win --target folio theme_schema_test theme_config_test theme_css_test theme_palettes_test theme_layout_test theme_features_test theme_stylesheets_test --parallel 4
+cmake --build --preset release-win --target theme_tests --parallel 4
+ctest --preset release-win -L '^theme$' --parallel 4 --output-on-failure --no-tests=error
+```
+
+`theme_tests` 构建主题配置编译器及对应的测试程序。`theme` 标签覆盖 Schema、[站点主题配置](../../tests/site/theme/)、内置样式、模板渲染和生成文件检查。单项调试仍可指定 `--target theme_config_test`，搭配 `ctest --preset release-win -R '^theme_config$'`。需要同时构建建站程序时，在 `--target` 后写 `folio theme_tests`。
+
+直接查看编译器输出时可以运行下列命令。
+
+```powershell
 $tool = './build/release-win/theme_schema_compiler.exe'
 & $tool --check src/theme/default/schema.toml
 & $tool --dump src/theme/default/schema.toml
 & $tool --generate src/theme/default/schema.toml build/schema-preview
-ctest --preset release-win -R '^theme_' --output-on-failure --no-tests=error
 ```
 
 - `--check <schema.toml>` 校验一个 UTF-8 文件，成功时无输出。
@@ -28,16 +35,16 @@ ctest --preset release-win -R '^theme_' --output-on-failure --no-tests=error
 | 生成文件 | 用途 |
 | --- | --- |
 | `theme_options.generated.cppm` | 导出 `ThemeOptions`、各组的类型、枚举和默认值。`ThemeConfig::options` 持有配置，每个字段的 `value` 表示当前值，`specified` 表示站点是否显式填写，包括显式写回默认值 |
-| `theme_reader.generated.cpp` | 按原始 TOML 键名分派，调用[字段读取器](../../src/site/config/theme_reader.cppm)进行类型、范围、枚举校验，借用当前 `ConfigFile` 定位错误 |
+| `theme_reader.generated.cpp` | 按原始 TOML 键名分派，调用[字段读取器](../../src/site/config/theme/theme_reader.cppm)进行类型、范围、枚举校验，借用当前 `ConfigFile` 定位错误 |
 | `theme_defaults.css.inc` | 将绑定 CSS 的数值默认声明与字体回退变量引用插入内置主样式的 `:root` |
 | `theme_palettes.css.inc` | 从[内置配色表](../../src/theme/palettes.cpp)生成配色变量和菜单色块。与建站程序共用 `formlight_palettes` 模块 |
 | `theme_css.generated.cpp` | 在建站时输出有变化的数值与显式设置的字体。没有覆盖时返回空字符串 |
 
-品牌、Hero（含 `button`）、`feed.title`、资料、顶层 `sidebar` 链接、页脚、静态资源与跨字段约束由[手写解析器](../../src/site/config/theme_config.cpp)处理。`layout.sidebar` 和 `layout.toc` 控制侧栏与目录的位置或隐藏，显式指定同侧时报告位置。`description` 仅作为元数据保存，不插入 C++ 和 CSS。
+品牌、Hero（含 `button`）、`feed.title`、资料、顶层 `sidebar` 链接、页脚、静态资源与跨字段约束由[手写解析器](../../src/site/config/theme/theme_config.cpp)处理。`layout.sidebar` 和 `layout.toc` 控制侧栏与目录的位置或隐藏，显式指定同侧时报告位置。`description` 仅作为元数据保存，不插入 C++ 和 CSS。
 
-`formlight_theme_options` 让配置读取器和模板渲染器共用生成的类型。[渲染入口](../../src/theme/pages.cpp)用 `layout.preset` 的枚举选择编译好的首页函数。[PageStyle](../../src/site/page_head.cpp) 使用 `specified` 区分省略和显式选择。例如文档布局省略 `article_list` 时采用 `cards`，显式写 `list` 则采用单列。`features` 下的六个布尔字段控制页面模型和资源发布，模板通过 `@if` 省略关闭的组件。参见[使用示例](../../examples/styles/README.md#presets)。
+`formlight_theme_options` 让站点配置库 `formlight_config` 和模板渲染器共用生成的类型。[渲染入口](../../src/theme/pages.cpp)用 `layout.preset` 的枚举选择编译好的首页函数。[PageStyle](../../src/site/pages/page_head.cpp) 使用 `specified` 区分省略和显式选择。例如文档布局省略 `article_list` 时采用 `cards`，显式写 `list` 则采用单列。`features` 下的六个布尔字段控制页面模型和资源发布，模板通过 `@if` 省略关闭的组件。参见[使用示例](../../examples/styles/README.md#presets)。
 
-`appearance.mode` 与 `appearance.show_palette_picker` 分别使用枚举和布尔类型。`appearance.default_palette` 使用 `identifier`，允许引用用户新建的 ID。生成的读取器检查格式，[配色读取器](../../src/site/config/palette_toml.cpp)在读完整份配置后检查引用是否存在。新配色的 CSS 和 Schema 数值覆盖共用一份带指纹的样式表。
+`appearance.mode` 与 `appearance.show_palette_picker` 分别使用枚举和布尔类型。`appearance.default_palette` 使用 `identifier`，允许引用用户新建的 ID。生成的读取器检查格式，[配色读取器](../../src/site/config/theme/palette_toml.cpp)在读完整份配置后检查引用是否存在。新配色的 CSS 和 Schema 数值覆盖共用一份带指纹的样式表。
 
 ## 声明字段
 
@@ -65,7 +72,7 @@ description = "内容区最大宽度"
 
 数值和字体字段能绑定 `css_variable`，格式为 `--[A-Za-z][A-Za-z0-9_-]*`，区分大小写，整个文件内唯一。数值字段省略 `unit` 表示无单位，填写时须同时声明变量，单位可选 `px`、`rem`、`em`、`%` 或 `ms`。
 
-例如 `css_variable = "--font-body"` 对应主样式中的 `--font-body-fallback`。生成器使用 `std::optional<FontFamily>` 持有可选首选字体。[FontFamily](../../src/site/config/font_family.cpp) 验证输入并在输出时转义 CSS 字符串的引号与反斜杠。字体文件路径留在站点样式表中，参见[阅读布局示例](../../examples/styles/README.md#reading)。
+例如 `css_variable = "--font-body"` 对应主样式中的 `--font-body-fallback`。生成器使用 `std::optional<FontFamily>` 持有可选首选字体。[FontFamily](../../src/site/config/theme/font_family.cpp) 验证输入并在输出时转义 CSS 字符串的引号与反斜杠。字体文件路径留在站点样式表中，参见[阅读布局示例](../../examples/styles/README.md#reading)。
 
 分组、字段和枚举项的名称均匹配 `[A-Za-z][A-Za-z0-9_-]*`。TOML 保留原名，C++ 名称转换为小写并把连字符替换为下划线。枚举项额外加 `value_` 前缀，因此 `"static"` 对应 `value_static`。转换结果不能含双下划线、使用 C++ 关键字或与同一作用域内的其他名称冲突。工具也保留 `module` 和 `import`。
 

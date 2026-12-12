@@ -1,5 +1,5 @@
 #include <sha256.h>
-#include "site_fixture.hpp"
+#include "../site_fixture.hpp"
 import formlight.folio.publication;
 
 namespace

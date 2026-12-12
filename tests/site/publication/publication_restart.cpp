@@ -1,8 +1,8 @@
-#include <nlohmann/json.hpp>
 #include "../site_fixture.hpp"
 #include "expected_outputs.hpp"
 #include "interrupt_move.hpp"
 import formlight.folio.publication;
+import formlight.folio.tests.manifest_json;
 
 namespace
 {
@@ -56,8 +56,9 @@ void retry_renames()
         require(read_bytes(output / path) == html, "incorrect recovered page");
 
     require(read_bytes(output / "mine.txt") == "user bytes", "recovery changed an unmanaged file");
-    require(nlohmann::json::parse(read_bytes(manifest)) == nlohmann::json(with_site_assets({"404.html", "archives.html", "index.html", "new-a.html", "new-z.html"}, site->pages.search_index.value().path)),
-            "incorrect final manifest");
+    const auto expected = with_site_assets({"404.html", "archives.html", "index.html", "new-a.html", "new-z.html"},
+                                           site->pages.search_index.value().path);
+    require(manifest_paths(read_bytes(manifest)) == expected, "incorrect final manifest");
     require(std::ranges::distance(fs::directory_iterator(output)) == 9, "unexpected files after recovery");
     require(!fs::exists(pending), "pending record survived a successful retry");
 
@@ -120,7 +121,7 @@ void reject_invalid_journal()
 
     for (const auto stage : {"../public", ".folio-build-ab"})
     {
-        const auto record = nlohmann::json{{"staging", stage}, {"additions", nlohmann::json::object()}}.dump();
+        const auto record = journal_with_staging(stage);
         write_file(pending, record);
         require(!publish_site(fs::current_path(), output), "expected unsafe recovery state to be rejected");
         require(read_bytes(keep) == "user directory" && read_bytes(pending) == record,
@@ -130,8 +131,7 @@ void reject_invalid_journal()
 
 void verify_link()
 {
-    const auto record = nlohmann::json::parse(read_bytes(pending));
-    const auto staging = output / record.at("staging").get<std::string>();
+    const auto staging = output / journal_staging(read_bytes(pending));
     require(fs::equivalent(staging / "current/new-a.html", output / "new-a.html"),
             "expected both names for the interrupted hard-link install");
     require(!fs::exists(output / "new-z.html") && read_bytes(manifest) == read_bytes("before.json"),

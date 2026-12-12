@@ -1,5 +1,4 @@
-#include "config_fixture.hpp"
-import formlight.folio.site_pages;
+#include "theme_fixture.hpp"
 
 namespace
 {
@@ -55,14 +54,7 @@ void check_layout(const fs::path& root)
         {"guide.md", "+++\ntags=['note']\n+++\n# Title\n\n## One\n\n### Two"},
         {"other.md", "# Other"}
     };
-    const auto render = [&](std::string_view theme) {
-        write_config(root, theme, "theme.toml");
-        const auto site = load_site_config(root);
-        require(site.has_value(), std::format("invalid layout: {}", theme));
-        auto pages = build_site_pages(sources, {}, *site);
-        require(pages.has_value(), "could not render configured layout");
-        return std::move(*pages);
-    };
+    const auto render = [&](std::string_view theme) { return render_theme(root, theme, sources); };
     const auto hidden = render("[layout]\nsidebar='hidden'\ntoc='hidden'\nheader='static'\n"
                                "article_list='compact'\ndensity='compact'\n[animation]\nenabled=false");
     for (const auto& [path, html] : hidden.html_by_path)

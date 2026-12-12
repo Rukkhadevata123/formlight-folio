@@ -1,7 +1,7 @@
 module;
 #include <nlohmann/json.hpp>
 
-module formlight.folio.site_pages;
+module formlight.folio.asset_files;
 import std;
 
 namespace formlight::folio

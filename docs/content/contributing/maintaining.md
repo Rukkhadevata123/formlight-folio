@@ -12,31 +12,50 @@ tags = ["C++23", "CMake", "维护", "发版"]
 
 ## C++23 模块与工程分层
 
-整个工程采用 **C++23 命名模块（`.cppm` / `.cpp`）** 与 **`import std;`**，第三方 C/单头文件库全部隔离在 `.cpp` 顶部的全局模块片段（`module;`）内，不向公共模块接口泄露宏与头文件。
+核心代码使用 **C++23 命名模块** 和 **`import std;`**。`.cppm` 声明模块接口，较长的实现放在同模块的 `.cpp` 文件中。需要第三方头文件时，在 `module;` 开始的全局模块片段中引入。
 
-开发分支的核心源码在 `src/CMakeLists.txt` 中划分为 7 个静态库与 1 个 CLI 可执行目标。两个编译器只在构建时运行。
+开发分支的核心源码按职责划分为 9 个静态库与 1 个 CLI 可执行目标。下图省略静态库名的 `formlight_` 前缀，箭头从依赖库指向使用方。两个编译器只在构建时运行。
 
 ```mermaid
 flowchart TB
-    HTML["formlight_html (HtmlWriter / HtmlFragment)"]
-    TEXT["formlight_source_text (文本与源位置)"]
-    PALETTES["formlight_palettes (内置配色与 CSS 输出)"]
-    INPUTS["formlight_inputs (TOML 配置与 Frontmatter / URL)"]
-    MD["formlight_markdown (MD4C 渲染 / 标题 / 路由 / 坏链诊断)"]
-    THEME["formlight_theme (构建期编译模板 + 内嵌主题资产)"]
-    SITE["formlight_site (整站页面 / 索引 / XML / 事务发布)"]
-    CLI["folio CLI (new / build / preview / dev)"]
+    HTML["html"]
+    TEXT["source_text"]
+    INPUTS["inputs"]
+    MD["markdown"]
+    CONFIG["config"]
+    DATA["palettes + theme_options"]
+    THEME["theme"]
+    SITE["site"]
+    CLI["folio"]
 
+    HTML --> THEME
     HTML --> MD
+    TEXT --> DATA
     TEXT --> INPUTS
-    TEXT --> PALETTES
-    PALETTES --> INPUTS
-    PALETTES --> THEME
+    DATA --> THEME
+    DATA --> CONFIG
+    INPUTS --> CONFIG
     INPUTS --> MD
-    MD --> SITE
     THEME --> SITE
+    MD --> SITE
+    CONFIG --> SITE
     SITE --> CLI
 ```
+
+| 构建目标 | 职责 |
+| --- | --- |
+| `formlight_html` | 用 `HtmlWriter` 和 `HtmlFragment` 输出 HTML |
+| `formlight_source_text` | 处理文本和源位置 |
+| `formlight_inputs` | 读取 Frontmatter，提供 URL 和 TOML 基础操作 |
+| `formlight_markdown` | 调用 MD4C，处理标题、路由和坏链诊断 |
+| `formlight_config` | 从 `src/site/config/` 读取站点配置，其中 `theme/` 负责主题配置、配色和字体 |
+| `formlight_palettes` | 提供内置配色和 CSS 输出 |
+| `formlight_theme_options` | 提供生成的主题选项类型和 CSS 输出函数 |
+| `formlight_theme` | 编译内置模板，嵌入样式与脚本 |
+| `formlight_site` | 组装页面，生成索引、RSS 和 Sitemap，执行事务发布 |
+| `folio` | 提供 `new`、`build`、`preview` 和 `dev` 命令 |
+
+`src/site/pages/` 组装页面模型，`src/site/assets/` 处理文件指纹和搜索索引，`src/site/publication/` 负责事务发布。修改主题读取器时，Markdown 与链接测试可以复用已有的构建结果。
 
 ## 工具链与 CMake 预设
 
@@ -81,12 +100,19 @@ ctest --preset release-linux --parallel 4 --output-on-failure
 
 ## 测试体系（CTest）
 
-`tests/` 下的测试通过 `ctest --preset <preset> --output-on-failure` 统一执行。主题配置相关测试可加 `-R '^theme_'` 单独运行。
+`tests/` 下的测试通过 `ctest --preset <preset> --output-on-failure` 统一执行。只改主题时，可以先构建 `theme_tests`，再按 `theme` 标签运行对应测试。Linux 下把预设名换成 `release-linux`。
 
-- **主题配置测试**覆盖 Schema 校验与代码生成、站点配置错误位置、默认样式合并、配置样式指纹与重复发布。
+```powershell
+cmake --build --preset release-win --target theme_tests --parallel 4
+ctest --preset release-win -L '^theme$' --parallel 4 --output-on-failure --no-tests=error
+```
+
+单独调试一个用例时可以继续用 `--target theme_layout_test` 和 `ctest --preset release-win -R '^theme_layout$'`。执行全量回归前请先构建全部目标。
+
+- **主题测试**覆盖 `tests/theme_schema_compiler/` 的 Schema 校验和代码生成、`tests/site/theme/` 的配置读取与建站表现，以及 `tests/theme/` 的模板快照和样式合并。
 - **模板编译器测试（`tests/template_compiler/`）**：验证错误模板字段通过 `#line` 精准报错在原始 `.html.tmpl` 行号、验证 `@raw` 与控制指令禁止出现在 HTML 属性/脚本文本上下文。
 - **Markdown 与链接测试（`tests/markdown/`、`tests/links/`）**：验证标题、TOC、阅读时间、表格、任务列表、公式、提示容器、脚注、锚点提取与 4 类坏链诊断。
-- **站点与事务发布测试（`tests/site/`、`tests/site/publication/`）**：验证配置校验、Frontmatter、首页分页、归档、搜索索引、RSS/Sitemap、OutputManifest 校验、失败回滚与崩溃重启恢复。
+- **站点与事务发布测试**在 `tests/site/` 下验证站点配置、Frontmatter、搜索索引和 RSS/Sitemap。`pages/` 覆盖首页分页、文章与归档，`publication/` 覆盖清单校验、失败回滚与崩溃重启恢复。
 - **CLI 与热重载测试（`tests/cli/`）**：CMake 脚本验证 `new` 和 `build`，Python 3.9+ 脚本验证 `preview`、`dev` 与 SSE 热重载。完整回归需提供 Python，可在 configure 命令中加入 `-DCMAKE_REQUIRE_FIND_PACKAGE_Python3=ON`。
 - **原生发行包验收（`tests/package/`，由 CI 在 CTest 成功且打包完成后另行执行）**：
   - Windows：`tests/package/windows.py` 校验 `.sha256`、用 `llvm-readobj` 确认零动态 CRT 依赖并跑通 CLI 套件；
@@ -108,7 +134,7 @@ ctest --preset release-linux --parallel 4 --output-on-failure
 
 ## 构建期模板编译器与资产内嵌
 
-- **主题配置编译器** `tools/theme_schema_compiler/` 读取 `src/theme/default/schema.toml`，生成选项类型、站点配置读取器、CSS 输出函数及内置样式默认值。生成的 C++ 编入 `formlight_inputs`，默认值随主样式内嵌。站点作者修改 `theme.toml` 后重新建站即可。
+- **主题配置编译器** `tools/theme_schema_compiler/` 读取 `src/theme/default/schema.toml`，生成选项类型、站点配置读取器、CSS 输出函数及内置样式默认值。选项类型和 CSS 输出函数编入 `formlight_theme_options`，配置读取器编入 `formlight_config`，默认值随主样式内嵌。站点作者修改 `theme.toml` 后重新建站即可。
 - **配色表** `src/theme/palettes.cpp` 维护内置配色的顺序、显示名、颜色和色块。构建时生成内置配色样式，建站时根据同一份表和用户配置生成菜单与首屏可恢复的 ID。运行 `theme_palettes`、`theme_stylesheets` 和 `render_post` 可检查配置、样式与渲染结果。
 - **模板编译器（`tools/template_compiler/`）**：作为构建期宿主工具先于 `formlight_theme` 编译。CMake 通过 `cmake/GenerateTemplate.cmake` 调用它把 `src/theme/default/*.html.tmpl` 转译成 `*.generated.cpp`（用 `copy_if_different` 避免无意义重编），生成的函数以模块实现单元直接编入 `formlight_theme`，支持强类型字段检查、`#line` 源码映射与默认 HTML 转义。最终发行包不需要携带 `template_compiler`。
 - **主题资产内嵌（`cmake/EmbedThemeAssets.cmake`）**：在构建期把 `src/theme/default/styles/`、`scripts/` 和 `vendor/` 资源计算指纹并打包为 `theme_assets.generated.cpp`，静态编入 `folio` 可执行文件。

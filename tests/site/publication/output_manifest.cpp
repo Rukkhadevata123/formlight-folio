@@ -1,20 +1,13 @@
-#include <nlohmann/json.hpp>
 #include "published_index.hpp"
 #include "expected_outputs.hpp"
 
 import formlight.folio.publication;
+import formlight.folio.tests.manifest_json;
 
 namespace
 {
 using namespace site_test;
 using namespace formlight::folio;
-
-std::string read_manifest(const fs::path& path)
-{
-    std::ifstream file(path, std::ios::binary);
-    require(file.is_open(), "expected a successful output manifest");
-    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-}
 
 void check_inventory(const fs::path& root)
 {
@@ -32,8 +25,7 @@ void check_inventory(const fs::path& root)
         const auto site = build_site_output(root, {}, inputs);
         require(site && site->pages.diagnostics.size() == 1, "expected one broken link in the prepared site");
         require(publish_site(*site, output / ".").has_value(), "a link warning should still allow publication");
-        const auto bytes = read_manifest(root / std::format(".{}.folio-manifest.json", name));
-        const auto paths = nlohmann::json::parse(bytes).get<std::vector<std::string>>();
+        const auto paths = manifest_paths(read_bytes(root / std::format(".{}.folio-manifest.json", name)));
         const auto expected = with_site_assets(
             {"404.html", "archives.html", "attachment", "docs/guide.html", "index.html", "图片/a b.png"}, published_index(output));
         require(paths == expected, "expected sorted relative output paths for published articles and physical static files");
@@ -50,7 +42,7 @@ void check_inventory(const fs::path& root)
         std::ranges::sort(actual);
         require(actual == paths, "manifest and output tree differ");
     }
-    require(read_manifest(root / ".public.folio-manifest.json") == read_manifest(root / ".second.folio-manifest.json"),
+    require(read_bytes(root / ".public.folio-manifest.json") == read_bytes(root / ".second.folio-manifest.json"),
             "independent publications of the same inputs should produce identical manifest bytes");
 }
 
@@ -63,7 +55,7 @@ void check_commit_failure(const fs::path& root)
     fs::create_directory(output);
     write_file(manifest, "keep existing state");
     require(!publish_site(root, output) && fs::is_empty(output), "a blocked manifest must leave no installed files");
-    require(read_manifest(manifest) == "keep existing state", "existing state was overwritten");
+    require(read_bytes(manifest) == "keep existing state", "existing state was overwritten");
 
     fs::remove(manifest);
     write_file(root / "content" / "z.md", "+++\nurl = '" + std::string(300, 'z') + ".html'\n+++\n");
@@ -72,7 +64,7 @@ void check_commit_failure(const fs::path& root)
     fs::remove(root / "content" / "a.md");
     require(publish_site(root, output).has_value() && fs::exists(output / "index.html"), "expected the empty site home on retry");
     const auto expected = with_site_assets({"404.html", "index.html"}, published_index(output));
-    require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json(expected), "expected an empty-site manifest array");
+    require(manifest_paths(read_bytes(manifest)) == expected, "expected an empty-site manifest array");
 }
 
 void check_previous_manifest(const fs::path& root)
@@ -88,7 +80,7 @@ void check_previous_manifest(const fs::path& root)
         const auto* error = std::get_if<std::string>(&result.error());
         require(error && error->contains(".public.folio-manifest.json") && error->contains(detail),
                 std::format("expected '{}' in the error for [{}], got {}", detail, json, error ? *error : "no message"));
-        require(read_manifest(manifest) == json, "preflight changed the existing manifest");
+        require(read_bytes(manifest) == json, "preflight changed the existing manifest");
     };
 
     check("[", "invalid JSON");
@@ -100,13 +92,13 @@ void check_previous_manifest(const fs::path& root)
     check(R"({"files":[]})", "array");
     check(R"(["ok.html", 1])", "entry 2");
     for (const auto path : {"../outside.txt", "a/../../outside.txt", "./a", "/outside", "", "a//b", "dir/"})
-        check(nlohmann::json::array({"ok.html", path}).dump(), "entry 2");
+        check(manifest_json({"ok.html", path}), "entry 2");
     check(R"(["a\u0000b"])", "entry 1");
     check(R"(["guide.html","guide.html"])", "Duplicate");
     check(R"(["docs/guide.html","docs"])", "required as a directory");
 #ifdef _WIN32
     for (const auto path : {"C:/outside", "..\\outside", "docs/.. /outside", "data:stream", "NUL.txt"})
-        check(nlohmann::json::array({path}).dump(), "entry 1");
+        check(manifest_json({path}), "entry 1");
     check(R"(["Ä.html","ä.HTML"])", "Duplicate");
 #endif
     check("[] trailing", "invalid JSON");
@@ -116,8 +108,7 @@ void check_previous_manifest(const fs::path& root)
         write_file(manifest, json);
         require(publish_site(root, output).has_value(), "a valid previous manifest should allow repeat publication");
         const auto expected = with_site_assets({"404.html", "index.html"}, published_index(output));
-        require(nlohmann::json::parse(read_manifest(manifest)) == nlohmann::json(expected),
-                "expected an empty-site current inventory");
+        require(manifest_paths(read_bytes(manifest)) == expected, "expected an empty-site current inventory");
         // Each sample describes an independent previous publication.
         for (const auto& file : expected)
             fs::remove(output / file);
@@ -127,7 +118,7 @@ void check_previous_manifest(const fs::path& root)
 #endif
     check_valid(R"(["图片/a b.png","plain"])");
     check_valid("[]");
-    require(read_manifest(output / "keep.txt") == "existing output" && read_manifest(root / "outside.txt") == "outside output",
+    require(read_bytes(output / "keep.txt") == "existing output" && read_bytes(root / "outside.txt") == "outside output",
             "preflight changed an existing file");
     fs::remove(manifest);
     fs::create_directory(manifest);

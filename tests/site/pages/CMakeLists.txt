@@ -1,0 +1,7 @@
+add_folio_test(article_pages article_pages.cpp formlight_site)
+add_folio_test(article_outline article_outline.cpp formlight_site)
+add_folio_test(article_navigation article_navigation.cpp formlight_site)
+add_folio_test(article_license article_license.cpp formlight_site)
+add_folio_test(archive_pages archive_pages.cpp formlight_site)
+add_folio_test(home_pages home_pages.cpp formlight_site)
+add_folio_test(document_head document_head.cpp formlight_site)
