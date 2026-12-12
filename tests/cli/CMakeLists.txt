@@ -1,5 +1,6 @@
-foreach(command IN ITEMS new build)
+foreach(command IN ITEMS new build theme_reference)
     add_test(NAME cli_${command} COMMAND ${CMAKE_COMMAND} "-DCASE=${command}"
+        "-DGENERATED=${PROJECT_BINARY_DIR}/src/theme_schema"
         "-DFOLIO=$<TARGET_FILE:folio>" "-DVERSION=${FOLIO_VERSION}" -P "${CMAKE_CURRENT_SOURCE_DIR}/run.cmake")
 endforeach()
 

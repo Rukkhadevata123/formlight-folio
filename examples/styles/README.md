@@ -1,6 +1,6 @@
 # 用 CSS 定制内置主题
 
-从 2.0.0 起，站点可以用 `data-folio` 选组件、用 `data-folio-page` 选页面、用文章头中的 `style` 区分文章。改 CSS、TOML 和 Markdown 后，运行同一个 `folio` 即可看到结果，无需重新编译模板。
+站点可以用 `data-folio` 选组件、用 `data-folio-page` 选页面、用文章头中的 `style` 区分文章。改 CSS、TOML 和 Markdown 后，运行同一个 `folio` 即可看到结果，无需重新编译模板。参见[主题配置和编辑器提示](../reference/README.md)。
 
 想把配置、样式和图片一起分发，可直接复制[青岚样式包](../themes/mist/README.md)。在 `folio.toml` 中用 `[theme]` 的 `name` 选择包，站点根目录的 `theme.toml` 继续保存自己的覆盖项。
 
@@ -185,7 +185,7 @@ tertiary_hue = 280
 
 | 字段 | 规则 |
 | --- | --- |
-| `id` | 区分大小写，用英文字母开头，后面可用英文字母、数字、`_` 和 `-`。同一站点不能重复声明 |
+| `id` | 区分大小写，用英文字母开头，后面可用英文字母、数字、`_` 和 `-`。同一文件内不能重复声明 |
 | `name` | 菜单显示名，去除首尾空白后必须有内容，内部不能含控制字符 |
 | `hue`、`tertiary_hue` | 主色相和第三色相，取 0 到 360 度的有限数，包含端点 |
 | `chroma` | 浅色主色和菜单色块使用的色度，取 0 到 0.4 的有限数，包含端点。深色主色沿用内置色度 |
@@ -259,7 +259,7 @@ style = "journal"
 
 ## 变量与覆盖顺序
 
-全站变量放在 `:root`，单个组件的调整可写在相应的 `[data-folio]` 选择器里。下表列出常用默认值。[变量参考和旧名称迁移表](../../src/theme/default/styles/README.md)提供完整的字体回退顺序和颜色对应关系。
+全站变量放在 `:root`，单个组件的调整可写在相应的 `[data-folio]` 选择器里。下表列出常用默认值。[变量参考](../../src/theme/default/styles/README.md)提供完整的字体回退顺序和颜色对应关系。
 
 | 变量 | 默认值、单位和用途 |
 | --- | --- |
@@ -274,6 +274,7 @@ style = "journal"
 
 ## 字体、脚本与调试
 
+- 在 `theme.toml` 的 `[assets]` 中按顺序填写 `stylesheets` 和 `scripts`。用 `/` 分隔路径，大小写与文件名一致，中文和空格直接写。只接受普通的 `.css` 或 `.js` 文件。避免网址、绝对路径、`..`、符号链接、重复条目或已自动加载的站点根样式 `static/custom.css`。
 - `theme.toml` 中的资源路径从 `static/` 起算。CSS 的 `url()` 从样式表所在目录起算。构建生成的指纹文件仍在同一目录，路径中的中文和空格可直接写入带引号的 URL。
 - 例如字体位于 `static/fonts/reading.woff2`，在 `static/styles/site.css` 中写 `url("../fonts/reading.woff2")`，在 `static/custom.css` 中写 `url("fonts/reading.woff2")`。用 `@font-face` 注册字体后再把族名放到 `--font-body` 等变量的字体栈首位。
 - 只有 `[assets]` 下的 `scripts = ["scripts/custom.js"]` 等显式条目会作为站点脚本执行。它们能读取和修改页面及同源数据，只启用你信任的脚本。`defer` 脚本按内置全局、已授权的样式包、站点列表、文章专用的次序执行。首页局部翻页不会重新执行脚本，卡片交互可在 `[data-folio="feed"]` 上使用事件委托。

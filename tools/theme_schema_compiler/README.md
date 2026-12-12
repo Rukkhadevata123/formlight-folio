@@ -24,7 +24,7 @@ $tool = './build/release-win/theme_schema_compiler.exe'
 
 - `--check <schema.toml>` 校验一个 UTF-8 文件，成功时无输出。
 - `--dump <schema.toml>` 在校验通过后，将中间表示重新序列化为 TOML 并写入标准输出。分组和字段按原始键名排序，枚举项保留声明顺序。注释、源位置、空说明和原始排版不写入结果。
-- `--generate <schema.toml> <输出目录>` 校验通过后创建目录并写入下表的五个文件。手动预览时使用独立目录，避免覆盖 CMake 管理的文件。
+- `--generate <schema.toml> <输出目录>` 校验通过后创建目录并写入下表的八个文件。手动预览时使用独立目录，避免覆盖 CMake 管理的文件。
 
 前两种模式都不写文件。成功返回 `0`，读写或校验失败返回 `1`，命令行参数错误返回 `2`。校验失败时标准输出为空，错误写入标准错误流。
 
@@ -39,6 +39,26 @@ $tool = './build/release-win/theme_schema_compiler.exe'
 | `theme_defaults.css.inc` | 将绑定 CSS 的数值默认声明与字体回退变量引用插入内置主样式的 `:root` |
 | `theme_palettes.css.inc` | 从[内置配色表](../../src/theme/palettes.cpp)生成配色变量和菜单色块。与建站程序共用 `formlight_palettes` 模块 |
 | `theme_css.generated.cpp` | 在建站时输出有变化的数值与显式设置的字体。没有覆盖时返回空字符串 |
+| `theme_reference.generated.md` | 按原始 TOML 路径列出类型、基础值、范围、单位、CSS 变量和说明 |
+| `theme_example.generated.toml` | 供站点复制的配置值。字体的空默认值只表示省略，示例将字体行注释掉 |
+| `theme.schema.json` | 用于站点与样式包的 `theme.toml`，提供中文悬浮说明、补全和约束检查 |
+
+### 同步参考文档
+
+普通构建只写入构建树。改动字段后，用下面的命令同步[站点作者使用的三个文件](../../examples/reference/README.md)，审阅差异并与源码一起提交。Linux 使用 `release-linux`。
+
+```powershell
+cmake --build --preset release-win --target sync_theme_reference
+git diff -- examples/reference
+cmake --build --preset release-win --target folio theme_tests --parallel 4
+ctest --preset release-win -R '^(theme_schema|theme_schema_cli|theme_reference|cli_theme_reference|cli_new)$'
+```
+
+[reference.cpp](reference.cpp) 和 [generate.cpp](generate.cpp) 读取同一份类型化字段。修改说明时，`copy_if_different` 只更新发生变化的文件。`theme_reference` 逐字节核对仓库副本，`theme_schema_cli` 检查确定性、失败保护和单字段改动，`cli_theme_reference` 用实际程序构建示例。CI 的完整 CTest 包含这些检查。
+
+新增复杂字段时，同时修改站点读取器、`manual_properties()` 和[主题指南](../../examples/reference/README.md)。手写读取器占用的顶层名称不可再作为自动生成的分组。只有整组替换的导航项和配色项在 JSON 中要求全部必填字段。允许站点只覆盖样式包按钮的文字或资料卡的简介，合并后由 `folio` 检查完整性。
+
+### 建站时的处理
 
 品牌、Hero（含 `button`）、`feed.title`、资料、顶层 `sidebar` 链接、页脚、静态资源与跨字段约束由[手写解析器](../../src/site/config/theme/theme_config.cpp)处理。`layout.sidebar` 和 `layout.toc` 控制侧栏与目录的位置或隐藏，显式指定同侧时报告位置。`description` 仅作为元数据保存，不插入 C++ 和 CSS。
 

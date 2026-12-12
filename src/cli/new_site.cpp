@@ -11,10 +11,25 @@ constexpr std::string_view site_config = R"([site]
 title = "Formlight Folio"
 language = "zh-CN"
 page_size = 20
+
+# To use a local pack, copy it to themes/mist/ first.
+# [theme]
+# name = "mist"
 )";
 
-constexpr std::string_view theme_config = R"(# [brand]
+constexpr std::string_view theme_config = R"(# For editor hints, place theme.schema.json next to this file
+# and put this directive on the first line: #:schema ./theme.schema.json
+
+# Uncomment a table header together with the fields you want to override.
+# [brand]
 # text = "Formlight Folio"
+
+# [layout]
+# preset = "docs"
+# max_width = 1440
+
+# [appearance]
+# default_palette = "forest"
 
 # Paths are relative to static/. Only list scripts you trust.
 # Root custom.css is added automatically after these stylesheets.

@@ -66,7 +66,7 @@ endif()
 set(output "${CMAKE_CURRENT_BINARY_DIR}/schema-generated")
 run_schema(0 "" --generate "${SCHEMA}" "${output}")
 set(products theme_options.generated.cppm theme_reader.generated.cpp theme_css.generated.cpp
-    theme_defaults.css.inc theme_palettes.css.inc)
+    theme_defaults.css.inc theme_palettes.css.inc theme_reference.generated.md theme_example.generated.toml theme.schema.json)
 foreach(name IN LISTS products)
     file(SHA256 "${output}/${name}" "hash_${name}")
 endforeach()
@@ -85,3 +85,37 @@ foreach(name IN LISTS products)
         message(FATAL_ERROR "Normalizing the schema changed ${name}")
     endif()
 endforeach()
+
+# One field edit must reach the C++ types, reader, both CSS paths and all author-facing outputs.
+file(WRITE "${dir}/${input}" [=[
+[layout.max_width]
+type = "number"
+default = 75.5
+min = 60
+max = 90
+css_variable = "--measure"
+unit = "rem"
+description = "阅读宽度"
+]=])
+run_schema(0 "" --generate "${input}" "${output}-edited")
+function(contains name expected)
+    file(READ "${output}-edited/${name}" content)
+    string(FIND "${content}" "${expected}" offset)
+    if(offset EQUAL -1)
+        message(FATAL_ERROR "${name} did not pick up '${expected}'")
+    endif()
+endfunction()
+contains(theme_options.generated.cppm "ThemeOption<double> max_width{75.5}")
+contains(theme_reader.generated.cpp "field.number(options.layout.max_width, 60.0, 90.0)")
+contains(theme_defaults.css.inc "--measure: 75.5rem")
+contains(theme_css.generated.cpp "--measure: {}rem")
+contains(theme_reference.generated.md "`75.5` | 60–90 | rem | `--measure` | 阅读宽度")
+contains(theme_example.generated.toml "max_width = 75.5")
+file(READ "${output}-edited/theme.schema.json" edited)
+string(JSON property GET "${edited}" properties layout properties max_width)
+string(JSON type GET "${property}" type)
+string(JSON initial GET "${property}" default)
+string(JSON hint GET "${property}" description)
+if(NOT type STREQUAL "number" OR NOT initial EQUAL 75.5 OR NOT hint MATCHES "阅读宽度.*60–90.*rem.*--measure")
+    message(FATAL_ERROR "Stale editor schema: ${property}")
+endif()

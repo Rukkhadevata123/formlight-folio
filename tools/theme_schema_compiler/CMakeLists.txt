@@ -1,6 +1,6 @@
-add_library(formlight_theme_schema STATIC schema.cpp dump.cpp generate.cpp)
+add_library(formlight_theme_schema STATIC schema.cpp dump.cpp generate.cpp reference.cpp)
 target_sources(formlight_theme_schema PUBLIC FILE_SET CXX_MODULES FILES schema.cppm)
-target_link_libraries(formlight_theme_schema PUBLIC formlight_source_text PRIVATE tomlplusplus)
+target_link_libraries(formlight_theme_schema PUBLIC formlight_source_text PRIVATE tomlplusplus nlohmann_json)
 
 add_executable(theme_schema_compiler main.cpp)
 target_link_libraries(theme_schema_compiler PRIVATE formlight_theme_schema formlight_palettes)

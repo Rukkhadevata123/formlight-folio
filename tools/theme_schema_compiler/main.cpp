@@ -26,8 +26,10 @@ std::string read_source(const fs::path& file)
     return source;
 }
 
-void write_outputs(const fs::path& directory, const formlight::folio::schema::GeneratedTheme& generated)
+void write_outputs(const fs::path& directory, const formlight::folio::schema::Schema& schema)
 {
+    const auto generated = formlight::folio::schema::generate(schema);
+    const auto reference = formlight::folio::schema::reference(schema);
     const auto palettes = formlight::folio::palette_css(formlight::folio::builtin_palettes());
     if (!palettes)
         throw std::runtime_error(palettes.error());
@@ -44,6 +46,9 @@ void write_outputs(const fs::path& directory, const formlight::folio::schema::Ge
     write("theme_css.generated.cpp", generated.css);
     write("theme_defaults.css.inc", generated.defaults);
     write("theme_palettes.css.inc", *palettes);
+    write("theme_reference.generated.md", reference.markdown);
+    write("theme_example.generated.toml", reference.example);
+    write("theme.schema.json", reference.json_schema);
 }
 }
 
@@ -82,7 +87,7 @@ int main(int argc, char* argv[])
             std::cout << schema::dump(*result) << std::flush;
         }
         else if (generate)
-            write_outputs(argv[3], schema::generate(*result));
+            write_outputs(argv[3], *result);
     }
     catch (const std::exception& error)
     {

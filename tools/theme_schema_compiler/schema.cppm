@@ -83,8 +83,15 @@ export struct GeneratedTheme
     std::string options, reader, css, defaults;
 };
 
+export struct ThemeReference
+{
+    std::string markdown, example, json_schema;
+};
+
+bool is_manual_group(std::string_view key);
 export std::expected<Schema, Diagnostic> parse(std::string_view source);
 export std::string dump(const Schema& schema);
 export GeneratedTheme generate(const Schema& schema);
+export ThemeReference reference(const Schema& schema);
 export std::string_view css_suffix(CssUnit unit);
 } // namespace formlight::folio::schema

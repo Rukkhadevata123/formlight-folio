@@ -156,7 +156,14 @@ url = "https://creativecommons.org/licenses/by/4.0/deed.zh-hans"
 
 ## 主题配置：`theme.toml`
 
-`theme.toml` 同样位于站点根目录，控制内置主题的品牌标识、首页横幅（Hero）、作者资料卡、文章侧栏快捷链接和页脚文本。同样执行严格的未知字段检查。
+`theme.toml` 位于站点根目录。可以从一个空文件开始，只写需要调整的字段。运行 `folio dev`，保存下面两行就能看到顶栏站名发生变化。
+
+```toml
+[brand]
+text = "我的笔记"
+```
+
+程序会检查未知字段。如果保存后页面没有刷新，先查看终端里标出的文件、行和列。修正后再次保存即可。
 
 ### `theme.toml` 字段归属与默认值
 
@@ -178,7 +185,7 @@ url = "https://creativecommons.org/licenses/by/4.0/deed.zh-hans"
 | `[profile].links` | Table 数组 | `[]` | 作者社交或站内链接，每项含必填 `text` 与 `link` |
 | `sidebar` | Table 数组 | `[]` | 文章页左侧栏底部的快捷导航，每项含必填 `text` 与 `link` |
 
-### `theme.toml` 最小有效示例
+### 组合品牌、横幅和作者资料
 
 下面的品牌图和头像使用 `static/favicon.svg`。可从仓库的 `docs/static/favicon.svg` 复制这个示例文件，或省略图片字段。
 

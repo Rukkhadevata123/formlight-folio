@@ -96,7 +96,7 @@ folio build --strict-links
 footer = "我的技术笔记"
 ```
 
-自定义文字会自动转义并显示在署名旁边。自 1.0.1 起，内置署名中的 [Formlight Folio](https://github.com/Rukkhadevata123/formlight-folio) 可直接点击，开发预览和正式构建使用同一份布局。
+自定义文字会自动转义并显示在署名旁边。内置署名中的 [Formlight Folio](https://github.com/Rukkhadevata123/formlight-folio) 可直接点击，开发预览和正式构建使用同一份布局。
 
 ## 部署方式二：GitHub Pages 项目子路径（Pages Artifact）
 

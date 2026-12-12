@@ -122,11 +122,23 @@ printf '\n欢迎使用 Formlight Folio。\n' >> content/hello.md
 `folio new <directory>` 要求目标目录不存在或为空，成功后会创建：
 
 - `folio.toml`：基础站点配置（标题、语言、分页大小）
-- `theme.toml`：主题配置占位文件
+- `theme.toml` 保存可选的主题设置。保留初始注释就会使用内置主题
 - `.gitignore`：忽略 `/public/`、`/.public.folio-manifest.json*` 和 `/.folio/`
 - `content/hello.md`：示例文章
 - `static/`：空静态资源目录
 :::
+
+## 试改一次外观
+
+保持 `folio dev` 运行，在站点的 `static/` 下新建 `custom.css`，把卡片圆角调小。
+
+```css
+:root {
+    --shape-lg: 6px;
+}
+```
+
+保存后观察首页文章卡片。移除这条规则再保存，就会恢复默认圆角。要更换站名、加上横幅或作者资料，参见[写文章与配置主题](guides/writing-and-config.md)。
 
 ## 命令行参考
 

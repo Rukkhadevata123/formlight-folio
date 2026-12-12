@@ -307,6 +307,8 @@ std::expected<Schema, Diagnostic> read_schema(Source source, const toml::table& 
         auto name = read_name(groups, key.str(), {source.position(key.source().begin), std::string(key.str())});
         if (!name)
             return std::unexpected(std::move(name.error()));
+        if (is_manual_group(name->key))
+            return std::unexpected(Diagnostic{name->position, name->key, "already handled by the manual theme reader"});
         const auto* members = node.as_table();
         if (!members || members->empty())
             return std::unexpected(Diagnostic{name->position, name->key, "expected a nonempty group of [group.field] tables"});

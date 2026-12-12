@@ -95,6 +95,11 @@ default = false
     const auto other = generate(edited);
     require(output.options == other.options && output.reader == other.reader &&
             output.defaults == other.defaults && output.css == other.css, "free text leaked into generated C++ or CSS");
+    edited.groups.front().fields.front().description = "A|B\n<script>";
+    const auto docs = reference(edited);
+    require(docs.markdown.contains("Typography.line-height") && docs.markdown.contains("A&#124;B &lt;script>") &&
+            docs.example.contains("[Typography]\nline-height = 1.8\n") && !docs.example.contains("<script>") &&
+            docs.json_schema.contains("A|B\\n<script>"), "reference lost field spelling or leaked unescaped text");
 }
 
 void stable_output()
@@ -150,6 +155,7 @@ void structure()
 
 void names()
 {
+    error_at("[hero.title]\ntype='boolean'\ndefault=true", 1, 2, "hero", "manual theme reader");
     const auto fonts = valid("[text.face]\ntype='font'\ndefault=''\ncss_variable='--font-body'");
     const auto generated = generate(fonts);
     require(dump(valid(dump(fonts))) == dump(fonts) &&

@@ -17,19 +17,7 @@
 
 ## 用站点配置调整数值
 
-开发版支持在站点的 `theme.toml` 中直接填写下表的数值，不带单位。上下限均包含在内。使用表头写法时，例如在 `[layout]` 下面写 `max_width = 1440`。
-
-| 配置字段 | 取值范围 | 生成的变量与默认值 |
-| --- | --- | --- |
-| `layout.max_width` | 整数 800–2400 | `--content-max: 1380px` |
-| `shape.extra_small` | 整数 0–100 | `--shape-xs: 8px` |
-| `shape.small` | 整数 0–100 | `--shape-sm: 12px` |
-| `shape.medium` | 整数 0–100 | `--shape-md: 16px` |
-| `shape.large` | 整数 0–100 | `--shape-lg: 24px` |
-| `shape.extra_large` | 整数 0–100 | `--shape-xl: 28px` |
-| `typography.font_size` | 整数 12–24 | `--font-size: 16px`，显式填写时设置根字号 |
-| `typography.line_height` | 数值 1–3 | `--line-height: 1.8`，无单位 |
-| `animation.duration` | 整数 0–2000 | `--duration: 180ms`，显式填写时统一组件时长 |
+在站点的 `theme.toml` 里直接写数字，单位由程序添加。例如在 `[layout]` 下写 `max_width = 1440`，生成的样式为 `--content-max: 1440px`。参见[由内置 Schema 生成的默认值、范围和 CSS 变量表](../../../../examples/reference/theme_reference.generated.md)。
 
 自定义字体、与默认值不同的数值、关闭跨页过渡的规则和 `[[palette]]` 声明的配色共用 `assets/theme.<指纹>.css`。它排在内置样式之后、站点样式之前。只选择其他内置配色或改变默认明暗模式无需额外样式表。移除所有覆盖后再次构建，旧的配置样式表会被清理。
 
@@ -49,20 +37,20 @@
 | `--seed-h`、`--seed-c`、`--tert-h` | OKLCH 主色相、主色度、第三色相。默认 `atri` 为 256、0.165、350，另有 `yoimiya`、`forest`、`gentoo` |
 | `--md-*`、`--elev-1` 至 `--elev-3` | 表面、文字、强调色、轮廓与阴影。系统深色和手动深色共用一组值 |
 
-## 从 1.0.1 迁移
+## 按用途选择颜色和阴影
 
-若自定义样式使用过下列内部别名，请同时替换变量定义和 `var()` 引用。新变量也影响主页面。只想改变单个组件时，请限定选择器范围。
+在 `:root` 上调整变量会影响所有引用它的页面。只想改变单个组件时，请限定选择器范围。
 
-| 原内部别名 | 统一后的变量 | 主要使用位置 |
-| --- | --- | --- |
-| `--bg` | `--md-surface` | 页面、图片视口、Mermaid 次要背景 |
-| `--surface` | `--md-surface-lowest` | 卡片、图片弹窗、图表背景 |
-| `--text` | `--md-on-surface` | 正文、图片弹窗、图表节点 |
-| `--muted` | `--md-on-surface-variant` | 图片说明、公式和图表状态、图表连线 |
-| `--border` | `--md-outline-variant` | 图片、图表和表格边框 |
-| `--accent` | `--md-primary` | 焦点轮廓、链接与图表节点边框 |
-| `--soft` | `--md-primary-container` | 行内代码、图表节点填充 |
-| `--shadow` | `--elev-1` | 卡片与代码块阴影 |
+| 变量 | 主要使用位置 |
+| --- | --- |
+| `--md-surface` | 页面、图片视口、Mermaid 次要背景 |
+| `--md-surface-lowest` | 卡片、图片弹窗、图表背景 |
+| `--md-on-surface` | 正文、图片弹窗、图表节点 |
+| `--md-on-surface-variant` | 图片说明、公式和图表状态、图表连线 |
+| `--md-outline-variant` | 图片、图表和表格边框 |
+| `--md-primary` | 焦点轮廓、链接与图表节点边框 |
+| `--md-primary-container` | 行内代码、图表节点填充 |
+| `--elev-1` | 卡片与代码块阴影 |
 
 ## 主样式的构建顺序
 
@@ -74,7 +62,7 @@
 | `home.css`、`cards.css`、`home-sidebar.css` | 首页头图与网格、文章卡片、个人资料和侧栏 |
 | `article-layout.css`、`prose.css`、`article-navigation.css` | 文章布局与侧栏、正文排版、目录和前后篇导航 |
 | `pagination.css`、`not-found.css`、`archives.css`、`shared.css` | 分页、404、归档、文内目录、脚注、草稿标识、返回顶部和页脚等规则 |
-| `responsive.css`、`motion.css` | 按原顺序覆盖断点样式，再按动效偏好应用过渡与动画 |
+| `responsive.css`、`presets.css`、`motion.css` | 依次应用断点样式、布局预设和动效偏好 |
 
 构建时，`MergeThemeStyles.cmake` 用空行分隔片段，统一为 LF，将[配置 Schema](../schema.toml) 生成的 `theme_defaults.css.inc` 填入 `:root`，并引入由[内置配色表](../../palettes.cpp)生成的 `theme_palettes.css.inc`。`main/dark.css.inc` 填入系统和手动深色两个选择器。显式浅色优先于系统深色，无脚本时采用站点配置的明暗模式。
 

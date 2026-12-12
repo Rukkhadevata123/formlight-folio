@@ -1,0 +1,42 @@
+#:schema ./theme.schema.json
+# 这是显式填写基础值的示例。按需复制字段，省略时可继承布局预设和样式包。
+
+[animation]
+duration = 180
+enabled = true
+
+[appearance]
+default_palette = "atri"
+mode = "system"
+show_palette_picker = true
+
+[features]
+back_to_top = true
+previous_next = true
+reading_progress = true
+reading_time = true
+related_articles = true
+search = true
+
+[layout]
+article_list = "list"
+density = "normal"
+header = "sticky"
+max_width = 1380
+preset = "blog"
+sidebar = "left"
+toc = "right"
+
+[shape]
+extra_large = 28
+extra_small = 8
+large = 24
+medium = 16
+small = 12
+
+[typography]
+# body_font = "字体族名"
+# code_font = "字体族名"
+font_size = 16
+# heading_font = "字体族名"
+line_height = 1.8

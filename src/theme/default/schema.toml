@@ -1,6 +1,7 @@
 [animation.enabled]
 type = "boolean"
 default = true
+description = "启用内置动效，仍尊重系统的减少动态效果设置"
 
 [animation.duration]
 type = "integer"
@@ -46,11 +47,13 @@ description = "内容区最大宽度"
 type = "enum"
 values = ["left", "right", "hidden"]
 default = "left"
+description = "资料栏和文章侧栏的位置，省略时由页面和预设决定"
 
 [layout.toc]
 type = "enum"
 values = ["left", "right", "hidden"]
 default = "right"
+description = "文章目录的位置，极简布局默认隐藏"
 
 [layout.article_list]
 type = "enum"
@@ -62,11 +65,13 @@ description = "首页和标签页的文章排布，文档布局省略时使用�
 type = "enum"
 values = ["fixed", "sticky", "static"]
 default = "sticky"
+description = "顶栏固定在视口、吸顶或随页面滚动"
 
 [layout.density]
 type = "enum"
 values = ["compact", "normal", "comfortable"]
 default = "normal"
+description = "列表和面板的间距"
 
 [shape.extra_small]
 type = "integer"
@@ -75,6 +80,7 @@ min = 0
 max = 100
 css_variable = "--shape-xs"
 unit = "px"
+description = "图片和图表的小圆角"
 
 [shape.small]
 type = "integer"
@@ -83,6 +89,7 @@ min = 0
 max = 100
 css_variable = "--shape-sm"
 unit = "px"
+description = "导航项等小组件的圆角"
 
 [shape.medium]
 type = "integer"
@@ -91,6 +98,7 @@ min = 0
 max = 100
 css_variable = "--shape-md"
 unit = "px"
+description = "正文提示框等容器的圆角"
 
 [shape.large]
 type = "integer"
@@ -99,6 +107,7 @@ min = 0
 max = 100
 css_variable = "--shape-lg"
 unit = "px"
+description = "文章卡片和归档面板的圆角"
 
 [shape.extra_large]
 type = "integer"
@@ -107,21 +116,25 @@ min = 0
 max = 100
 css_variable = "--shape-xl"
 unit = "px"
+description = "首页横幅的圆角"
 
 [typography.body_font]
 type = "font"
 default = ""
 css_variable = "--font-body"
+description = "正文首选字体"
 
 [typography.heading_font]
 type = "font"
 default = ""
 css_variable = "--font-heading"
+description = "标题首选字体，省略时跟随正文"
 
 [typography.code_font]
 type = "font"
 default = ""
 css_variable = "--font-mono"
+description = "等宽文本首选字体，内置回退优先使用 GoogleSansCode"
 
 [typography.font_size]
 type = "integer"
@@ -130,6 +143,7 @@ min = 12
 max = 24
 css_variable = "--font-size"
 unit = "px"
+description = "基础字号，省略时尊重浏览器设置"
 
 [typography.line_height]
 type = "number"
@@ -137,6 +151,7 @@ default = 1.8
 min = 1.0
 max = 3.0
 css_variable = "--line-height"
+description = "基础行高倍数，显式填写后也用于正文，省略时正文为 1.88 倍"
 
 [features.search]
 type = "boolean"
@@ -146,19 +161,24 @@ description = "显示站内搜索并发布搜索索引"
 [features.reading_progress]
 type = "boolean"
 default = true
+description = "显示阅读进度条"
 
 [features.back_to_top]
 type = "boolean"
 default = true
+description = "显示回到顶部按钮"
 
 [features.related_articles]
 type = "boolean"
 default = true
+description = "推荐相关文章"
 
 [features.reading_time]
 type = "boolean"
 default = true
+description = "在文章和卡片上显示预计阅读时间"
 
 [features.previous_next]
 type = "boolean"
 default = true
+description = "在文章末尾显示上一篇和下一篇链接"

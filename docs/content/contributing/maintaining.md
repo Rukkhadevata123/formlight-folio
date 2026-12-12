@@ -126,18 +126,35 @@ ctest --preset release-win -L '^theme$' --parallel 4 --output-on-failure --no-te
 | --- | --- | --- |
 | MD4C | v0.6.0 | Markdown 解析与 HTML 渲染；含本地小补丁暴露链接/图片偏移、标题首行偏移、`md_html_with_callbacks` 钩子、数学/容器/脚注扩展 |
 | toml++ | v3.5.1 | `folio.toml`、`theme.toml` 与 `+++` Frontmatter 解析 |
-| nlohmann/json | v3.12.0 | `search-index.json` 与发布清单读写 |
+| nlohmann/json | v3.12.0 | 生成编辑器 JSON Schema、搜索索引和读写发布清单 |
 | hash-library | 固定源码快照 | SHA-256（资源指纹与标签页路径），已做 `memcpy` 对齐适配 |
 | cpp-httplib | v0.69.0 | `preview` 与 `dev` 的本地 HTTP/SSE 服务器（未修改上游源码） |
 
 内置主题前端资产（`highlight.js`、`mermaid.tiny.js`、KaTeX 及 WOFF2/WOFF/TTF 字体）存放在 `src/theme/default/scripts/vendor/`，其许可证随发行包一并安装到 `licenses/`。
 
-## 构建期模板编译器与资产内嵌
+## 两个构建期编译器和内置资源
 
 - **主题配置编译器** `tools/theme_schema_compiler/` 读取 `src/theme/default/schema.toml`，生成选项类型、站点配置读取器、CSS 输出函数及内置样式默认值。选项类型和 CSS 输出函数编入 `formlight_theme_options`，配置读取器编入 `formlight_config`，默认值随主样式内嵌。站点作者修改 `theme.toml` 后重新建站即可。
 - **配色表** `src/theme/palettes.cpp` 维护内置配色的顺序、显示名、颜色和色块。构建时生成内置配色样式，建站时根据同一份表和用户配置生成菜单与首屏可恢复的 ID。运行 `theme_palettes`、`theme_stylesheets` 和 `render_post` 可检查配置、样式与渲染结果。
 - **模板编译器（`tools/template_compiler/`）**：作为构建期宿主工具先于 `formlight_theme` 编译。CMake 通过 `cmake/GenerateTemplate.cmake` 调用它把 `src/theme/default/*.html.tmpl` 转译成 `*.generated.cpp`（用 `copy_if_different` 避免无意义重编），生成的函数以模块实现单元直接编入 `formlight_theme`，支持强类型字段检查、`#line` 源码映射与默认 HTML 转义。最终发行包不需要携带 `template_compiler`。
 - **主题资产内嵌（`cmake/EmbedThemeAssets.cmake`）**：在构建期把 `src/theme/default/styles/`、`scripts/` 和 `vendor/` 资源计算指纹并打包为 `theme_assets.generated.cpp`，静态编入 `folio` 可执行文件。
+
+### 修改内置主题字段
+
+先改 `src/theme/default/schema.toml`。构建 `theme_schema_sources` 时，编译器先验证类型、默认值、命名冲突和 CSS 映射，再把结果写到 `build/<预设>/src/theme_schema/`。CMake 跟踪编译器和输入文件，用 `copy_if_different` 更新内容改变的文件。只改字段说明时，生成的 C++ 与 CSS 保持原样。
+
+`theme_reference.generated.md`、`theme_example.generated.toml` 和 `theme.schema.json` 的仓库副本放在 `examples/reference/`。实际改动字段后，执行下列命令并审阅差异。
+
+```powershell
+cmake --build --preset release-win --target sync_theme_reference
+git diff -- examples/reference
+cmake --build --preset release-win --target folio theme_tests --parallel 4
+ctest --preset release-win -R '^(theme_schema|theme_schema_cli|theme_reference|cli_theme_reference|cli_new)$'
+```
+
+`theme_reference` 核对三份文件的字节。`cli_theme_reference` 用真实程序严格构建示例。表数组、按钮和资源等手写字段要同步维护 `tools/theme_schema_compiler/reference.cpp`。编辑器允许局部覆盖，建站时再检查合并结果与资源。完整的 CI 在两个平台运行全部 CTest，随后各自打包、验包。
+
+等宽字体优先使用本机 GoogleSansCode，发行包只随 KaTeX 提供数学字体及许可。新增内嵌脚本或字体时，核对来源、许可证和 `cmake/Packaging.cmake` 中的安装项。样式包随源码示例分发，各自在包目录保留许可。两个构建工具、指南和示例都不进入原生包。
 
 ## CPack 原生打包
 
