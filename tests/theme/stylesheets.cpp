@@ -71,6 +71,25 @@ std::string expect_math_assets(AssetBytes& assets, const fs::path& scripts)
     return expect_asset(assets, "math.js", std::move(loader));
 }
 
+std::string expected_theme_css(const fs::path& sources)
+{
+    auto css = read_bytes(sources / "razorfolio.css.in");
+    const auto dark = read_bytes(sources / "dark.css.inc");
+    require(dark.contains("color-scheme: dark") && dark.contains("--md-surface:") && dark.contains("--code-background:"),
+            "the dark palette must cover the page and code blocks");
+    constexpr std::string_view token = "@dark_colors@";
+    // Both selectors must receive the same declarations without relying on JavaScript.
+    for (const auto selector : {R"(:root:not([data-theme="light"]))", R"(:root[data-theme="dark"])"})
+    {
+        const auto start = css.find(selector);
+        const auto pos = css.find(token, start);
+        require(pos != css.npos && pos < css.find('}', start), std::format("missing dark palette for {}", selector));
+        css.replace(pos, token.size(), dark);
+    }
+    require(!css.contains(token), "unexpected extra copy of the dark palette");
+    return css;
+}
+
 void check_assets(const fs::path& root, const fs::path& sources)
 {
     fs::create_directories(root / "content");
@@ -79,8 +98,8 @@ void check_assets(const fs::path& root, const fs::path& sources)
     const auto asset_path = [&](const fs::path& source) {
         return expect_asset(expected_bytes, source.filename(), read_bytes(source));
     };
-    std::vector<std::string> paths;
-    for (const auto* file : {"razorfolio.css", "code.css", "search.css", "mermaid.css", "math.css", "images.css", "print.css"})
+    std::vector paths{expect_asset(expected_bytes, "razorfolio.css", expected_theme_css(sources))};
+    for (const auto* file : {"code.css", "search.css", "mermaid.css", "math.css", "images.css", "print.css"})
         paths.push_back(asset_path(sources / file));
 
     const auto js = sources.parent_path() / "scripts";

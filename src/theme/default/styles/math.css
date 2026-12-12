@@ -14,13 +14,13 @@ article div.math > .katex-display {
     margin: 0;
 }
 article div.math:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--md-primary);
     outline-offset: 2px;
 }
 article span.math:not([data-rendered="true"]) {
     overflow-wrap: anywhere;
 }
 .math-message {
-    color: var(--muted);
+    color: var(--md-on-surface-variant);
     font-size: .85em;
 }

@@ -12,14 +12,6 @@
         --md-on-surface-variant: #333;
         --md-primary: #222;
         --md-outline-variant: #bbb;
-        --text: #000;
-        --bg: #fff;
-        --surface: #fff;
-        --muted: #333;
-        --accent: #222;
-        --soft: #fff;
-        --border: #bbb;
-        --shadow: none;
     }
     html, html:has(dialog[open]) {
         overflow: visible;

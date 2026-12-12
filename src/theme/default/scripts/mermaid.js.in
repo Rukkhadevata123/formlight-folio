@@ -87,13 +87,13 @@
             sequence: { useMaxWidth: false },
             themeVariables: {
                 darkMode: root.dataset.theme ? root.dataset.theme === 'dark' : systemTheme.matches,
-                background: color('--surface'),
-                primaryColor: color('--soft'),
-                primaryTextColor: color('--text'),
-                primaryBorderColor: color('--accent'),
-                lineColor: color('--muted'),
-                secondaryColor: color('--bg'),
-                tertiaryColor: color('--surface')
+                background: color('--md-surface-lowest'),
+                primaryColor: color('--md-primary-container'),
+                primaryTextColor: color('--md-on-surface'),
+                primaryBorderColor: color('--md-primary'),
+                lineColor: color('--md-on-surface-variant'),
+                secondaryColor: color('--md-surface'),
+                tertiaryColor: color('--md-surface-lowest')
             }
         };
     }

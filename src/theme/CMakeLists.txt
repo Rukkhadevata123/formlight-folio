@@ -24,9 +24,17 @@ add_theme_template(article_card --partial article_card ArticleCard)
 add_theme_template(browse_links --partial browse_links BrowseNav)
 add_theme_template(archive --partial archive ArchivePage)
 add_theme_template(tag_detail --partial tag_detail TagPage)
+
+# The system preference and explicit dark mode must use the same palette, even without JS.
+set(styles_dir "${CMAKE_CURRENT_SOURCE_DIR}/default/styles")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${styles_dir}/dark.css.inc")
+file(READ "${styles_dir}/dark.css.inc" dark_colors)
+configure_file("${styles_dir}/razorfolio.css.in" razorfolio.css @ONLY NEWLINE_STYLE UNIX)
+
 # The list order is the default theme's CSS cascade.
-set(stylesheets razorfolio.css code.css search.css mermaid.css math.css images.css print.css)
-list(TRANSFORM stylesheets PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/styles/")
+set(stylesheets code.css search.css mermaid.css math.css images.css print.css)
+list(TRANSFORM stylesheets PREPEND "${styles_dir}/")
+list(PREPEND stylesheets "${CMAKE_CURRENT_BINARY_DIR}/razorfolio.css")
 set(scripts theme.js search.js pagination.js)
 list(TRANSFORM scripts PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/")
 set(content_scripts vendor/highlight.min.js code-blocks.js mermaid.js.in math.js.in images.js print.js)

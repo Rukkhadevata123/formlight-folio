@@ -9,7 +9,7 @@
     color: var(--md-on-surface);
     background: var(--md-surface-lowest);
     border: 1px solid var(--md-outline-variant);
-    border-radius: var(--shape-xl, 28px);
+    border-radius: var(--shape-xl);
     box-shadow: var(--elev-3);
 }
 .search-dialog[open] {
@@ -20,7 +20,7 @@
     flex-shrink: 0;
 }
 .search-dialog::backdrop {
-    background: oklch(0.14 0.02 var(--seed-h, 256) / 0.45);
+    background: oklch(0.14 0.02 var(--seed-h) / 0.45);
     backdrop-filter: blur(6px);
 }
 .search-heading {
@@ -38,10 +38,10 @@
 .search-close-btn {
     height: 30px;
     padding: 0 .7rem;
-    border-radius: var(--shape-full, 9999px);
+    border-radius: var(--shape-full);
     background: var(--md-surface-container);
     color: var(--md-on-surface-variant);
-    font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: .72rem;
     font-weight: 600;
 }
@@ -54,7 +54,7 @@
     align-items: center;
     gap: .6rem;
     padding: .35rem .35rem .35rem .95rem;
-    border-radius: var(--shape-full, 9999px);
+    border-radius: var(--shape-full);
     background: var(--md-surface-container);
     border: 1px solid var(--md-outline-variant);
 }
@@ -80,7 +80,7 @@
     flex-shrink: 0;
     height: 36px;
     padding: 0 1.05rem;
-    border-radius: var(--shape-full, 9999px);
+    border-radius: var(--shape-full);
     background: var(--md-primary);
     color: var(--md-on-primary);
     font-size: .84rem;
@@ -112,7 +112,7 @@
 }
 .search-results li {
     border: 1px solid color-mix(in srgb, var(--md-outline-variant) 65%, transparent);
-    border-radius: var(--shape-md, 16px);
+    border-radius: var(--shape-md);
     background: var(--md-surface-low);
     padding: .85rem 1.05rem;
 }
@@ -147,6 +147,6 @@
         max-height: 88dvh;
         margin: 4dvh auto auto;
         padding: 1.1rem;
-        border-radius: var(--shape-lg, 24px);
+        border-radius: var(--shape-lg);
     }
 }

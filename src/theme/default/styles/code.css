@@ -1,36 +1,10 @@
-:root {
-    --code-background: oklch(0.19 0.022 var(--seed-h, 256));
-    --code-toolbar: oklch(0.23 0.024 var(--seed-h, 256));
-    --code-foreground: oklch(0.93 0.012 var(--seed-h, 256));
-    --code-border: oklch(0.31 0.024 var(--seed-h, 256));
-    --code-muted: oklch(0.68 0.02 var(--seed-h, 256));
-    --code-keyword: #f598a8;
-    --code-string: #9ed9a8;
-    --code-number: #95b8ff;
-    --code-title: #d6b8ff;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-        --code-background: oklch(0.135 0.016 var(--seed-h, 256));
-        --code-toolbar: oklch(0.175 0.018 var(--seed-h, 256));
-        --code-border: oklch(0.26 0.022 var(--seed-h, 256));
-    }
-}
-
-:root[data-theme="dark"] {
-    --code-background: oklch(0.135 0.016 var(--seed-h, 256));
-    --code-toolbar: oklch(0.175 0.018 var(--seed-h, 256));
-    --code-border: oklch(0.26 0.022 var(--seed-h, 256));
-}
-
 .code-block {
     margin-block: 1.5rem;
     border: 1px solid var(--code-border);
-    border-radius: var(--shape-md, 16px);
+    border-radius: var(--shape-md);
     background: var(--code-background);
     color: var(--code-foreground);
-    box-shadow: var(--elev-1, none);
+    box-shadow: var(--elev-1);
     overflow: hidden;
 }
 
@@ -43,7 +17,7 @@
     padding: .5rem 1rem;
     background: var(--code-toolbar);
     border-bottom: 1px solid var(--code-border);
-    font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: .76rem;
     line-height: 1.5;
 }
@@ -73,7 +47,7 @@
     color: var(--code-foreground);
     background: rgba(255, 255, 255, 0.08);
     border: 0;
-    border-radius: 9999px;
+    border-radius: var(--shape-full);
     padding: .24rem .72rem;
     cursor: pointer;
 }

@@ -1,12 +1,43 @@
 /* =========================================================
-   RazorFolio Default Theme — Material 3 Expressive (OKLCH)
+   Formlight Folio Default Theme — Material 3 Expressive (OKLCH)
    ========================================================= */
+/* Local faces only. The Nerd Font Mono build uses a different family name. */
+@font-face {
+    font-family: "GoogleSansCode";
+    src: local("Google Sans Code"), local("GoogleSansCode-Regular"), local("GoogleSansCode NFM");
+}
+@font-face {
+    font-family: "GoogleSansCode";
+    src: local("Google Sans Code Bold"), local("GoogleSansCode-Bold"), local("GoogleSansCode NFM Bold");
+    font-weight: 700;
+}
+@font-face {
+    font-family: "GoogleSansCode";
+    src: local("Google Sans Code Italic"), local("GoogleSansCode-Italic"), local("GoogleSansCode NFM Italic");
+    font-style: italic;
+}
+@font-face {
+    font-family: "GoogleSansCode";
+    src: local("Google Sans Code Bold Italic"), local("GoogleSansCode-BoldItalic"), local("GoogleSansCode NFM Bold Italic");
+    font-style: italic;
+    font-weight: 700;
+}
+
 :root {
     color-scheme: light;
+    --font-body: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+    --font-heading: var(--font-body);
+    --font-mono: "GoogleSansCode", "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+    /* Shared layout and motion */
     --header-height: 76px;
     --content-max: 1380px;
     --gutter: 1.5rem;
     --ctrl-h: 38px;
+    --ease-md: cubic-bezier(0.2, 0, 0, 1);
+    --duration-theme: .22s;
+    --duration-open: .18s;
+    --duration-close: .16s;
 
     /* Dynamic Seed (Default: ATRI Sky Blue) */
     --seed-h: 256;
@@ -20,7 +51,6 @@
     --shape-lg: 24px;
     --shape-xl: 28px;
     --shape-full: 9999px;
-    --ease-md: cubic-bezier(0.2, 0, 0, 1);
 
     /* MD3 Light Tonal Surfaces */
     --md-surface: oklch(0.978 0.008 var(--seed-h));
@@ -51,17 +81,18 @@
     --elev-2: 0 2px 6px oklch(0.2 0.03 var(--seed-h) / 0.07), 0 10px 26px oklch(0.2 0.03 var(--seed-h) / 0.08);
     --elev-3: 0 10px 32px oklch(0.15 0.03 var(--seed-h) / 0.16), 0 2px 8px oklch(0.15 0.03 var(--seed-h) / 0.08);
 
-    /* Legacy / Companion CSS Aliases */
-    --bg: var(--md-surface);
-    --surface: var(--md-surface-lowest);
-    --text: var(--md-on-surface);
-    --muted: var(--md-on-surface-variant);
-    --border: var(--md-outline-variant);
-    --accent: var(--md-primary);
-    --soft: var(--md-primary-container);
-    --shadow: var(--elev-1);
+    /* Code blocks */
+    --code-background: oklch(0.19 0.022 var(--seed-h));
+    --code-toolbar: oklch(0.23 0.024 var(--seed-h));
+    --code-foreground: oklch(0.93 0.012 var(--seed-h));
+    --code-border: oklch(0.31 0.024 var(--seed-h));
+    --code-muted: oklch(0.68 0.02 var(--seed-h));
+    --code-keyword: #f598a8;
+    --code-string: #9ed9a8;
+    --code-number: #95b8ff;
+    --code-title: #d6b8ff;
 
-    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+    font-family: var(--font-body);
     line-height: 1.8;
 }
 
@@ -72,64 +103,12 @@
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        color-scheme: dark;
-        --md-surface: oklch(0.155 0.015 var(--seed-h));
-        --md-surface-lowest: oklch(0.185 0.018 var(--seed-h));
-        --md-surface-low: oklch(0.195 0.019 var(--seed-h));
-        --md-surface-container: oklch(0.225 0.021 var(--seed-h));
-        --md-surface-high: oklch(0.265 0.024 var(--seed-h));
-
-        --md-primary: oklch(0.79 0.115 var(--seed-h));
-        --md-on-primary: oklch(0.22 0.07 var(--seed-h));
-        --md-primary-container: oklch(0.32 0.085 var(--seed-h));
-        --md-on-primary-container: oklch(0.92 0.045 var(--seed-h));
-
-        --md-secondary-container: oklch(0.28 0.036 var(--seed-h));
-        --md-on-secondary-container: oklch(0.89 0.03 var(--seed-h));
-
-        --md-tertiary: oklch(0.80 0.11 var(--tert-h));
-        --md-tertiary-container: oklch(0.32 0.075 var(--tert-h));
-        --md-on-tertiary-container: oklch(0.93 0.04 var(--tert-h));
-
-        --md-on-surface: oklch(0.92 0.012 var(--seed-h));
-        --md-on-surface-variant: oklch(0.73 0.020 var(--seed-h));
-        --md-outline: oklch(0.56 0.020 var(--seed-h));
-        --md-outline-variant: oklch(0.30 0.022 var(--seed-h));
-
-        --elev-1: 0 2px 10px rgba(0, 0, 0, 0.28);
-        --elev-2: 0 8px 28px rgba(0, 0, 0, 0.42);
-        --elev-3: 0 14px 44px rgba(0, 0, 0, 0.56);
+@dark_colors@
     }
 }
 
 :root[data-theme="dark"] {
-    color-scheme: dark;
-    --md-surface: oklch(0.155 0.015 var(--seed-h));
-    --md-surface-lowest: oklch(0.185 0.018 var(--seed-h));
-    --md-surface-low: oklch(0.195 0.019 var(--seed-h));
-    --md-surface-container: oklch(0.225 0.021 var(--seed-h));
-    --md-surface-high: oklch(0.265 0.024 var(--seed-h));
-
-    --md-primary: oklch(0.79 0.115 var(--seed-h));
-    --md-on-primary: oklch(0.22 0.07 var(--seed-h));
-    --md-primary-container: oklch(0.32 0.085 var(--seed-h));
-    --md-on-primary-container: oklch(0.92 0.045 var(--seed-h));
-
-    --md-secondary-container: oklch(0.28 0.036 var(--seed-h));
-    --md-on-secondary-container: oklch(0.89 0.03 var(--seed-h));
-
-    --md-tertiary: oklch(0.80 0.11 var(--tert-h));
-    --md-tertiary-container: oklch(0.32 0.075 var(--tert-h));
-    --md-on-tertiary-container: oklch(0.93 0.04 var(--tert-h));
-
-    --md-on-surface: oklch(0.92 0.012 var(--seed-h));
-    --md-on-surface-variant: oklch(0.73 0.020 var(--seed-h));
-    --md-outline: oklch(0.56 0.020 var(--seed-h));
-    --md-outline-variant: oklch(0.30 0.022 var(--seed-h));
-
-    --elev-1: 0 2px 10px rgba(0, 0, 0, 0.28);
-    --elev-2: 0 8px 28px rgba(0, 0, 0, 0.42);
-    --elev-3: 0 14px 44px rgba(0, 0, 0, 0.56);
+@dark_colors@
 }
 
 * {
@@ -154,6 +133,19 @@ body {
 main {
     flex: 1;
     min-width: 0;
+}
+/* Resolve gutter and width on each container so a page can override them locally. */
+.header-rail, .home-content, .article-grid, .archive-shell {
+    width: 100%;
+    max-width: calc(var(--content-max) + var(--gutter) * 2);
+    margin: 0 auto;
+}
+.home-content, .article-grid, .archive-shell {
+    padding: 1.5rem var(--gutter) 4rem;
+}
+.home-sidebar, .site-sidebar, .page-toc {
+    position: sticky;
+    top: calc(var(--header-height) + 1rem);
 }
 [hidden] {
     display: none !important;
@@ -195,6 +187,9 @@ svg {
     display: inline-block;
     vertical-align: middle;
     flex-shrink: 0;
+}
+:where(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-heading);
 }
 h1, h2, h3, h4 {
     line-height: 1.38;
@@ -242,9 +237,6 @@ h1 {
     pointer-events: none;
 }
 .header-rail {
-    width: 100%;
-    max-width: calc(var(--content-max) + var(--gutter) * 2);
-    margin: 0 auto;
     padding-inline: var(--gutter);
 }
 .header-inner {
@@ -343,7 +335,7 @@ h1 {
     display: none;
 }
 .kbd {
-    font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: .7rem;
     line-height: 1;
     padding: .24rem .45rem;
@@ -444,12 +436,6 @@ h1 {
 /* =========================================================
    Home Content & Framed MD3 Hero
    ========================================================= */
-.home-content {
-    width: 100%;
-    max-width: calc(var(--content-max) + var(--gutter) * 2);
-    margin: 0 auto;
-    padding: 1.5rem var(--gutter) 4rem;
-}
 .hero {
     position: relative;
     isolation: isolate;
@@ -520,7 +506,7 @@ h1 {
 }
 .hero-kicker {
     margin: 0 0 .3rem;
-    font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: .78rem;
     opacity: .84;
 }
@@ -734,7 +720,7 @@ h1 {
     display: inline-flex;
     align-items: center;
     gap: .32rem;
-    font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: .78rem;
     color: var(--md-on-surface-variant);
     font-variant-numeric: tabular-nums;
@@ -767,15 +753,13 @@ h1 {
 }
 .reading-min {
     margin-left: auto;
-    font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: .74rem;
     color: var(--md-on-surface-variant);
 }
 
 /* Home Sticky Right Sidebar */
 .home-sidebar {
-    position: sticky;
-    top: calc(var(--header-height) + 1rem);
     display: grid;
     gap: 1rem;
 }
@@ -812,7 +796,7 @@ h1 {
     border-radius: var(--shape-full);
     background: var(--md-primary-container);
     color: var(--md-on-primary-container);
-    font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: .74rem;
     font-weight: 500;
 }
@@ -908,7 +892,7 @@ h1 {
     color: var(--md-on-primary-container);
 }
 .side-cat-chips .count {
-    font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: .72rem;
     opacity: .75;
 }
@@ -918,10 +902,6 @@ h1 {
    ========================================================= */
 .article-grid {
     --reading-offset: calc(var(--header-height) + 1.25rem);
-    width: 100%;
-    max-width: calc(var(--content-max) + var(--gutter) * 2);
-    margin: 0 auto;
-    padding: 1.5rem var(--gutter) 4rem;
     display: grid;
     grid-template-columns: 280px minmax(0, 1fr) 236px;
     gap: 1.5rem;
@@ -940,8 +920,6 @@ h1 {
 }
 .site-sidebar, .page-toc {
     min-width: 0;
-    position: sticky;
-    top: calc(var(--header-height) + 1rem);
     max-height: calc(100svh - var(--header-height) - 2.5rem);
     overflow: auto;
     font-size: .83rem;
@@ -1211,7 +1189,7 @@ h1 {
     outline-offset: 3px;
 }
 code {
-    font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: .88em;
 }
 :not(pre) > code {
@@ -1495,12 +1473,6 @@ blockquote > :last-child { margin-bottom: 0; }
 }
 
 /* Archives / Categories / Tags */
-.archive-shell {
-    width: 100%;
-    max-width: calc(var(--content-max) + var(--gutter) * 2);
-    padding: 1.5rem var(--gutter) 4rem;
-    margin: 0 auto;
-}
 .archive-shell > nav:first-child {
     font-size: .88rem;
     margin-bottom: .75rem;
@@ -1552,7 +1524,7 @@ blockquote > :last-child { margin-bottom: 0; }
     border-radius: var(--shape-full);
     background: var(--md-primary-container);
     color: var(--md-on-primary-container);
-    font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: .74rem;
     text-align: center;
     font-variant-numeric: tabular-nums;
@@ -1626,7 +1598,7 @@ blockquote > :last-child { margin-bottom: 0; }
     color: var(--md-primary);
 }
 .archive-entries :is(time, .archive-date) {
-    font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: .8rem;
     color: var(--md-on-surface-variant);
     font-variant-numeric: tabular-nums;
@@ -1836,7 +1808,7 @@ blockquote > :last-child { margin-bottom: 0; }
     }
     .header-inner {
         grid-template-columns: 1fr auto;
-        border-radius: 24px;
+        border-radius: var(--shape-lg);
         padding: 7px 10px;
     }
     .desktop-navigation {
@@ -1910,11 +1882,15 @@ blockquote > :last-child { margin-bottom: 0; }
     }
     body, .header-inner, .card, .code-block, .mobile-toc, .mobile-toc nav,
     .search-dialog, .search-input-row input, .back-to-top {
-        transition: background-color .22s var(--ease-md), color .22s var(--ease-md), border-color .22s var(--ease-md), box-shadow .22s var(--ease-md), transform .22s var(--ease-md), opacity .22s var(--ease-md);
+        transition-property: background-color, color, border-color, box-shadow, transform, opacity;
+        transition-duration: var(--duration-theme);
+        transition-timing-function: var(--ease-md);
     }
     .post-card, .tonal-btn, .browse-links a, .pagination a, .archive-index a,
     .archive-entries li, .article-navigation a, [data-toc] a, .tag-chip, .icon-circle, .search-trigger {
-        transition: background-color .18s var(--ease-md), color .18s var(--ease-md), border-color .18s var(--ease-md), transform .18s var(--ease-md), box-shadow .18s var(--ease-md);
+        transition-property: background-color, color, border-color, transform, box-shadow;
+        transition-duration: .18s;
+        transition-timing-function: var(--ease-md);
     }
     .sidebar-category summary::after {
         transition: transform .16s var(--ease-md);
@@ -1923,17 +1899,17 @@ blockquote > :last-child { margin-bottom: 0; }
     .mobile-navigation[open] nav, .mobile-sidebar[open] nav, .mobile-toc[open] nav,
     .palette-menu:not([hidden]),
     .search-dialog[open] {
-        animation: rf-disclose .18s var(--ease-md);
+        animation: rf-disclose var(--duration-open) var(--ease-md);
     }
     .hero.has-background > .hero-background,
     .search-dialog[open]::backdrop {
         animation: rf-fade-in .24s var(--ease-md);
     }
     .search-dialog[open].is-closing {
-        animation: rf-search-close .16s ease-in forwards;
+        animation: rf-search-close var(--duration-close) ease-in forwards;
     }
     .search-dialog[open].is-closing::backdrop {
-        animation: rf-fade-out .16s ease-in forwards;
+        animation: rf-fade-out var(--duration-close) ease-in forwards;
     }
     @media (hover: hover) and (pointer: fine) {
         .post-card:hover {
