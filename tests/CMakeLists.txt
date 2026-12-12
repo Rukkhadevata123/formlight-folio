@@ -29,6 +29,8 @@ add_folio_test(page_anchors links/page_anchors.cpp formlight_markdown formlight_
 add_executable(theme_stylesheets_test theme/stylesheets.cpp)
 target_link_libraries(theme_stylesheets_test PRIVATE formlight_site hash_library)
 add_test(NAME theme_stylesheets COMMAND theme_stylesheets_test "${PROJECT_SOURCE_DIR}/src/theme/default/styles")
+add_test(NAME theme_stylesheet_pipeline COMMAND "${CMAKE_COMMAND}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/theme/stylesheet_pipeline.cmake")
 
 add_executable(render_post_test theme/render_post.cpp)
 target_link_libraries(render_post_test PRIVATE formlight_theme)

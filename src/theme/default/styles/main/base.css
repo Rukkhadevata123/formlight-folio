@@ -1,0 +1,102 @@
+* {
+    box-sizing: border-box;
+}
+html {
+    scrollbar-gutter: stable;
+}
+html:has(dialog[open]) {
+    overflow: hidden;
+}
+body {
+    margin: 0;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    background: var(--md-surface);
+    color: var(--md-on-surface);
+    overflow-wrap: anywhere;
+    -webkit-font-smoothing: antialiased;
+}
+main {
+    flex: 1;
+    min-width: 0;
+}
+/* Resolve gutter and width on each container so a page can override them locally. */
+.header-rail, .home-content, .article-grid, .archive-shell {
+    width: 100%;
+    max-width: calc(var(--content-max) + var(--gutter) * 2);
+    margin: 0 auto;
+}
+.home-content, .article-grid, .archive-shell {
+    padding: 1.5rem var(--gutter) 4rem;
+}
+.home-sidebar, .site-sidebar, .page-toc {
+    position: sticky;
+    top: calc(var(--header-height) + 1rem);
+}
+[hidden] {
+    display: none !important;
+}
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+a {
+    color: var(--md-primary);
+    text-underline-offset: .22em;
+}
+button, summary {
+    font: inherit;
+    cursor: pointer;
+}
+button {
+    color: var(--md-on-surface);
+    background: var(--md-surface-container);
+    border: 1px solid transparent;
+    border-radius: var(--shape-full);
+    padding: .38rem .9rem;
+}
+a:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 2.5px solid var(--md-primary);
+    outline-offset: 2px;
+}
+img {
+    max-width: 100%;
+    height: auto;
+}
+svg {
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+:where(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-heading);
+}
+h1, h2, h3, h4 {
+    line-height: 1.38;
+}
+h1 {
+    font-size: clamp(1.7rem, 2.5vw, 2.3rem);
+    letter-spacing: -.025em;
+}
+.skip {
+    position: fixed;
+    top: -5rem;
+    left: 1rem;
+    z-index: 60;
+    padding: .5rem 1rem;
+    border-radius: var(--shape-full);
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    font-weight: 600;
+    text-decoration: none;
+}
+.skip:focus {
+    top: .6rem;
+}

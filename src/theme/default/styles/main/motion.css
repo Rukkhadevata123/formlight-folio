@@ -1,0 +1,65 @@
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+    @view-transition {
+        navigation: auto;
+    }
+    ::view-transition-old(root), ::view-transition-new(root) {
+        animation-duration: .18s;
+    }
+    body, .header-inner, .card, .code-block, .mobile-toc, .mobile-toc nav,
+    .search-dialog, .search-input-row input, .back-to-top {
+        transition-property: background-color, color, border-color, box-shadow, transform, opacity;
+        transition-duration: var(--duration-theme);
+        transition-timing-function: var(--ease-md);
+    }
+    .post-card, .tonal-btn, .browse-links a, .pagination a, .archive-index a,
+    .archive-entries li, .article-navigation a, [data-toc] a, .tag-chip, .icon-circle, .search-trigger {
+        transition-property: background-color, color, border-color, transform, box-shadow;
+        transition-duration: .18s;
+        transition-timing-function: var(--ease-md);
+    }
+    .sidebar-category summary::after {
+        transition: transform .16s var(--ease-md);
+    }
+    .sidebar-category[open] > ul,
+    .mobile-navigation[open] nav, .mobile-sidebar[open] nav, .mobile-toc[open] nav,
+    .palette-menu:not([hidden]),
+    .search-dialog[open] {
+        animation: rf-disclose var(--duration-open) var(--ease-md);
+    }
+    .hero.has-background > .hero-background,
+    .search-dialog[open]::backdrop {
+        animation: rf-fade-in .24s var(--ease-md);
+    }
+    .search-dialog[open].is-closing {
+        animation: rf-search-close var(--duration-close) ease-in forwards;
+    }
+    .search-dialog[open].is-closing::backdrop {
+        animation: rf-fade-out var(--duration-close) ease-in forwards;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .post-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--elev-2);
+            border-color: color-mix(in srgb, var(--md-primary) 38%, transparent);
+        }
+    }
+}
+@keyframes rf-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes rf-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+@keyframes rf-disclose {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes rf-search-close {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-5px); }
+}

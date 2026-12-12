@@ -1,0 +1,125 @@
+/* Cards & Adaptive Post Cards */
+.card {
+    background: var(--md-surface-lowest);
+    border: 1px solid color-mix(in srgb, var(--md-outline-variant) 58%, transparent);
+    border-radius: var(--shape-lg);
+    box-shadow: var(--elev-1);
+}
+.article-list {
+    display: grid;
+    gap: .95rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+.section-label {
+    margin: 0 0 1rem;
+    font-size: 1.05rem;
+}
+.post-card {
+    padding: 1.4rem 1.6rem;
+    border-radius: var(--shape-lg);
+}
+.post-card.is-compact {
+    padding: 1.1rem 1.45rem;
+    border-radius: var(--shape-md);
+}
+.post-card.is-featured {
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--md-primary-container) 34%, var(--md-surface-lowest)),
+        var(--md-surface-lowest) 62%);
+    border-color: color-mix(in srgb, var(--md-primary) 26%, transparent);
+}
+.post-card:focus-within {
+    border-color: var(--md-primary);
+}
+.post-card-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .45rem;
+    margin-bottom: .5rem;
+}
+.tonal-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .28rem;
+    padding: .16rem .68rem;
+    border-radius: var(--shape-full);
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    font-size: .76rem;
+    font-weight: 600;
+    text-decoration: none;
+    line-height: 1.5;
+}
+.tonal-badge.tertiary, .tonal-badge.draft-badge {
+    background: var(--md-tertiary-container);
+    color: var(--md-on-tertiary-container);
+}
+.post-card h3 {
+    font-size: clamp(1.12rem, 1.8vw, 1.24rem);
+    font-weight: 680;
+    margin: 0;
+    line-height: 1.44;
+    letter-spacing: -.01em;
+    text-wrap: pretty;
+}
+.post-card.is-compact h3 {
+    font-size: 1.05rem;
+    font-weight: 620;
+}
+.post-card h3 a {
+    color: var(--md-on-surface);
+    text-decoration: none;
+}
+.post-card h3 a:hover {
+    color: var(--md-primary);
+}
+.post-card .article-description {
+    margin: .55rem 0 0;
+    font-size: .9rem;
+    color: var(--md-on-surface-variant);
+    line-height: 1.7;
+}
+.article-date {
+    display: inline-flex;
+    align-items: center;
+    gap: .32rem;
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    color: var(--md-on-surface-variant);
+    font-variant-numeric: tabular-nums;
+}
+.post-card-top .article-date {
+    margin-left: auto;
+}
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    margin-top: .78rem;
+    font-size: .8rem;
+    color: var(--md-on-surface-variant);
+}
+.tag-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: .14rem .58rem;
+    border-radius: var(--shape-xs);
+    background: var(--md-surface-container);
+    color: var(--md-on-surface-variant);
+    font-size: .76rem;
+    text-decoration: none;
+}
+.tag-chip:hover {
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+}
+.reading-min {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: .74rem;
+    color: var(--md-on-surface-variant);
+}

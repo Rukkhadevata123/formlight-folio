@@ -1,0 +1,198 @@
+/* =========================================================
+   Home Content & Framed MD3 Hero
+   ========================================================= */
+.hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--shape-xl);
+    min-height: 340px;
+    padding: 2.5rem 2.75rem;
+    margin-bottom: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    box-shadow: var(--elev-2);
+    color: #ffffff;
+    background:
+        radial-gradient(62% 110% at 14% 18%, oklch(0.62 0.18 var(--seed-h) / 0.85), transparent 62%),
+        radial-gradient(58% 100% at 86% 24%, oklch(0.66 0.16 var(--tert-h) / 0.72), transparent 62%),
+        radial-gradient(55% 95% at 52% 105%, oklch(0.65 0.13 calc(var(--seed-h) - 55) / 0.65), transparent 65%),
+        oklch(0.24 0.045 var(--seed-h));
+}
+.hero.hero-compact {
+    min-height: 270px;
+}
+.hero.hero-tonal {
+    min-height: 220px;
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    box-shadow: none;
+    border: 1px solid color-mix(in srgb, var(--md-primary) 16%, transparent);
+}
+.hero > .hero-background {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 28%;
+}
+.hero:has(> .hero-background)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(14, 18, 30, 0.14) 0%, rgba(14, 18, 30, 0.74) 100%);
+}
+.hero-content {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1.25rem 1.75rem;
+    width: 100%;
+}
+.hero-emblem {
+    width: 76px;
+    height: 76px;
+    border-radius: 20px;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    box-shadow: var(--elev-1);
+    flex-shrink: 0;
+}
+.hero.hero-tonal .hero-emblem {
+    border-color: color-mix(in srgb, var(--md-primary) 25%, transparent);
+}
+.hero-copy {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+.hero-kicker {
+    margin: 0 0 .3rem;
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    opacity: .84;
+}
+.hero h1 {
+    margin: 0 0 .35rem;
+    font-size: clamp(2rem, 4.2vw, 3rem);
+    font-weight: 750;
+    line-height: 1.14;
+    letter-spacing: -.03em;
+    text-wrap: balance;
+}
+.hero-desc {
+    margin: 0;
+    font-size: .98rem;
+    opacity: .9;
+    max-width: 40rem;
+    text-wrap: pretty;
+}
+.hero-cta {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 1.25rem;
+    border-radius: var(--shape-full);
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    font-size: .86rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.hero-cta:hover {
+    background: rgba(255, 255, 255, 0.28);
+}
+.hero.hero-tonal .hero-cta {
+    background: var(--md-primary);
+    border-color: transparent;
+    color: var(--md-on-primary);
+}
+.hero .hero-credit {
+    position: absolute;
+    top: 1rem;
+    right: 1.25rem;
+    margin: 0;
+    padding: .2rem .7rem;
+    border-radius: var(--shape-full);
+    background: rgba(15, 18, 28, 0.42);
+    backdrop-filter: blur(8px);
+    font-size: .72rem;
+    color: rgba(255, 255, 255, 0.88);
+}
+.hero .hero-credit a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .6rem 1.25rem;
+    margin-bottom: 1.2rem;
+}
+.section-heading h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+.page-heading {
+    margin-block: .5rem 1.75rem;
+}
+.page-heading h1 {
+    margin: 0 0 .45rem;
+}
+.page-heading p {
+    margin: 0;
+    max-width: 44rem;
+    color: var(--md-on-surface-variant);
+}
+
+.browse-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    font-size: .84rem;
+}
+.browse-links a {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 .9rem;
+    border-radius: var(--shape-full);
+    border: 1px solid var(--md-outline-variant);
+    background: var(--md-surface-lowest);
+    color: var(--md-on-surface-variant);
+    text-decoration: none;
+    font-weight: 500;
+}
+.browse-links a:hover {
+    background: var(--md-surface-container);
+    color: var(--md-on-surface);
+}
+.browse-links a[aria-current="page"] {
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+    border-color: transparent;
+    font-weight: 600;
+}
+
+.home-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 328px;
+    gap: 1.5rem;
+    align-items: start;
+}
+.home-grid.without-profile {
+    grid-template-columns: minmax(0, 1fr);
+}
+.home-grid > * {
+    min-width: 0;
+}

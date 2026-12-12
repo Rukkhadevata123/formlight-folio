@@ -73,8 +73,24 @@ std::string expect_math_assets(AssetBytes& assets, const fs::path& scripts)
 
 std::string expected_theme_css(const fs::path& sources)
 {
-    auto css = read_bytes(sources / "razorfolio.css.in");
-    const auto dark = read_bytes(sources / "dark.css.inc");
+    // Reconstruct the public cascade independently of CMake's input list and output.
+    const auto fragments = sources / "main";
+    std::string css;
+    for (const auto* file : {"tokens.css.in", "base.css", "header.css",
+                             "home.css", "cards.css", "home-sidebar.css",
+                             "article-layout.css", "prose.css", "article-navigation.css",
+                             "pagination.css", "not-found.css", "archives.css", "shared.css",
+                             "responsive.css", "motion.css"})
+    {
+        if (!css.empty())
+            css += '\n';
+        auto fragment = read_bytes(fragments / file);
+        while (fragment.ends_with('\n'))
+            fragment.pop_back();
+        css += fragment;
+        css += '\n';
+    }
+    const auto dark = read_bytes(fragments / "dark.css.inc");
     require(dark.contains("color-scheme: dark") && dark.contains("--md-surface:") && dark.contains("--code-background:"),
             "the dark palette must cover the page and code blocks");
     constexpr std::string_view token = "@dark_colors@";
@@ -147,6 +163,14 @@ void check_assets(const fs::path& root, const fs::path& sources)
     }
     for (const auto& [path, bytes] : expected_bytes)
         require(read_bytes(output / path) == bytes, "published bytes differ for " + path);
+    for (const auto& entry : fs::recursive_directory_iterator(output / "assets"))
+    {
+        if (entry.is_regular_file())
+        {
+            const auto path = entry.path().lexically_relative(output).generic_string();
+            require(expected_bytes.contains(path), "unexpected published asset " + path);
+        }
+    }
 
     fs::create_directories(root / "static/assets");
     for (const auto& name : {std::string("assets/razorfolio.css"), paths.front()})

@@ -41,9 +41,27 @@
 | `--soft` | `--md-primary-container` | 行内代码、图表节点填充 |
 | `--shadow` | `--elev-1` | 卡片与代码块阴影 |
 
+## 主样式的构建顺序
+
+维护内置主题时，在 `main/` 中修改对应的片段。[构建清单](../../CMakeLists.txt) 的 `main_styles` 决定合并顺序，文件名不参与排序。
+
+| 片段 | 职责 |
+| --- | --- |
+| `tokens.css.in`、`base.css`、`header.css` | 字体、颜色、通用布局和元素、阅读进度、导航与配色菜单 |
+| `home.css`、`cards.css`、`home-sidebar.css` | 首页头图与网格、文章卡片、个人资料和侧栏 |
+| `article-layout.css`、`prose.css`、`article-navigation.css` | 文章布局与侧栏、正文排版、目录和前后篇导航 |
+| `pagination.css`、`not-found.css`、`archives.css`、`shared.css` | 分页、404、归档、文内目录、脚注、草稿标识、返回顶部和页脚等规则 |
+| `responsive.css`、`motion.css` | 按原顺序覆盖断点样式，再按动效偏好应用过渡与动画 |
+
+构建时，`MergeThemeStyles.cmake` 用空行分隔片段，统一为 LF，并将 `main/dark.css.inc` 填入系统和手动深色两个选择器。显式浅色优先于系统深色，无脚本时跟随系统。
+
+`EmbedThemeAssets.cmake` 在解析资源引用后，对最终字节计算 SHA-256，取前 16 个十六进制字符作为文件名指纹。片段共用 `assets/razorfolio.<指纹>.css`，其中的相对 URL 以发布后的 `assets/` 为基准。引用已登记且先处理的内置资源时使用 `url(@icons/link.svg@)` 这样的占位符。普通 `url(../paper.png)` 原样保留。构建时会拒绝同名或仅大小写不同的发布名。
+
+页面先引入主样式，再按顺序引入 `code.css`、`search.css`、`mermaid.css`、`math.css`、`images.css` 和 `print.css` 各自的指纹文件。添加或移动片段时，同步更新 `main_styles` 和 `tests/theme/stylesheets.cpp` 的独立对照顺序。
+
 ## 内部实现与验证
 
-- `razorfolio.css.in` 定义基础配色、浅色值及组件规则。CMake 将 `dark.css.inc` 的声明填入系统偏好和手动深色两个选择器。显式浅色会覆盖系统深色，无脚本时跟随系统。主样式仍以 `razorfolio.<指纹>.css` 发布。
+- `theme_stylesheets` 对照源文件检查发布字节、指纹、链接顺序和静态文件冲突。`theme_stylesheet_pipeline` 检查换行、同名片段、相对引用以及发布名冲突的诊断。
 - `--code-*` 是代码块局部配色，`--ctrl-h`、`--ease-md` 和 `--duration-*` 控制内部尺寸与动效。`theme.js` 实测顶栏高度并写入 `--header-height`、`--reading-offset`。`print.js` 在打印时测量 `--print-formula-width-em`。
 - `mermaid.js.in` 从根元素的计算样式读取颜色，转换为 sRGB 后交给 Mermaid。修改配色时同时验证图表重绘、图片预览、数学公式和 `print.css`。打印时保持正文黑白可读，保留图表自身色彩。
 - 调整调色板后运行 `theme_stylesheets` 和 `render_post`。检查四套配色下的系统浅深、手动浅深、恢复跟随和禁用脚本首次加载，并核对实际等宽字体与回退效果。

@@ -1,0 +1,112 @@
+/* =========================================================
+   Formlight Folio Default Theme — Material 3 Expressive (OKLCH)
+   ========================================================= */
+/* Local faces only. The Nerd Font Mono build uses a different family name. */
+@font-face {
+    font-family: "GoogleSansCode";
+    src: local("Google Sans Code"), local("GoogleSansCode-Regular"), local("GoogleSansCode NFM");
+}
+@font-face {
+    font-family: "GoogleSansCode";
+    src: local("Google Sans Code Bold"), local("GoogleSansCode-Bold"), local("GoogleSansCode NFM Bold");
+    font-weight: 700;
+}
+@font-face {
+    font-family: "GoogleSansCode";
+    src: local("Google Sans Code Italic"), local("GoogleSansCode-Italic"), local("GoogleSansCode NFM Italic");
+    font-style: italic;
+}
+@font-face {
+    font-family: "GoogleSansCode";
+    src: local("Google Sans Code Bold Italic"), local("GoogleSansCode-BoldItalic"), local("GoogleSansCode NFM Bold Italic");
+    font-style: italic;
+    font-weight: 700;
+}
+
+:root {
+    color-scheme: light;
+    --font-body: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+    --font-heading: var(--font-body);
+    --font-mono: "GoogleSansCode", "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+    /* Shared layout and motion */
+    --header-height: 76px;
+    --content-max: 1380px;
+    --gutter: 1.5rem;
+    --ctrl-h: 38px;
+    --ease-md: cubic-bezier(0.2, 0, 0, 1);
+    --duration-theme: .22s;
+    --duration-open: .18s;
+    --duration-close: .16s;
+
+    /* Dynamic Seed (Default: ATRI Sky Blue) */
+    --seed-h: 256;
+    --seed-c: 0.165;
+    --tert-h: 350;
+
+    /* MD3 Shape Scale */
+    --shape-xs: 8px;
+    --shape-sm: 12px;
+    --shape-md: 16px;
+    --shape-lg: 24px;
+    --shape-xl: 28px;
+    --shape-full: 9999px;
+
+    /* MD3 Light Tonal Surfaces */
+    --md-surface: oklch(0.978 0.008 var(--seed-h));
+    --md-surface-lowest: #ffffff;
+    --md-surface-low: oklch(0.962 0.011 var(--seed-h));
+    --md-surface-container: oklch(0.942 0.016 var(--seed-h));
+    --md-surface-high: oklch(0.916 0.022 var(--seed-h));
+
+    /* MD3 Semantic Color Roles */
+    --md-primary: oklch(0.49 var(--seed-c) var(--seed-h));
+    --md-on-primary: #ffffff;
+    --md-primary-container: oklch(0.91 0.055 var(--seed-h));
+    --md-on-primary-container: oklch(0.28 0.11 var(--seed-h));
+
+    --md-secondary-container: oklch(0.915 0.028 var(--seed-h));
+    --md-on-secondary-container: oklch(0.30 0.05 var(--seed-h));
+
+    --md-tertiary: oklch(0.52 0.14 var(--tert-h));
+    --md-tertiary-container: oklch(0.92 0.048 var(--tert-h));
+    --md-on-tertiary-container: oklch(0.30 0.10 var(--tert-h));
+
+    --md-on-surface: oklch(0.21 0.018 var(--seed-h));
+    --md-on-surface-variant: oklch(0.45 0.022 var(--seed-h));
+    --md-outline: oklch(0.58 0.018 var(--seed-h));
+    --md-outline-variant: oklch(0.86 0.016 var(--seed-h));
+
+    --elev-1: 0 1px 2px oklch(0.2 0.03 var(--seed-h) / 0.06), 0 2px 8px oklch(0.2 0.03 var(--seed-h) / 0.05);
+    --elev-2: 0 2px 6px oklch(0.2 0.03 var(--seed-h) / 0.07), 0 10px 26px oklch(0.2 0.03 var(--seed-h) / 0.08);
+    --elev-3: 0 10px 32px oklch(0.15 0.03 var(--seed-h) / 0.16), 0 2px 8px oklch(0.15 0.03 var(--seed-h) / 0.08);
+
+    /* Code blocks */
+    --code-background: oklch(0.19 0.022 var(--seed-h));
+    --code-toolbar: oklch(0.23 0.024 var(--seed-h));
+    --code-foreground: oklch(0.93 0.012 var(--seed-h));
+    --code-border: oklch(0.31 0.024 var(--seed-h));
+    --code-muted: oklch(0.68 0.02 var(--seed-h));
+    --code-keyword: #f598a8;
+    --code-string: #9ed9a8;
+    --code-number: #95b8ff;
+    --code-title: #d6b8ff;
+
+    font-family: var(--font-body);
+    line-height: 1.8;
+}
+
+:root[data-seed="atri"]    { --seed-h: 256; --seed-c: 0.165; --tert-h: 350; }
+:root[data-seed="yoimiya"] { --seed-h: 26;  --seed-c: 0.175; --tert-h: 72;  }
+:root[data-seed="forest"]  { --seed-h: 158; --seed-c: 0.125; --tert-h: 230; }
+:root[data-seed="gentoo"]  { --seed-h: 292; --seed-c: 0.155; --tert-h: 185; }
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+@dark_colors@
+    }
+}
+
+:root[data-theme="dark"] {
+@dark_colors@
+}

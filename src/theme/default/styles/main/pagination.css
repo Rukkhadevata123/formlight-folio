@@ -1,0 +1,53 @@
+/* Pagination */
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .65rem;
+    align-items: center;
+    margin: 1.65rem 0 0;
+    font-size: .88rem;
+}
+.pagination a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 1.1rem;
+    border: 1px solid var(--md-outline-variant);
+    border-radius: var(--shape-full);
+    background: var(--md-surface-lowest);
+    color: var(--md-on-surface);
+    text-decoration: none;
+}
+.pagination a:hover {
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+    border-color: transparent;
+}
+.pagination > span {
+    color: var(--md-on-surface-variant);
+    font-variant-numeric: tabular-nums;
+}
+.home-feed [aria-busy="true"] {
+    opacity: .65;
+}
+.pagination-status {
+    color: var(--md-on-surface-variant);
+    font-size: .84rem;
+}
+.pagination-status:not([data-error]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.empty-state {
+    padding: 2.5rem;
+    color: var(--md-on-surface-variant);
+    text-align: center;
+}

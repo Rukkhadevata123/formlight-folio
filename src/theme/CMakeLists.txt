@@ -25,16 +25,31 @@ add_theme_template(browse_links --partial browse_links BrowseNav)
 add_theme_template(archive --partial archive ArchivePage)
 add_theme_template(tag_detail --partial tag_detail TagPage)
 
-# The system preference and explicit dark mode must use the same palette, even without JS.
 set(styles_dir "${CMAKE_CURRENT_SOURCE_DIR}/default/styles")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${styles_dir}/dark.css.inc")
-file(READ "${styles_dir}/dark.css.inc" dark_colors)
-configure_file("${styles_dir}/razorfolio.css.in" razorfolio.css @ONLY NEWLINE_STYLE UNIX)
+# These fragments share one public URL. Keep the overrides after the rules they refine.
+set(main_styles
+    tokens.css.in base.css header.css
+    home.css cards.css home-sidebar.css
+    article-layout.css prose.css article-navigation.css
+    pagination.css not-found.css archives.css shared.css
+    responsive.css motion.css
+)
+list(TRANSFORM main_styles PREPEND "${styles_dir}/main/")
+set(dark_colors "${styles_dir}/main/dark.css.inc")
+set(main_stylesheet "${CMAKE_CURRENT_BINARY_DIR}/razorfolio.css.in")
+set(merge_script "${PROJECT_SOURCE_DIR}/cmake/MergeThemeStyles.cmake")
+add_custom_command(
+    OUTPUT "${main_stylesheet}"
+    COMMAND "${CMAKE_COMMAND}" "-DINPUTS=${main_styles}" "-DDARK_COLORS=${dark_colors}"
+            "-DOUTPUT=${main_stylesheet}" -P "${merge_script}"
+    DEPENDS ${main_styles} "${dark_colors}" "${merge_script}"
+    VERBATIM
+)
 
 # The list order is the default theme's CSS cascade.
 set(stylesheets code.css search.css mermaid.css math.css images.css print.css)
 list(TRANSFORM stylesheets PREPEND "${styles_dir}/")
-list(PREPEND stylesheets "${CMAKE_CURRENT_BINARY_DIR}/razorfolio.css")
+list(PREPEND stylesheets "${main_stylesheet}")
 set(scripts theme.js search.js pagination.js)
 list(TRANSFORM scripts PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/default/scripts/")
 set(content_scripts vendor/highlight.min.js code-blocks.js mermaid.js.in math.js.in images.js print.js)

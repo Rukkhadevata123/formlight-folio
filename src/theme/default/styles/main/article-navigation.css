@@ -1,0 +1,103 @@
+/* Right TOC — MD3 Pill Links */
+[data-toc] a {
+    display: block;
+    font-size: .82rem;
+    text-decoration: none;
+    color: var(--md-on-surface-variant);
+    padding: .4rem .85rem;
+    border-radius: var(--shape-full);
+    line-height: 1.45;
+    opacity: .84;
+}
+[data-toc] .level-3 { padding-left: 1.45rem; font-size: .79rem; }
+[data-toc] .level-4 { padding-left: 2rem; font-size: .78rem; }
+[data-toc] .level-5 { padding-left: 2.5rem; }
+[data-toc] .level-6 { padding-left: 3rem; }
+[data-toc] a:hover {
+    opacity: 1;
+    background: var(--md-surface-container);
+}
+[data-toc] a[aria-current="location"] {
+    opacity: 1;
+    color: var(--md-on-secondary-container);
+    background: var(--md-secondary-container);
+    font-weight: 600;
+}
+.mobile-toc {
+    display: none;
+}
+
+.article-license {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--md-outline-variant);
+    color: var(--md-on-surface-variant);
+    font-size: .82rem;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+.related-articles {
+    margin-block-start: 1.6rem;
+    padding-block-start: 1.25rem;
+    border-block-start: 1px solid var(--md-outline-variant);
+    overflow-wrap: anywhere;
+}
+.related-articles h2 {
+    margin: 0 0 .65rem;
+    font-size: 1rem;
+}
+.related-articles ul {
+    display: grid;
+    gap: .35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.related-articles a {
+    display: inline-block;
+    padding: .3rem .65rem;
+    border-radius: var(--shape-sm);
+    text-decoration: none;
+    color: var(--md-on-surface);
+}
+.related-articles a:hover {
+    background: var(--md-surface-container);
+    color: var(--md-primary);
+}
+.related-articles small {
+    color: var(--md-on-surface-variant);
+    margin-left: .35rem;
+}
+.article-navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .9rem;
+    border-top: 1px solid var(--md-outline-variant);
+    margin-top: 1.75rem;
+    padding-top: 1.5rem;
+}
+.article-navigation a {
+    text-decoration: none;
+    padding: 1rem 1.15rem;
+    border-radius: var(--shape-md);
+    background: var(--md-surface-container);
+    color: var(--md-on-surface);
+}
+.article-navigation a:hover {
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+}
+.article-navigation span {
+    display: block;
+    font-size: .76rem;
+    opacity: .75;
+    margin-bottom: .2rem;
+}
+.article-navigation strong {
+    font-size: .92rem;
+    line-height: 1.4;
+}
+.article-navigation a[rel="next"] {
+    grid-column: 2;
+    text-align: right;
+}
