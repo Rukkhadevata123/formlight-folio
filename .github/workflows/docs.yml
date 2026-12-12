@@ -3,13 +3,12 @@ name: Deploy Docs
 on:
   push:
     branches: [main]
-    paths:
+    paths: &docs_paths
       - 'docs/**'
       - '.github/workflows/docs.yml'
+      - '.github/scripts/build-docs.sh'
   pull_request:
-    paths:
-      - 'docs/**'
-      - '.github/workflows/docs.yml'
+    paths: *docs_paths
   workflow_dispatch:
     inputs:
       folio_version:
@@ -29,7 +28,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -44,63 +43,23 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - name: Download Formlight Folio
-        shell: bash
+      - name: Build and verify documentation with the published CLI
+        id: site
         env:
-          GH_TOKEN: ${{ github.token }}
           FOLIO_VERSION: ${{ inputs.folio_version || env.FOLIO_DEFAULT_VERSION }}
-        run: |
-          if [[ ! "$FOLIO_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
-            echo "::error::Use a release version in major.minor.patch format, without the v prefix."
-            exit 1
-          fi
-          archive="formlight-folio-$FOLIO_VERSION-linux-x64.tar.gz"
-          tool="$RUNNER_TEMP/formlight-folio"
-          mkdir -p "$tool/package"
-          gh release download "v$FOLIO_VERSION" --repo Rukkhadevata123/formlight-folio \
-            --pattern "$archive" --pattern "$archive.sha256" --dir "$tool"
-          cd "$tool"
-          sha256sum --check "$archive.sha256"
-          tar -xzf "$archive" --strip-components=1 -C package
-          test "$(./package/folio --version)" = "Formlight Folio $FOLIO_VERSION"
-
-      - name: Build documentation site
-        shell: bash
-        env:
-          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
-          FALLBACK_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-        run: |
-          site="$RUNNER_TEMP/docs-site"
-          mkdir -p "$site"
-          cp -R -- docs/content docs/static docs/folio.toml docs/theme.toml "$site/"
-
-          site_url="${PAGES_BASE_URL:-$FALLBACK_URL}"
-          "$RUNNER_TEMP/formlight-folio/package/folio" build \
-            --site "$site" --url "$site_url" --strict-links
-
-          test -s "$site/public/index.html"
-          test -s "$site/public/404.html"
-          test -s "$site/public/feed.xml"
-          test -s "$site/public/sitemap.xml"
-          test -s "$site/public/search-index.json"
-          test -s "$site/public/guides/writing-and-config.html"
-          base="${site_url%/}/"
-          grep -Fq "rel=\"canonical\" href=\"${base}guides/writing-and-config.html\"" "$site/public/guides/writing-and-config.html"
-          path=$(python3 -c 'import sys; from urllib.parse import urlsplit; print(urlsplit(sys.argv[1]).path)' "$base")
-          grep -Fq "href=\"${path}index.html\"" "$site/public/404.html"
-          grep -Fq "<link>${base}</link>" "$site/public/feed.xml"
-          grep -Fq "<loc>${base}guides/writing-and-config.html</loc>" "$site/public/sitemap.xml"
+          SITE_URL: ${{ steps.pages.outputs.base_url || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+        run: bash .github/scripts/build-docs.sh
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: ${{ runner.temp }}/docs-site/public
+          path: ${{ steps.site.outputs.path }}
 
   deploy:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       pages: write

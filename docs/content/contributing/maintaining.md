@@ -36,12 +36,22 @@ flowchart TB
 
 ## 工具链与 CMake 预设
 
-工程要求 **CMake ≥ 4.5** 与 **Ninja**（CI 固定为 `cmake==4.5.1`、`ninja==1.13.2`）。`CMakePresets.json` 定义了两个平台预设：
+工程要求 **CMake ≥ 4.5** 与 **Ninja**。`CMakePresets.json` 定义平台预设，`.github/workflows/ci.yml` 集中指定 CI 使用的 Python、CMake、Ninja 和 LLVM 版本。Linux 安装对应主版本的 Clang，Windows 使用指定补丁版本的 MSI。更新 Windows LLVM 时同步核对 `.github/scripts/setup-llvm-windows.ps1` 中的 SHA-256。
 
 | 预设名 | 平台 | 编译器与运行时 | 说明 |
 | --- | --- | --- | --- |
 | `release-win` | Windows x64 | `clang-cl.exe`（CI 使用 LLVM 23.1.7 含 `clang-scan-deps`）+ Visual Studio C++ 工具集 | 开启 `CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded` 静态链接 CRT |
 | `release-linux` | Linux x64 | `clang-23` / `clang++-23`、`clang-scan-deps-23`（CI 运行在 `ubuntu-26.04`） | 静态链接 `libstdc++` 与 `libgcc` |
+
+### 复用 CI 的构建入口
+
+安装上表对应的工具链、CMake、Ninja 与 Python 3.9+ 后，可从仓库根目录用 PowerShell 7.3+ 运行完整回归。脚本按平台选择预设，Windows 上会自动加载 Visual Studio x64 开发环境。运行本地脚本不会安装工具、打包或发布。
+
+```powershell
+pwsh -NoProfile -File .github/scripts/build.ps1
+```
+
+用 `-Python` 指定解释器路径，`-Parallel` 调整并行数（默认 4），`-Version` 指定本次 CMake 配置使用的版本。脚本要求找到 Python 并运行 HTTP 测试。日常迭代可用下方原生命令，配合 `--target` 和 `ctest -R` 缩小验证范围。
 
 ### Windows 本地构建与测试
 
@@ -113,9 +123,19 @@ cpack --config build/release-win/CPackConfig.cmake -B dist
 - Windows 生成 `formlight-folio-<version>-win-x64.zip` 及 `.sha256`；
 - Linux 生成 `formlight-folio-<version>-linux-x64.tar.gz` 及 `.sha256`。
 
+## 日常 CI 与文档站
+
+GitHub Actions 的 Linux 作业统一使用 `ubuntu-26.04`。发行包还会在隔离的 `ubuntu:24.04` 容器中验证兼容性。日常推送和拉取请求中，仅修改根目录 README、文档内容或文档构建流程时会跳过原生 CI。`examples/` 是测试输入，仍会触发双平台构建。同一拉取请求的新一轮 CI 会取消上一轮仍在执行的 CI。手动运行和发布调用始终执行完整验证。
+
+文档站由 `.github/workflows/docs.yml` 单独部署。`.github/scripts/build-docs.sh` 下载指定版本的公开发行包，核验 SHA-256 和程序版本，在临时目录构建并检查站点。可以在 Linux 仓库根目录重放这一步，例如检查带部署子路径的链接。
+
+```bash
+FOLIO_VERSION=1.0.1 SITE_URL=https://example.org/blog/ bash .github/scripts/build-docs.sh
+```
+
 ## 通过 GitHub Actions 发布新版本（`Publish Release`）
 
-发布流程由 `.github/workflows/release.yml`（工作流名 **`Publish Release`**）托管，采用手动触发，确保发布的二进制与经过完整验收的制品完全一致：
+在 GitHub Actions 中手动触发 `.github/workflows/release.yml`，发布作业直接使用本次 CI 验证过的归档和校验文件。
 
 1. 将目标提交合并并推送到目标分支（通常是 `main`）。
 2. 打开仓库的 **Actions → Publish Release → Run workflow**。

@@ -2,7 +2,13 @@ name: Build and test
 
 on:
   push:
+    paths-ignore: &docs_only
+      - 'README.md'
+      - 'docs/**'
+      - '.github/workflows/docs.yml'
+      - '.github/scripts/build-docs.sh'
   pull_request:
+    paths-ignore: *docs_only
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -12,6 +18,16 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: folio-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  LLVM_VERSION: '23.1.7'
+  PYTHON_VERSION: '3.12'
+  CMAKE_VERSION: '4.5.1'
+  NINJA_VERSION: '1.13.2'
 
 jobs:
   test:
@@ -25,70 +41,37 @@ jobs:
             preset: release-linux
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env:
+      PRESET: ${{ matrix.preset }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12'
+          python-version: ${{ env.PYTHON_VERSION }}
+
       - name: Install build tools
         run: |
-          python -m pip install --only-binary=:all: cmake==4.5.1 ninja==1.13.2
+          python -m pip install --only-binary=:all: cmake==${{ env.CMAKE_VERSION }} ninja==${{ env.NINJA_VERSION }}
 
-      - name: Install Clang 23 and clang-scan-deps on Ubuntu 26.04
+      - name: Install Clang and clang-scan-deps
         if: runner.os == 'Linux'
-        run: |
-          curl -fsSL --retry 3 https://apt.llvm.org/llvm-snapshot.gpg.key -o "$RUNNER_TEMP/llvm.asc"
-          echo "8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d  $RUNNER_TEMP/llvm.asc" | sha256sum --check
-          sudo install -m 0644 "$RUNNER_TEMP/llvm.asc" /etc/apt/keyrings/llvm.asc
-          echo 'deb [signed-by=/etc/apt/keyrings/llvm.asc] https://apt.llvm.org/resolute/ llvm-toolchain-resolute-23 main' |
-            sudo tee /etc/apt/sources.list.d/llvm-23.list
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-23 clang-tools-23
+        run: bash .github/scripts/setup-llvm-linux.sh
 
       - name: Extract LLVM for clang-cl and clang-scan-deps
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          $version = '23.1.7'
-          $sha256 = 'cd0b22824b56c238f1049d87d62e849469b1cc8e8101b594e1d96d66d12ddbac'
-          $msi = Join-Path $env:RUNNER_TEMP 'llvm.msi'
-          $root = Join-Path $env:RUNNER_TEMP 'llvm'
-          Invoke-WebRequest "https://github.com/llvm/llvm-project/releases/download/llvmorg-$version/LLVM-$version-win64.msi" -OutFile $msi
-          if ((Get-FileHash $msi -Algorithm SHA256).Hash -ne $sha256) { throw 'LLVM checksum mismatch' }
-          $extract = Start-Process msiexec.exe -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$root`"" -Wait -PassThru -WindowStyle Hidden
-          if ($extract.ExitCode) { throw "LLVM extraction failed ($($extract.ExitCode))" }
-          $clang = Get-ChildItem $root -Recurse -Filter clang-cl.exe | Select-Object -First 1
-          if (!$clang) { throw 'clang-cl not found' }
-          $clang.DirectoryName >> $env:GITHUB_PATH
+        run: ./.github/scripts/setup-llvm-windows.ps1
 
       - name: Configure, build and run all tests
         shell: pwsh
         env:
-          PRESET: ${{ matrix.preset }}
           RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          if ($IsWindows) {
-            $llvm = Split-Path (Get-Command clang-cl.exe).Source
-            $scripts = Split-Path (Get-Command cmake.exe).Source
-            $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
-            $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-            Import-Module "$vs/Common7/Tools/Microsoft.VisualStudio.DevShell.dll"
-            Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
-            $env:PATH = "$llvm;$scripts;$env:PATH"
-          }
-          $versionOption = @()
-          if ($env:RELEASE_VERSION) { $versionOption += "-DFOLIO_VERSION=$env:RELEASE_VERSION" }
-          cmake --preset $env:PRESET -DBUILD_TESTING=ON -DCMAKE_REQUIRE_FIND_PACKAGE_Python3=ON @versionOption
-          cmake --build --preset $env:PRESET --parallel 4
-          ctest --preset $env:PRESET --parallel 4 --no-tests=error
+        run: ./.github/scripts/build.ps1 -Preset $env:PRESET -Version $env:RELEASE_VERSION
 
       - name: Package the tested executable
         shell: pwsh
-        env:
-          PRESET: ${{ matrix.preset }}
         run: cpack --config "build/$env:PRESET/CPackConfig.cmake" -B "$env:RUNNER_TEMP/packages"
 
       - name: Test the Windows ZIP
