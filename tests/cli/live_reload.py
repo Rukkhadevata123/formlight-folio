@@ -58,6 +58,11 @@ def check_reload(site):
     (site / "content").mkdir()
     post = site / "content/note.md"
     post.write_text("# Before")
+    assets = site / "static/ui"
+    assets.mkdir(parents=True)
+    (site / "theme.toml").write_text("[assets]\nstylesheets = ['ui/a.css']\nscripts = ['ui/b.js']")
+    (assets / "a.css").write_bytes(b"abc")
+    (assets / "b.js").write_bytes(b"abc")
     log = site / "dev.log"
     with log.open("wb") as stream, serve("dev", site, port, "--port", str(port), log=stream, **console_options()) as server:
         with events(port) as first, events(port) as second:
@@ -82,6 +87,24 @@ def check_reload(site):
                 assert revision(reconnect) == updated
             body = request(port, "/note.html")[2]
             assert updated in body and b"After" in body
+            assert b"ui/a.ba7816bf8f01cfea.css" in body and b"ui/b.ba7816bf8f01cfea.js" in body
+
+            (assets / "b.js").unlink()
+            assert b"assets.scripts[0]" in wait_for_builds(log, 2, 2)
+            with events(port) as reconnect:
+                assert revision(reconnect) == updated
+            assert request(port, "/note.html")[2] == body
+            assert request(port, "/ui/b.ba7816bf8f01cfea.js")[2] == b"abc"
+            (assets / "b.js").write_bytes(b"")
+            repaired = revision(first)
+            assert repaired != updated and repaired == revision(second)
+            assert b"ui/b.e3b0c44298fc1c14.js" in request(port, "/")[2]
+            assert request(port, "/ui/b.ba7816bf8f01cfea.js")[0] == 404
+            (assets / "a.css").write_bytes(b"")
+            restyled = revision(first)
+            assert restyled != repaired and restyled == revision(second)
+            assert b"ui/a.e3b0c44298fc1c14.css" in request(port, "/")[2]
+            assert request(port, "/ui/a.ba7816bf8f01cfea.css")[0] == 404
             interrupt(server)
 
 

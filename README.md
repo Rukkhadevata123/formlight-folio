@@ -14,4 +14,18 @@ folio dev
 
 打开 <http://127.0.0.1:8080/>，修改 `content/hello.md` 并保存即可看到更新。按 Ctrl+C 退出，运行 `folio build --strict-links` 生成 `public/`。
 
+## 自定义样式和脚本
+
+只改样式时，新建 `static/custom.css` 即可。使用当前开发版（计划随 2.0.0 发布）时，还可以把多个本地文件放在 `static/` 下，在站点根目录的 `theme.toml` 中列出加载顺序。
+
+```toml
+[assets]
+stylesheets = ["styles/fonts.css", "styles/colors.css"]
+scripts = ["scripts/custom.js"]
+```
+
+- 路径相对于 `static/`，用 `/` 分隔，大小写与文件名一致。中文和空格直接写。仅接受普通的 `.css` 或 `.js` 文件。请勿填写网址、绝对路径、`..`、符号链接、重复条目或已自动加载的根目录 `custom.css`。
+- 页面依次引入内置样式、列表中的样式和 `custom.css`。相同优先级下，后面的规则可以覆盖前面的规则。构建时原文件和带内容指纹的副本放在同一目录，样式表里的图片和字体仍可用相对路径引用。
+- 只列出可信的脚本。站点脚本在每个页面以 `defer` 加载，按列表顺序在内置全局脚本之后、文章专用脚本之前执行。首页局部分页时不会重新执行。未列出的脚本只作为静态文件发布。
+
 [文档站](https://yoimiyalove.top/formlight-folio/) · [MIT 许可证](LICENSE)

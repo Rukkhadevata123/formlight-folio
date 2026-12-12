@@ -13,28 +13,6 @@ namespace formlight::folio
 {
 namespace
 {
-char ascii_lower(char c)
-{
-    return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
-}
-
-bool valid_output_path(std::string_view path)
-{
-    constexpr std::string_view extension = ".html";
-    if (path.size() < extension.size() ||
-        !std::ranges::equal(path.substr(path.size() - extension.size()), extension, {}, ascii_lower))
-        return false;
-    if (path.find_first_of("\\:?#%<>\"|*") != path.npos || contains_url_control(path))
-        return false;
-    for (auto part : path | std::views::split('/'))
-    {
-        const std::string_view segment(part);
-        if (segment.empty() || segment.ends_with('.') || segment.ends_with(' ') || is_windows_device_name(segment))
-            return false;
-    }
-    return true;
-}
-
 FrontmatterError field_error(std::string_view path, std::string_view header, toml::source_position pos,
                              std::string_view message)
 {
@@ -52,7 +30,7 @@ read_output_path(const toml::node& node, std::string_view source_path, std::stri
     auto path = trim_ascii_space(text->get());
     if (path.starts_with('/'))
         path.remove_prefix(1);
-    if (!valid_output_path(path))
+    if (!valid_output_path(path, ".html"))
         return std::unexpected(field_error(source_path, header, node.source().begin,
             "expected a site-relative .html path with portable, unescaped filename segments in url"));
     return std::string(path);

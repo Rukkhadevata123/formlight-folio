@@ -2,6 +2,7 @@ export module formlight.folio.site_pages;
 
 export import formlight.folio.link_diagnostics;
 export import formlight.folio.frontmatter;
+export import formlight.folio.site_assets;
 export import formlight.folio.site_config;
 import std;
 
@@ -27,12 +28,6 @@ export struct SiteFileInputs
     StaticFilePaths static_files; // Also reserve their published paths.
 };
 
-export struct FingerprintedFile
-{
-    std::string alias, path, bytes;
-    std::array<std::string_view, 2> paths() const & { return {alias, path}; }
-};
-
 FingerprintedFile fingerprint_file(std::string_view filename, std::string bytes);
 std::string_view find_static_file(const StaticFilePaths& files, std::string_view filename);
 
@@ -49,20 +44,20 @@ export struct SitePages
     std::map<std::string, std::string, std::less<>> html_by_path;
     std::map<std::string, std::string> xml_by_path;
     FingerprintedFile search_index;
-    std::optional<FingerprintedFile> custom_stylesheet;
+    std::vector<SiteAsset> custom_assets;
     // Embedded output paths and bytes have static storage duration.
     std::map<std::string_view, std::string_view> assets;
     std::vector<LinkTargetDiagnostic> diagnostics;
 
-    // These paths are owned by the generator. The custom CSS alias belongs to static/.
+    // For custom assets, static/ already reserves the original names.
     void for_each_generated_resource(auto&& visit) const
     {
         for (const auto& [path, xml] : xml_by_path)
             visit(path, xml);
         for (const auto path : search_index.paths())
             visit(path, search_index.bytes);
-        if (custom_stylesheet)
-            visit(custom_stylesheet->path, custom_stylesheet->bytes);
+        for (const auto& asset : custom_assets)
+            visit(asset.file.path, asset.file.bytes);
     }
 
     // Names and contents borrow storage in this build or in the embedded theme.
@@ -71,8 +66,8 @@ export struct SitePages
         for (const auto& [path, html] : html_by_path)
             visit(path, html);
         for_each_generated_resource(visit);
-        if (custom_stylesheet)
-            visit(custom_stylesheet->alias, custom_stylesheet->bytes);
+        for (const auto& asset : custom_assets)
+            visit(asset.file.alias, asset.file.bytes);
         for (const auto& [path, bytes] : assets)
             visit(path, bytes);
     }
@@ -81,6 +76,7 @@ export struct SitePages
 export using SitePageError = std::variant<FrontmatterError, std::string, SiteConfigError>;
 
 // Includes generated home pages alongside published articles and ordinary pages.
+// Use build_site_output for configured assets that require reading files from static/.
 // Diagnostics are ordered by source path, then by reference position within the page.
 export std::expected<SitePages, SitePageError> build_site_pages(
     std::span<const ArticleSource> sources, const SiteBuildOptions& options = {}, const SiteConfig& config = {},
@@ -88,7 +84,7 @@ export std::expected<SitePages, SitePageError> build_site_pages(
 
 std::expected<SitePages, SitePageError> render_site_pages(
     std::span<const ArticleSource> sources, const SiteBuildOptions& options, SiteConfig config,
-    const SiteFileInputs& files, std::optional<FingerprintedFile> custom_stylesheet);
+    const SiteFileInputs& files, std::vector<SiteAsset> custom_assets);
 
 // Static files still to copy from disk, alongside the outputs already held in memory.
 export struct SiteOutput

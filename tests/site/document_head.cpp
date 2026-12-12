@@ -51,6 +51,44 @@ void check_not_found(string_view html, string_view language, string_view title, 
         require(html.contains(std::format("href=\"{}{}\"", mount, name)), std::format("invalid 404 link to {}", name));
 }
 
+void check_asset_order(const fs::path& root)
+{
+    const auto assets = root / "static";
+    fs::create_directory(root / "content");
+    fs::create_directories(assets / u8"星 空");
+    write_file(root / "content/post.md", "+++\nurl='docs/deep/post.html'\n+++");
+    write_file(root / "theme.toml", "[assets]\nstylesheets = ['星 空/z.css', 'a.css']\n"
+                                    "scripts = ['z.js', '星 空/a file.js']");
+    for (const auto* path : {u8"星 空/z.css", u8"a.css", u8"custom.css", u8"z.js", u8"星 空/a file.js"})
+        write_file(assets / path, "abc");
+
+    for (const auto mount : {"/", "/blog/"})
+    {
+        write_file(root / "folio.toml", std::format("[site]\nurl = 'https://example.org{}'", mount));
+        const auto site = build_site_output(root);
+        require(site.has_value(), "could not render configured assets");
+        for (const auto& [page, prefix] : {std::pair{"index.html", "./"}, {"docs/deep/post.html", "../../"}, {"404.html", mount}})
+        {
+            const auto& html = site->pages.html_by_path.at(page);
+            auto last = html.find("assets/print.");
+            const auto check_next = [&](const std::string& tag) {
+                const auto pos = html.find(tag);
+                require(pos != html.npos && pos > last && pos == html.rfind(tag) && pos < html.find("</head>"),
+                        std::format("expected a single ordered {} in {}", tag, page));
+                last = pos;
+            };
+            for (const auto name : {"%E6%98%9F%20%E7%A9%BA/z", "a", "custom"})
+                check_next(std::format(R"(<link rel="stylesheet" href="{}{}.ba7816bf8f01cfea.css">)", prefix, name));
+            check_next("assets/pagination.");
+            for (const auto name : {"z", "%E6%98%9F%20%E7%A9%BA/a%20file"})
+                check_next(std::format(R"(<script src="{}{}.ba7816bf8f01cfea.js" defer></script>)", prefix, name));
+            if (string_view(page) == "docs/deep/post.html")
+                require(html.find("assets/code-blocks.") > last && html.contains("assets/code-blocks."),
+                        "article scripts must follow the global and site scripts");
+        }
+    }
+}
+
 void check_document_heads(const fs::path& root)
 {
     const auto content = root / "content";
@@ -107,6 +145,7 @@ int main()
     {
         const TemporarySite site;
         check_document_heads(site.path);
+        check_asset_order(TemporarySite{}.path);
     }
     catch (const std::exception& error)
     {

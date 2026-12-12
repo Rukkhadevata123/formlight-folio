@@ -13,6 +13,16 @@ language = "zh-CN"
 page_size = 20
 )";
 
+constexpr std::string_view theme_config = R"(# [brand]
+# text = "Formlight Folio"
+
+# Paths are relative to static/. Only list scripts you trust.
+# Root custom.css is added automatically after these stylesheets.
+# [assets]
+# stylesheets = ["styles/fonts.css", "styles/colors.css"]
+# scripts = ["scripts/custom.js"]
+)";
+
 constexpr std::string_view first_article = R"(+++
 title = "你好，Formlight Folio"
 +++
@@ -66,7 +76,7 @@ void create_site(const fs::path& directory)
                 throw std::runtime_error(std::format("could not write {}", name));
         };
         write("folio.toml", site_config);
-        write("theme.toml", "# [brand]\n# text = \"Formlight Folio\"\n");
+        write("theme.toml", theme_config);
         write(".gitignore", "/public/\n/.public.folio-manifest.json*\n/.folio/\n");
         write("content/hello.md", first_article);
     }

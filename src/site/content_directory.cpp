@@ -60,6 +60,46 @@ std::expected<void, std::string> collect_static_files(const fs::path& directory,
     }
     return {};
 }
+
+std::expected<std::vector<SiteAsset>, std::string> load_site_assets(
+    const fs::path& directory, const AssetConfig& config, const StaticFilePaths& files)
+{
+    using Kind = SiteAsset::Kind;
+    std::vector<SiteAsset> assets;
+    const auto custom = find_static_file(files, "custom.css");
+    for (const auto kind : {Kind::stylesheet, Kind::script})
+    {
+        const bool stylesheet = kind == Kind::stylesheet;
+        const auto& paths = stylesheet ? config.stylesheets : config.scripts;
+        const auto field = stylesheet ? "stylesheets" : "scripts";
+        for (std::size_t i = 0; i < paths.size(); ++i)
+        {
+            const auto& path = paths[i];
+            // Exact inventory matches exclude links, case mismatches and caller-supplied virtual files.
+            if (!files.contains(path))
+                return std::unexpected(std::format("theme.toml: assets.{}[{}] requires a regular file at 'static/{}' "
+                                                   "(check case and avoid symbolic links)", field, i, path));
+            if (path == custom)
+                return std::unexpected(std::format("theme.toml: assets.{}[{}]: 'static/{}' is already loaded automatically",
+                                                   field, i, path));
+            auto bytes = read_file_bytes(directory / native_path(path));
+            if (!bytes)
+                return std::unexpected(std::move(bytes.error()));
+            assets.push_back({kind, fingerprint_file(path, std::move(*bytes))});
+        }
+    }
+    if (!custom.empty())
+    {
+        auto bytes = read_file_bytes(directory / native_path(custom));
+        if (!bytes)
+            return std::unexpected(std::move(bytes.error()));
+        // Preserve the canonical fingerprint and the original Windows alias spelling.
+        auto file = fingerprint_file("custom.css", std::move(*bytes));
+        file.alias = custom;
+        assets.push_back({Kind::stylesheet, std::move(file)});
+    }
+    return assets;
+}
 } // namespace
 
 std::string_view find_static_file(const StaticFilePaths& files, std::string_view filename)
@@ -114,20 +154,15 @@ std::expected<SiteOutput, SitePageError> build_site_output(
         return std::unexpected(std::move(result.error()));
     inputs.static_files.insert_range(files);
 
-    std::optional<FingerprintedFile> stylesheet;
-    if (const auto name = find_static_file(files, "custom.css"); !name.empty())
-    {
-        auto bytes = read_file_bytes(root / "static" / native_path(name));
-        if (!bytes)
-            return std::unexpected(std::move(bytes.error()));
-        stylesheet = fingerprint_file("custom.css", std::move(*bytes));
-        stylesheet->alias = name;
-        // Stage both names from the same snapshot, even if an editor saves during publication.
-        files.erase(files.find(name));
-    }
+    auto assets = load_site_assets(root / "static", config->theme.assets, files);
+    if (!assets)
+        return std::unexpected(std::move(assets.error()));
+    // Stage both names from one snapshot even if the source changes before publication.
+    for (const auto& asset : *assets)
+        files.erase(asset.file.alias);
 
     const bool strict_links = config->strict_links;
-    auto pages = render_site_pages(sources, options, std::move(*config), inputs, std::move(stylesheet));
+    auto pages = render_site_pages(sources, options, std::move(*config), inputs, std::move(*assets));
     if (!pages)
         return std::unexpected(std::move(pages.error()));
     return SiteOutput{std::move(root), std::move(*pages), std::move(files), strict_links};

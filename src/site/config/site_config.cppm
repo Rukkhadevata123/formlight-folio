@@ -39,6 +39,11 @@ export struct ProfileConfig
     std::vector<NavigationItem> links;
 };
 
+export struct AssetConfig
+{
+    std::vector<std::string> stylesheets, scripts;
+};
+
 export struct ThemeConfig
 {
     BrandConfig brand;
@@ -46,6 +51,7 @@ export struct ThemeConfig
     std::optional<ProfileConfig> profile;
     std::vector<NavigationItem> sidebar;
     std::optional<std::string> footer;
+    AssetConfig assets;
 };
 
 export struct SiteConfig

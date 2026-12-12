@@ -39,6 +39,28 @@ void check_not_found_conflicts(const fs::path& root)
     }
 }
 
+void check_asset_conflicts(const fs::path& root)
+{
+    fs::create_directory(root / "content");
+    fs::create_directories(root / "static/ui");
+    write_file(root / "theme.toml", "[assets]\nstylesheets = ['ui/site.css']\nscripts = ['ui/site.js']");
+    write_file(root / "static/ui/site.css", "abc");
+    write_file(root / "static/ui/site.js", "abc");
+    for (const auto ext : {"css", "js"})
+    {
+        const auto name = std::format("ui/site.ba7816bf8f01cfea.{}", ext);
+        const auto conflict = root / "static" / name;
+        write_file(conflict, "occupied");
+        expect_conflict(build_site_output(root), "static/" + name, "generated page", name);
+        fs::remove(conflict);
+        fs::create_directory(conflict);
+        write_file(conflict / "child", "occupied");
+        expect_conflict(build_site_output(root), "static/" + name + "/child", "generated page", name);
+        fs::remove(conflict / "child");
+        fs::remove(conflict);
+    }
+}
+
 void check_conflicts(const fs::path& root)
 {
     const auto content = root / "content";
@@ -95,6 +117,7 @@ int main()
         const site_test::TemporarySite site;
         check_conflicts(site.path);
         check_not_found_conflicts(site_test::TemporarySite{}.path);
+        check_asset_conflicts(site_test::TemporarySite{}.path);
     }
     catch (const std::exception& error)
     {

@@ -14,4 +14,6 @@ export struct OutputPathLess
 };
 
 export bool is_windows_device_name(std::string_view segment);
+// The path is a raw relative filename. The expected extension includes the dot and is lowercase.
+export bool valid_output_path(std::string_view path, std::string_view extension);
 }

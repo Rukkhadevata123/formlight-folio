@@ -60,6 +60,52 @@ void republish(const fs::path& root)
             "a repeat build must restore a missing retained file and tolerate a missing stale file");
 }
 
+void republish_assets(const fs::path& root)
+{
+    const auto assets = root / "static/ui";
+    const auto output = root / "public";
+    const auto manifest = root / ".public.folio-manifest.json";
+    fs::create_directory(root / "content");
+    fs::create_directories(assets);
+    write_file(root / "theme.toml", "[assets]\nstylesheets = ['ui/main.css']\nscripts = ['ui/main.js']");
+    write_file(assets / "main.css", "abc");
+    write_file(assets / "main.js", "abc");
+    require(publish_site(root, output).has_value(), "asset publication failed");
+    const auto original = read_bytes(manifest);
+    const auto html = read_bytes(output / "index.html");
+    const auto old_css = output / "ui/main.ba7816bf8f01cfea.css";
+    const auto old_js = output / "ui/main.ba7816bf8f01cfea.js";
+    const auto new_js = output / "ui/main.e3b0c44298fc1c14.js";
+    const auto unmanaged = output / "ui/main.0123456789abcdef.css";
+    write_file(unmanaged, "mine");
+    write_file(assets / "main.css", "");
+    fs::remove(assets / "main.js");
+    const auto check_previous = [&] {
+        require(!publish_site(root, output), "expected a failed rebuild");
+        require(read_bytes(manifest) == original && read_bytes(output / "index.html") == html &&
+                read_bytes(old_css) == "abc" && read_bytes(old_js) == "abc" && read_bytes(output / "ui/main.css") == "abc",
+                "failed rebuild replaced the last successful output");
+    };
+    check_previous();
+    write_file(assets / "main.js", "");
+    write_file(new_js, "occupied");
+    check_previous();
+    require(read_bytes(new_js) == "occupied", "preflight modified an unmanaged script");
+    fs::remove(new_js);
+    require(publish_site(root, output).has_value(), "could not publish repaired assets");
+    const auto files = nlohmann::json::parse(read_bytes(manifest)).get<std::vector<std::string>>();
+    for (const auto* name : {"ui/main.css", "ui/main.js", "ui/main.e3b0c44298fc1c14.css", "ui/main.e3b0c44298fc1c14.js"})
+        require(std::ranges::count(files, name) == 1 && read_bytes(output / name).empty(), "incorrect asset manifest");
+    require(!fs::exists(old_css) && !fs::exists(old_js), "obsolete fingerprints survived");
+
+    fs::remove(root / "theme.toml");
+    fs::remove(assets / "main.css");
+    require(publish_site(root, output).has_value(), "could not remove the asset configuration");
+    require(!fs::exists(output / "ui/main.css") && !fs::exists(output / "ui/main.e3b0c44298fc1c14.css") &&
+            !fs::exists(new_js) && fs::exists(output / "ui/main.js") && read_bytes(unmanaged) == "mine" &&
+            !read_bytes(output / "index.html").contains("ui/main."), "asset cleanup changed unrelated files or kept stale URLs");
+}
+
 void check_failed_manifest_commit(const fs::path& root)
 {
     const auto assets = root / "static";
@@ -153,6 +199,7 @@ int main()
     try
     {
         republish(site_test::TemporarySite{}.path);
+        republish_assets(site_test::TemporarySite{}.path);
         check_failed_manifest_commit(site_test::TemporarySite{}.path);
         check_publication_lock(site_test::TemporarySite{}.path);
     }

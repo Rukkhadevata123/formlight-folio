@@ -5,6 +5,7 @@ module formlight.folio.site_config;
 import formlight.folio.config_file;
 import formlight.folio.content_urls;
 import formlight.folio.navigation_toml;
+import formlight.folio.output_path;
 import formlight.folio.toml_values;
 import std;
 
@@ -13,6 +14,41 @@ namespace formlight::folio
 namespace
 {
 using FieldResult = std::expected<void, SiteConfigError>;
+
+FieldResult read_assets(const ConfigFile& file, const toml::node& node, AssetConfig& assets)
+{
+    const auto* table = node.as_table();
+    if (!table)
+        return file.error_at(node.source().begin, "assets must be a table");
+
+    for (const auto& [key, value] : *table)
+    {
+        if (key != "stylesheets" && key != "scripts")
+            return file.error_at(key.source().begin, std::format("unknown theme configuration field: assets.{}", key.str()));
+        const auto* items = value.as_array();
+        if (!items)
+            return file.error_at(value.source().begin, std::format("assets.{} must be an array", key.str()));
+
+        const bool stylesheet = key == "stylesheets";
+        auto& paths = stylesheet ? assets.stylesheets : assets.scripts;
+        const std::string_view extension = stylesheet ? ".css" : ".js";
+        for (const auto& item : *items)
+        {
+            const auto* text = item.as_string();
+            const auto field = std::format("assets.{}[{}]", key.str(), paths.size());
+            if (!text || !valid_output_path(text->get(), extension))
+                return file.error_at(item.source().begin,
+                    std::format("{} must be a portable, unescaped {} path relative to static/", field, extension));
+            const auto& path = text->get();
+            if (path == "custom.css")
+                return file.error_at(item.source().begin, field + ": static/custom.css is already loaded automatically");
+            if (std::ranges::contains(paths, path))
+                return file.error_at(item.source().begin, std::format("{} duplicates '{}'", field, path));
+            paths.push_back(path);
+        }
+    }
+    return {};
+}
 
 FieldResult read_text(const ConfigFile& file, const toml::node& node, std::string_view field,
                       std::optional<std::string>& destination)
@@ -173,12 +209,17 @@ std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesys
     if (!file)
         return std::unexpected(std::move(file.error()));
 
-    static constexpr std::string_view sections[]{"brand", "hero", "profile", "sidebar", "footer"};
+    static constexpr std::string_view sections[]{"brand", "hero", "profile", "sidebar", "footer", "assets"};
     for (const auto& [key, node] : file->root)
         if (!std::ranges::contains(sections, key.str()))
             return file->error_at(key.source().begin, std::format("unknown theme configuration field: {}", key.str()));
 
     ThemeConfig theme;
+    if (const auto* node = file->root.get("assets"))
+    {
+        if (auto result = read_assets(*file, *node, theme.assets); !result)
+            return std::unexpected(std::move(result.error()));
+    }
     if (const auto* node = file->root.get("brand"))
     {
         if (auto result = read_brand(*file, *node, theme.brand); !result)

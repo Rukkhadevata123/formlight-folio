@@ -4,6 +4,39 @@ namespace
 {
 using namespace site_test;
 
+void theme_assets()
+{
+    const TemporarySite directory;
+    const auto& path = directory.path;
+    for (auto source : {"", "[assets]", "[assets]\nstylesheets = []\nscripts = []"})
+    {
+        write_config(path, source, "theme.toml");
+        const auto config = load_site_config(path);
+        require(config && config->theme.assets.stylesheets.empty() && config->theme.assets.scripts.empty(),
+                "empty asset lists should not opt in any files");
+    }
+    write_config(path, "[assets]\nstylesheets = ['样 式/first.CSS', 'other/custom.css']\n"
+                       "scripts = ['scripts/z.js', 'scripts/a.JS']", "theme.toml");
+    const auto config = load_site_config(path);
+    require(config && config->theme.assets.stylesheets == std::vector<std::string>{"样 式/first.CSS", "other/custom.css"} &&
+            config->theme.assets.scripts == std::vector<std::string>{"scripts/z.js", "scripts/a.JS"},
+            "expected ordered, unescaped file paths");
+
+    error_at(path, "assets = false", 1, 10, "assets must be a table", "theme.toml");
+    error_at(path, "[assets]\nscript = []", 2, 1, "assets.script", "theme.toml");
+    error_at(path, "[assets]\nscripts = 'a.js'", 2, 11, "assets.scripts must be an array", "theme.toml");
+    error_at(path, "[assets]\nstylesheets = [42]", 2, 16, "assets.stylesheets[0]", "theme.toml");
+    error_at(path, "[assets]\nstylesheets = ['custom.css']", 2, 16, "automatically", "theme.toml");
+    error_at(path, "[assets]\nstylesheets = ['a.css',\n 'a.css']", 3, 2, "assets.stylesheets[1] duplicates", "theme.toml");
+    error_at(path, "[assets]\nscripts = ['a.js', 'a.js']", 2, 20, "assets.scripts[1] duplicates", "theme.toml");
+    for (const auto* name : {"", "a.js", "/a.css", "a//b.css", "./a.css", "../a.css", "a/../b.css",
+                             "a/%2e%2e/b.css", "a\\b.css", "C:/a.css", "//cdn/a.css", "https://cdn/a.css",
+                             "file:style.css", "a.css?v=2", "a#b.css", "con.css", "dir./a.css"})
+        error_at(path, std::format("[assets]\nstylesheets = ['{}']", name), 2, 16, "assets.stylesheets[0]", "theme.toml");
+    for (const auto* name : {"a.css", "../b.js", "https://cdn/a.js", "a.js#part", "data:text/javascript,a.js"})
+        error_at(path, std::format("[assets]\nscripts = ['{}']", name), 2, 12, "assets.scripts[0]", "theme.toml");
+}
+
 void theme_brand()
 {
     const TemporarySite directory;
@@ -220,6 +253,7 @@ int main()
 {
     try
     {
+        theme_assets();
         theme_brand();
         theme_hero();
         hero_background();

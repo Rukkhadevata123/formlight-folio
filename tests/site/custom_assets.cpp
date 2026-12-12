@@ -6,6 +6,74 @@ namespace
 using namespace formlight::folio;
 using namespace site_test;
 
+void check_asset_snapshot(const fs::path& root)
+{
+    const auto source = root / "static";
+    const auto output = root / "public";
+    fs::create_directory(root / "content");
+    fs::create_directories(source / u8"样 式/nested");
+    fs::create_directories(source / "scripts");
+    fs::create_directory(source / "other");
+    write_file(root / "theme.toml", "[assets]\nstylesheets = ['样 式/nested/main.css', 'other/main.css']\n"
+                                    "scripts = ['scripts/lib.JS', 'scripts/empty.js']");
+    const auto css = source / u8"样 式/nested/main.css";
+    constexpr auto style = "@font-face{src:url(../font.woff2)}body{background:url(bg.svg)}";
+    write_file(css, style);
+    write_file(css.parent_path() / "bg.svg", "<svg/>");
+    write_file(source / u8"样 式/font.woff2", "font");
+    write_file(source / "other/main.css", "abc");
+    write_file(source / "scripts/lib.JS", "abc");
+    write_file(source / "scripts/empty.js", "");
+    write_file(source / "custom.js", "never loaded");
+    write_file(root / "content/post.md", "[Original](scripts/lib.JS) [Current](scripts/lib.ba7816bf8f01cfea.JS)");
+
+    const auto site = build_site_output(root);
+    require(site && site->pages.diagnostics.empty(), "both names should be valid link targets");
+    const auto config = load_site_config(root);
+    require(config && !build_site_pages({}, {}, *config), "the in-memory renderer cannot silently omit configured assets");
+    require(site->static_files == StaticFilePaths{"custom.js", "样 式/font.woff2", "样 式/nested/bg.svg"},
+            "only unlisted files should be copied from disk");
+    write_file(css, "changed");
+    fs::remove(source / "scripts/lib.JS");
+    require(publish_site(*site, output).has_value(), "could not publish prepared assets after an edit");
+    require(read_bytes(output / u8"样 式/nested/main.e6eb53cdeaff8899.css") == style &&
+            read_bytes(output / u8"样 式/nested/main.css") == style, "CSS references or snapshot changed");
+    require(read_bytes(output / "scripts/lib.JS") == "abc" && read_bytes(output / "scripts/lib.ba7816bf8f01cfea.JS") == "abc" &&
+            read_bytes(output / "scripts/empty.e3b0c44298fc1c14.js").empty() &&
+            read_bytes(output / "other/main.ba7816bf8f01cfea.css") == "abc", "incorrect script or stylesheet snapshot");
+    require(!read_bytes(output / "index.html").contains("custom.js") && read_bytes(output / "custom.js") == "never loaded",
+            "unlisted scripts must remain ordinary static files");
+}
+
+void check_missing_assets(const fs::path& root)
+{
+    const auto source = root / "static";
+    fs::create_directory(root / "content");
+    fs::create_directory(source);
+    write_file(source / "local.js", "abc");
+    fs::create_directory(source / "dir.js");
+    const auto reject = [&](std::string_view name) {
+        write_file(root / "theme.toml", std::format("assets.scripts = ['local.js', '{}']", name));
+        const SiteFileInputs inputs{.static_files = {std::string(name)}};
+        const auto result = build_site_output(root, {}, inputs);
+        require(!result, "expected a missing or invalid script");
+        const auto* error = std::get_if<std::string>(&result.error());
+        require(error && error->contains("assets.scripts[1]") && error->contains(name),
+                "missing script should identify its configuration entry and path");
+    };
+    reject("missing.js");
+    reject("Local.js");
+    reject("dir.js");
+#ifndef _WIN32
+    fs::create_directory(root / "outside");
+    write_file(root / "outside/script.js", "outside");
+    fs::create_symlink(root / "outside/script.js", source / "link.js");
+    fs::create_directory_symlink(root / "outside", source / "linked");
+    reject("link.js");
+    reject("linked/script.js");
+#endif
+}
+
 void check_pages(const fs::path& output, std::string_view stylesheet, std::string_view icon, std::string_view root)
 {
     using namespace std::string_view_literals;
@@ -98,6 +166,16 @@ void check_republication(const fs::path& site)
     check_pages(output, {}, {}, "/blog/");
 #endif
     require(read_bytes(output / "Custom.CSS") == "abc", "original static filename missing");
+
+    write_file(site / "theme.toml", "assets.stylesheets = ['Custom.CSS']");
+#ifdef _WIN32
+    const auto duplicate = build_site_output(site);
+    require(!duplicate && std::get<std::string>(duplicate.error()).contains("already loaded automatically"),
+            "the automatic Windows alias cannot also be listed explicitly");
+#else
+    publish();
+    check_pages(output, "Custom.ba7816bf8f01cfea.CSS", {}, "/blog/");
+#endif
 }
 }
 
@@ -106,6 +184,8 @@ int main()
     try
     {
         check_republication(site_test::TemporarySite{}.path);
+        check_asset_snapshot(site_test::TemporarySite{}.path);
+        check_missing_assets(site_test::TemporarySite{}.path);
     }
     catch (const std::exception& error)
     {

@@ -128,12 +128,14 @@ std::expected<SitePages, SitePageError> build_site_pages(
     std::span<const ArticleSource> sources, const SiteBuildOptions& options, const SiteConfig& config,
     const SiteFileInputs& files)
 {
+    if (!config.theme.assets.stylesheets.empty() || !config.theme.assets.scripts.empty())
+        return std::unexpected("Use build_site_output to load configured assets from static/");
     return render_site_pages(sources, options, config, files, {});
 }
 
 std::expected<SitePages, SitePageError> render_site_pages(
     std::span<const ArticleSource> sources, const SiteBuildOptions& options, SiteConfig config,
-    const SiteFileInputs& files, std::optional<FingerprintedFile> custom_stylesheet)
+    const SiteFileInputs& files, std::vector<SiteAsset> custom_assets)
 {
     if (options.url_override)
         config.url = options.url_override;
@@ -163,7 +165,7 @@ std::expected<SitePages, SitePageError> render_site_pages(
     for (const auto& [source, entry, content] : pages)
         documents.push_back({entry.page->title, content.search_text, entry.sort_href, entry.page->tags});
     SitePages result;
-    result.custom_stylesheet = std::move(custom_stylesheet);
+    result.custom_assets = std::move(custom_assets);
     result.search_index = make_search_index(std::move(documents));
 
     const auto ordered = order_articles(pages);
@@ -173,7 +175,7 @@ std::expected<SitePages, SitePageError> render_site_pages(
     const PageContext context{
         .site = config, .routes = routes, .search_index_path = result.search_index.path,
         .feed_path = publish_metadata ? feed_path : "",
-        .custom_stylesheet_path = result.custom_stylesheet ? std::string_view(result.custom_stylesheet->path) : "",
+        .custom_assets = result.custom_assets,
         .favicon_path = find_static_file(files.static_files, "favicon.svg"),
     };
 
