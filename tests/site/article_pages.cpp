@@ -154,6 +154,39 @@ bool check_page_headers()
     return true;
 }
 
+bool check_article_styles()
+{
+    const ArticleSource sources[]{
+        {"entry.md", "+++\nstyle = 'journal'\ntags = ['Field']\n+++\n# Entry\n\n## Notes"},
+        {"plain.md", "# Plain"},
+        {"about.md", "+++\narticle = false\nstyle = 'About_2'\n+++"}
+    };
+    const auto site = build_site_pages(sources);
+    if (!site)
+        return false;
+    for (const auto& [path, html] : site->html_by_path)
+    {
+        const auto first = html.find("data-style=");
+        if (path == "entry.html" || path == "about.html")
+        {
+            const auto name = path == "entry.html" ? "journal" : "About_2";
+            const auto tag = std::format(R"(<article data-folio="article" data-style="{}">)", name);
+            if (!html.contains(tag) || first != html.rfind("data-style="))
+                return false;
+        }
+        else if (first != html.npos)
+        {
+            std::cerr << "Unexpected article style on " << path << '\n';
+            return false;
+        }
+    }
+    const auto& pages = site->html_by_path;
+    const auto& plain = pages.at("plain.html");
+    return plain.contains(R"(<article data-folio="article">)") && plain.contains(R"(data-folio="prose")") &&
+           !plain.contains(R"(data-folio="toc")") && pages.at("about.html").contains(R"(<body data-folio-page="article">)") &&
+           pages.at("404.html").contains(R"(<body data-folio-page="404">)");
+}
+
 bool check_input_errors()
 {
     std::array sources{ArticleSource{"one.md", ""}, ArticleSource{"two.md", "+++\nurl = 'one.html'\n+++\n"}};
@@ -175,5 +208,5 @@ bool check_input_errors()
 
 int main()
 {
-    return check_order_and_drafts() && check_page_headers() && check_input_errors() ? 0 : 1;
+    return check_order_and_drafts() && check_page_headers() && check_article_styles() && check_input_errors() ? 0 : 1;
 }

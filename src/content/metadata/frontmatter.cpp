@@ -20,6 +20,14 @@ FrontmatterError field_error(std::string_view path, std::string_view header, tom
     return {std::string(path), std::size_t(pos.line) + 1, column, std::string(message)};
 }
 
+bool valid_style_name(std::string_view name)
+{
+    const auto letter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
+    return !name.empty() && letter(name.front()) && std::ranges::all_of(name.substr(1), [letter](char c) {
+        return letter(c) || (c >= '0' && c <= '9') || c == '-' || c == '_';
+    });
+}
+
 std::expected<std::string, FrontmatterError>
 read_output_path(const toml::node& node, std::string_view source_path, std::string_view header)
 {
@@ -113,6 +121,14 @@ std::expected<ArticleFrontmatter, FrontmatterError> read_frontmatter(std::string
             if (!result.share_image)
                 return std::unexpected(field_error(source_path, header, table.at("share_image").source().begin,
                     "share_image must be a site-relative path or HTTP(S) URL without credentials or a fragment"));
+        }
+        if (const auto* style = table.get("style"))
+        {
+            const auto* name = style->as_string();
+            if (!name || !valid_style_name(name->get()))
+                return std::unexpected(field_error(source_path, header, style->source().begin,
+                    "style must be a string matching [A-Za-z][A-Za-z0-9_-]*"));
+            result.style = name->get();
         }
         if (const auto* title = table.get("title"))
         {

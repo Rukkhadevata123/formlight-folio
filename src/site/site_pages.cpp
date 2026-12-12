@@ -36,7 +36,7 @@ HtmlWriter not_found_html(const PageContext& context, std::string root, const Ar
     head.noindex = true;
     const auto title = std::format("404 · 页面未找到 — {}", context.site.title);
     HtmlWriter out;
-    render_not_found(out, page, {head, title, {}, {}, "not-found-shell"});
+    render_not_found(out, page, {head, title, {}, {}, "not-found-shell", "404"});
     return out;
 }
 
@@ -94,7 +94,8 @@ std::string render_article(const ListedArticle& entry, MarkdownContent content,
     Post post{.title = metadata.title, .html_content = std::move(content.body_html),
               .sidebar = archives.article_sidebar(entry, context),
               .terms = archives.links(metadata, metadata.output_path), .title_html = std::move(content.title_html),
-              .description = metadata.description.value_or(""), .draft = metadata.draft,
+              .description = metadata.description.value_or(""), .style = metadata.style.value_or(""),
+              .draft = metadata.draft,
               .head = std::move(head), .navigation = archives.post_navigation(entry)};
     for (const auto& asset : theme_assets())
         if (asset.kind == ThemeAssetKind::content_script)

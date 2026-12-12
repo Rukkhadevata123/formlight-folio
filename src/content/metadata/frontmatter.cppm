@@ -19,6 +19,7 @@ export struct ArticleFrontmatter
     bool star = false;
     std::optional<std::string> description;
     std::optional<std::string> share_image;
+    std::optional<std::string> style;
     License license{};
 };
 

@@ -9,16 +9,20 @@ using namespace formlight::folio;
 void check_page(std::string_view html, std::initializer_list<std::string_view> cards,
                 std::string_view previous, std::string_view next)
 {
+    require(html.contains(R"(<body data-folio-page="home">)") && html.contains(R"(data-folio="feed")") &&
+            html.contains("data-home-feed") && html.contains("data-page-content data-page="),
+            "home and feed hooks must coexist with pagination");
     std::string_view rest = html;
     constexpr std::string_view link = "<h3><a href=\"";
     for (auto href : cards)
     {
+        const auto card = rest.find(R"(data-folio="card")");
         const auto at = rest.find(link);
-        require(at != rest.npos, "missing article card");
+        require(at != rest.npos && card < at, "missing article card or styling hook");
         rest.remove_prefix(at + link.size());
         require(rest.substr(0, rest.find('"')) == href, std::format("expected article card linking to {}", href));
     }
-    require(!rest.contains(link), "unexpected article on this page");
+    require(!rest.contains(link) && !rest.contains(R"(data-folio="card")"), "unexpected article on this page");
     for (const auto& [rel, href] : {std::pair{"prev", previous}, {"next", next}})
     {
         const auto attr = std::format("rel=\"{}\"", rel);
@@ -39,6 +43,8 @@ void check_listing(const fs::path& root)
     require(initial.has_value(), "empty listing failed");
     const auto& empty = initial->pages.html_by_path.at("index.html");
     check_page(empty, {}, {}, {});
+    require(!empty.contains(R"(data-folio="hero")") && !empty.contains(R"(data-folio="sidebar")"),
+            "absent home components must not emit styling hooks");
     require(empty.contains("还没有文章。") && empty.contains("home-grid without-profile") &&
             empty.contains("page-heading") && !empty.contains("home-sidebar"), "incorrect unconfigured home layout");
 
@@ -63,6 +69,11 @@ links = [{ text = 'Read', link = 'latest.md?q=1#part' }]
     check_page(first, {"./%E4%B9%A6/a%20b.html", "./abc.html"}, {}, "./page/2.html");
     check_page(middle, {"../old.html", "../a.html"}, "../index.html", "./3.html");
     check_page(pages.at("page/3.html"), {"../z.html"}, "./2.html", {});
+    for (const auto* name : {"header", "hero", "sidebar", "footer"})
+    {
+        const auto hook = std::format(R"(data-folio="{}")", name);
+        require(first.contains(hook) && middle.contains(hook), "missing home component " + hook);
+    }
     for (auto text : {"★ 精选", "开发", "#C++", "&lt;A &amp; B&gt;", "A &amp; B</p>", "1 min", "is-compact",
                       "is-featured", "datetime=\"2025-02-01\"", "<svg width=\"13\""})
         require(first.contains(text), std::format("missing card detail: {}", text));

@@ -33,7 +33,7 @@ bool defaults(std::string_view source, std::size_t expected_offset)
 {
     const auto article = read_frontmatter(page, source);
     if (article && article->title == "getting.started" && article->output_path == "notes/getting.started.html" &&
-        article->body_offset == expected_offset)
+        article->body_offset == expected_offset && !article->style)
         return true;
     std::cerr << "Unexpected default metadata or body offset for [" << source << "]\n";
     return false;
@@ -53,6 +53,21 @@ bool error_at(std::string_view source, std::size_t line, std::size_t column, std
         return true;
     std::cerr << error.source_path << '(' << error.line << ',' << error.column << "): " << error.message << '\n';
     return false;
+}
+
+bool article_styles()
+{
+    for (const auto* name : {"a", "journal", "Field_notes-2"})
+    {
+        const auto article = read_frontmatter(page, std::format("+++\nstyle = '{}'\n+++\n", name));
+        if (!article || article->style != name)
+            return false;
+    }
+    for (const auto* invalid : {"false", "42", "[]", "''", "' journal'", "'journal '", "'two words'", "'2notes'",
+                                "'-note'", "'a.b'", "'../theme'", "'日志'", "'a\" hidden=\"b'", R"("a\nb")"})
+        if (!error_at(std::format("\xef\xbb\xbf+++\r\ntitle = '📖'\r\n  style = {}\r\n+++", invalid), 3, 11, "style"))
+            return false;
+    return true;
 }
 
 bool dates_match(std::string_view fields, std::optional<std::chrono::year_month_day> date,
@@ -200,7 +215,7 @@ bool article_licenses()
 
 int main()
 {
-    if (!article_dates() || !article_names() || !article_flags() ||
+    if (!article_styles() || !article_dates() || !article_names() || !article_flags() ||
         !sharing_metadata() || !article_licenses())
         return 1;
     for (auto newline : {"\n", "\r\n", "\r"})

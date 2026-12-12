@@ -44,7 +44,7 @@
     <script src="@(href)" defer></script>
     @endfor
 </head>
-<body>
+<body data-folio-page="@(post.page_type)">
 <div class="reading-progress" data-reading-progress aria-hidden="true"></div>
 @include(header, post.head.header)
 @if (!post.head.search_index_href.empty())
@@ -56,7 +56,7 @@
 <button type="button" class="back-to-top" data-back-to-top aria-label="回到顶部" title="回到顶部" hidden>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
 </button>
-<footer class="site-footer">
+<footer class="site-footer" data-folio="footer">
     @if (!post.head.footer_text.empty())
     <span>@(post.head.footer_text)</span>
     @endif

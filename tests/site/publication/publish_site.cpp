@@ -57,7 +57,7 @@ void check_publication(const fs::path& root)
     const auto live = read_bytes(preview / "entry.html");
     const auto formal = read_bytes(output / "entry.html");
     const auto article = [](std::string_view html) {
-        const auto start = html.find("<article>");
+        const auto start = html.find(R"(<article data-folio="article">)");
         const auto end = html.find("</article>", start);
         require(end != html.npos, "missing published article");
         return html.substr(start, end - start);

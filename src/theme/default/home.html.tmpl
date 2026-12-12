@@ -20,7 +20,7 @@
     @if (!post.sidebar.empty())
     <div class="home-grid">
     @endif
-        <section class="home-feed" data-home-feed aria-labelledby="rf-articles-title" tabindex="-1">
+        <section class="home-feed" data-folio="feed" data-home-feed aria-labelledby="rf-articles-title" tabindex="-1">
             <div data-page-content data-page="@(post.current)" aria-busy="false">
                 @if (post.cards.empty())
                 <p class="card empty-state">还没有文章。</p>

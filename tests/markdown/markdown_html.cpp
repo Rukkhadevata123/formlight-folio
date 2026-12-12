@@ -15,7 +15,7 @@ bool matches_body(std::string_view source, std::size_t offset, std::string_view 
     HtmlWriter page;
     render_post(page, post);
 
-    constexpr std::string_view opening = "<div id=\"article-body\" class=\"article-body\">";
+    constexpr std::string_view opening = R"(<div id="article-body" class="article-body" data-folio="prose">)";
     const auto start = page.view().find(opening);
     if (start != page.view().npos)
     {

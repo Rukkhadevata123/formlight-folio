@@ -1,0 +1,48 @@
+@media screen {
+    [data-folio-page="home"] [data-folio="hero"] {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background: linear-gradient(115deg, var(--md-primary-container), var(--md-surface-lowest));
+        border-radius: var(--shape-xl);
+    }
+
+    [data-folio-page="home"] [data-folio="feed"] [data-folio="card"] {
+        border-inline-start-color: var(--md-tertiary);
+    }
+
+    [data-folio-page="article"] [data-folio="toc"] {
+        font-size: .9rem;
+    }
+
+    [data-folio="article"][data-style="journal"] [data-folio="prose"] {
+        font-size: 1.0625rem;
+        line-height: 2;
+        letter-spacing: .03em;
+    }
+
+    [data-folio="article"][data-style="journal"] [data-folio="prose"] h2 {
+        color: var(--md-primary);
+        border-block-end: 0;
+    }
+}
+
+/* Keep the illustration clear of the text on narrow screens. */
+@media screen and (width >= 900px) {
+    [data-folio="hero"]::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 0 48%;
+        z-index: -1;
+        --bank: color-mix(in srgb, var(--md-primary) 55%, var(--md-surface));
+        --hills: color-mix(in srgb, var(--md-primary) 25%, var(--md-surface));
+        background:
+            radial-gradient(ellipse 72% 52% at 108% 116%, var(--bank) 99%, transparent 100%),
+            radial-gradient(ellipse 61% 44% at 4% 109%, var(--bank) 99%, transparent 100%),
+            linear-gradient(transparent 61%, var(--md-primary-container) 61%, var(--md-surface-lowest)),
+            radial-gradient(ellipse 58% 56% at 91% 93%, var(--hills) 99%, transparent 100%),
+            radial-gradient(ellipse 51% 42% at 19% 86%, var(--hills) 99%, transparent 100%),
+            radial-gradient(circle at 55% 39%, #ed9067 0 44px, transparent 45px);
+        mask-image: linear-gradient(to right, transparent, black 35%);
+    }
+}

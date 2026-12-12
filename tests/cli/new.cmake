@@ -43,3 +43,28 @@ file(READ "${root}/occupied/.keep" data)
 if(NOT entries STREQUAL ".keep" OR NOT data STREQUAL "existing data")
     message(FATAL_ERROR "Failed initialization changed an occupied directory")
 endif()
+
+# Build both documented examples with the same generator.
+set(examples "${CMAKE_CURRENT_LIST_DIR}/../../examples/styles")
+file(COPY_FILE "${examples}/custom.css" "${site}/static/custom.css")
+run("${site}" 0 build --strict-links)
+file(READ "${site}/public/index.html" home)
+if(NOT home MATCHES "custom[.][0-9a-f]+[.]css" OR NOT home MATCHES "data-folio=\"card\"")
+    message(FATAL_ERROR "The single-file example needs the custom stylesheet and a styled card")
+endif()
+
+set(journal "${root}/journal")
+run("${root}" 0 new journal)
+foreach(path IN ITEMS folio.toml theme.toml content/hello.md content/walk.md)
+    file(COPY_FILE "${examples}/journal/${path}" "${journal}/${path}")
+endforeach()
+file(COPY "${examples}/journal/static/styles" DESTINATION "${journal}/static")
+run("${journal}" 0 build --strict-links)
+file(READ "${journal}/public/page/2.html" second)
+file(READ "${journal}/public/hello.html" styled)
+file(READ "${journal}/public/walk.html" plain)
+if(NOT second MATCHES "[.][.]/styles/site[.][0-9a-f]+[.]css" OR
+   NOT second MATCHES "[.][.]/styles/journal[.][0-9a-f]+[.]css" OR
+   NOT styled MATCHES "data-style=\"journal\"" OR plain MATCHES "data-style=")
+    message(FATAL_ERROR "Unexpected journal example stylesheet links or article style")
+endif()

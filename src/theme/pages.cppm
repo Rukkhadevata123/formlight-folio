@@ -91,6 +91,7 @@ export struct Post
     ArticleTerms terms{};
     HtmlFragment title_html{};
     std::string description{};
+    std::string style{};
     std::string publication_date{};
     std::string updated_date{};
     std::string reading_minutes{};
@@ -110,6 +111,7 @@ export struct PageLayout
     std::string_view share_title;
     std::string_view description;
     std::string_view css_class;
+    std::string_view page_type;
 };
 
 export struct ArticleCard

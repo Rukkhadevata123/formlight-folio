@@ -43,5 +43,17 @@ int main(int argc, char* argv[])
 
     post.sidebar = {};
     post.terms.tags = {{"C++", "./cpp.html"}, {"<em>A & B</em>", "./tags.html?q=1&b=2"}, {"C++", "./cpp.html"}};
-    return matches_page(post, directory / "with-tags.html") ? 0 : 1;
+    if (!matches_page(post, directory / "with-tags.html"))
+        return 1;
+
+    // Direct render callers can bypass frontmatter validation. Attribute values must still be escaped.
+    post.style = R"(ink" data-extra="<&>)";
+    HtmlWriter out;
+    render_post(out, post);
+    if (!out.view().contains(R"(<article data-folio="article" data-style="ink&quot; data-extra=&quot;&lt;&amp;&gt;">)"))
+    {
+        std::cerr << "The article style was not escaped as one attribute\n";
+        return 1;
+    }
+    return 0;
 }

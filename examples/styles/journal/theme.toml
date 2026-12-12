@@ -1,0 +1,8 @@
+footer = "渡口手记 · 江边散步记录"
+
+[hero]
+title = "江岸的傍晚"
+description = "沿着堤岸慢慢走，记下风向、船声和亮灯的时间。"
+
+[assets]
+stylesheets = ["styles/site.css", "styles/journal.css"]

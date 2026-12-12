@@ -114,7 +114,7 @@ void render_home_pages(ListingOutput output, ArticleList articles,
         const auto title = i == 0 ? context.site.title : std::format("{} — 第 {} 页", context.site.title, i + 1);
         const auto head = context.page_head(path, "website");
         HtmlWriter out;
-        render_home(out, home, {head, title, title, home.description, "home-page"});
+        render_home(out, home, {head, title, title, home.description, "home-page", "home"});
         output.add(path, std::move(out));
     }
 }

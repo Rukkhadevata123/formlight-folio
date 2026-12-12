@@ -61,6 +61,10 @@ void check_browsing(const fs::path& root)
                              "./posts/deep/one.html", "./two.html"});
     require(!tags.contains(">Other "), "ordinary page leaked into the tag index");
     const auto& detail = pages.at(std::string(cpp_tag));
+    for (const auto* index : {&years, &categories, &tags})
+        require(index->contains(R"(<body data-folio-page="archive">)"), "missing archive page hook");
+    require(detail.contains(R"(<body data-folio-page="tag-detail">)") && detail.contains(R"(data-folio="card")") &&
+            !detail.contains(R"(data-folio="feed")"), "tag detail should share cards but not the home feed");
     contains_in_order(detail, {"../index.html", "../tags.html", "<h1>标签：C++</h1>", "../archives.html", "2 篇",
                                "../posts/deep/one.html", "../two.html"});
 

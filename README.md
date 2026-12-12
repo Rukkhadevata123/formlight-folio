@@ -16,7 +16,9 @@ folio dev
 
 ## 自定义样式和脚本
 
-只改样式时，新建 `static/custom.css` 即可。使用当前开发版（计划随 2.0.0 发布）时，还可以把多个本地文件放在 `static/` 下，在站点根目录的 `theme.toml` 中列出加载顺序。
+只改样式时，新建 `static/custom.css` 即可。使用当前开发版（计划随 2.0.0 发布）时，可以通过 `data-folio` 选择组件、`data-folio-page` 限定页面，或用文章头的 `style = "journal"` 单独调整一篇文章。参见[样式指南和两套可运行示例](examples/styles/README.md)。
+
+多个本地文件放在 `static/` 下，在站点根目录的 `theme.toml` 中列出加载顺序。
 
 ```toml
 [assets]

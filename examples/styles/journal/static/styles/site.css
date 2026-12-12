@@ -1,0 +1,29 @@
+:root {
+    --content-max: 1200px;
+    --gutter: clamp(1rem, 3vw, 2rem);
+    --font-heading: Georgia, "Songti SC", "SimSun", serif;
+    --shape-lg: 12px;
+    --shape-xl: 16px;
+}
+
+@media screen {
+    [data-folio="header"] {
+        --shape-full: 10px;
+        letter-spacing: .04em;
+    }
+
+    [data-folio="card"] {
+        border-inline-start: 4px solid var(--md-primary);
+        box-shadow: none;
+    }
+
+    [data-folio="sidebar"] {
+        --shape-lg: 8px;
+        --shape-sm: 6px;
+        font-size: .9rem;
+    }
+
+    [data-folio="footer"] {
+        border-block-start: 1px solid var(--md-outline-variant);
+    }
+}

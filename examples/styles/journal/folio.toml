@@ -1,0 +1,9 @@
+navigation = [
+    { text = "首页", link = "/" },
+    { text = "手记", link = "hello.md" },
+    { text = "路线", link = "walk.md" },
+]
+
+[site]
+title = "渡口手记"
+page_size = 1

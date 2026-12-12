@@ -155,7 +155,7 @@ void render_detail(HtmlWriter& out, std::string_view name, const ArchiveGroup& g
 
     const auto title = std::format("标签：{} — {}", name, context.site.title);
     const auto head = context.page_head(path, "website");
-    render_tag(out, page, {head, title, title, {}, "archive-shell tag-detail"});
+    render_tag(out, page, {head, title, title, {}, "archive-shell tag-detail", "tag-detail"});
 }
 }
 
@@ -168,7 +168,7 @@ void render_archive_pages(ListingOutput output, const Archives& archives, const 
         const auto title = std::format("{} — {}", heading, context.site.title);
         const auto head = context.page_head(path, "website");
         HtmlWriter out;
-        render_archive(out, page, {head, title, title, {}, css});
+        render_archive(out, page, {head, title, title, {}, css, "archive"});
         output.add(path, std::move(out));
     };
     if (!archives.articles.empty())

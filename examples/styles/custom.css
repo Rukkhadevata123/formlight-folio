@@ -1,0 +1,18 @@
+@media screen {
+    [data-folio="header"] {
+        --shape-full: 12px;
+    }
+
+    [data-folio="card"] {
+        border-inline-start: 4px solid var(--md-primary);
+    }
+
+    [data-folio="sidebar"] {
+        border-inline-start: 2px solid var(--md-outline);
+        padding-inline-start: 1rem;
+    }
+
+    [data-folio="prose"] {
+        line-height: 2;
+    }
+}

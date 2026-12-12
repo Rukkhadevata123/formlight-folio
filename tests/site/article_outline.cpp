@@ -24,6 +24,11 @@ int main()
                           "href=\"./guide.html?q=1#part\" aria-current=\"page\"", "未分类", "未命名标题",
                           "class=\"level-3\" href=\"#%E5%AE%89%E8%A3%85-2\""})
             require(guide.contains(text), std::format("missing outline markup: {}", text));
+        for (const auto* name : {"sidebar", "toc"})
+        {
+            const auto hook = std::format(R"(data-folio="{}")", name);
+            require(guide.find(hook) != guide.rfind(hook), "both desktop and mobile outlines need styling hooks");
+        }
         require(!guide.contains("sidebar-draft"), "formal sidebar exposed a draft");
         const auto& about = pages->html_by_path.at("about.html");
         require(about.contains("without-toc") && !about.contains("sidebar-category\" open"),

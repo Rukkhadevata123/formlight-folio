@@ -1,4 +1,9 @@
-<article>
+@if (post.style.empty())
+<article data-folio="article">
+@endif
+@if (!post.style.empty())
+<article data-folio="article" data-style="@(post.style)">
+@endif
     <header class="article-header">
         <div class="article-tools">
             <nav class="breadcrumb" aria-label="站点导航">
@@ -60,12 +65,12 @@
         @endif
     </header>
     @if (!post.toc.empty())
-    <details class="mobile-toc">
+    <details class="mobile-toc" data-folio="toc">
         <summary><span>此页内容</span><span class="toc-current" aria-hidden="true"></span></summary>
         @include(toc, post)
     </details>
     @endif
-    <div id="article-body" class="article-body">@raw(post.html_content)</div>
+    <div id="article-body" class="article-body" data-folio="prose">@raw(post.html_content)</div>
     @if (!post.license_name.empty())
     <footer class="article-license" aria-label="文章许可">
         <span>本文许可：</span>

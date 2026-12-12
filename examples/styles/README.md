@@ -1,0 +1,119 @@
+# 用 CSS 定制内置主题
+
+从 2.0.0 起，站点可以用 `data-folio` 选组件、用 `data-folio-page` 选页面、用文章头中的 `style` 区分文章。改 CSS、TOML 和 Markdown 后，运行同一个 `folio` 即可看到结果，无需重新编译模板。
+
+## 先试一份样式表
+
+把 [custom.css](custom.css) 放到站点的 `static/custom.css`。首页卡片会多一条强调色侧边线，顶栏按钮的圆角变小，侧栏和正文的间距也会变化。这个示例只用公开的组件属性和主题变量。
+
+在仓库根目录用 PowerShell 运行下列命令。示例使用两个新目录，请保留自己的站点配置。若使用发行包，把 `$folio` 改成解压后的程序路径。
+
+```powershell
+$folio = (Resolve-Path -LiteralPath build/release-win/folio.exe).Path
+& $folio new artifacts/demo-single
+Copy-Item -LiteralPath examples/styles/custom.css -Destination artifacts/demo-single/static/custom.css
+& $folio build --site artifacts/demo-single --strict-links
+& $folio preview --site artifacts/demo-single --port 8080
+```
+
+访问 <http://127.0.0.1:8080/>，打开第一篇文章，检查正文行距。用 Ctrl+C 结束预览。
+
+## 拆成多份样式表
+
+[渡口手记](journal/)包含两篇文章，每页显示一篇。[site.css](journal/static/styles/site.css) 设置全站宽度、字体、卡片和导航，[journal.css](journal/static/styles/journal.css) 单独处理首页横幅、文章目录和日记正文。[theme.toml](journal/theme.toml) 按下列顺序引入它们。
+
+```toml
+[assets]
+stylesheets = ["styles/site.css", "styles/journal.css"]
+```
+
+在同一个终端运行以下命令。复制操作会替换新建示例站的默认配置和欢迎文章。
+
+```powershell
+& $folio new artifacts/demo-journal
+Copy-Item -Path examples/styles/journal/* -Destination artifacts/demo-journal -Recurse -Force
+& $folio build --site artifacts/demo-journal --strict-links
+& $folio preview --site artifacts/demo-journal --port 8081
+```
+
+打开 <http://127.0.0.1:8081/>。首页翻页再后退，两页卡片都应保留相同的侧边线。点开「渡口」标签，标签详情页的卡片使用另一种颜色。比较[最后一班渡船](journal/content/hello.md)和[从老桥走到码头](journal/content/walk.md)，只有前者采用日记排版。停止预览后可运行 `& $folio dev --site artifacts/demo-journal`，边改样式边看效果。
+
+## 选择组件和页面
+
+下表的名称用于属性选择器，例如 `[data-folio="card"]`。模板内部类名和脚本使用的 `data-page`、`data-toc` 等属性可能随实现调整。没有渲染的可选组件不会留下占位元素。
+
+| `data-folio` | 作用范围 |
+| --- | --- |
+| `header` | 全站顶栏，包含桌面和移动导航 |
+| `hero` | 配置了 `[hero]` 的首页横幅 |
+| `feed` | 首页文章列表和分页区。翻页时保留此区域，替换里面的内容 |
+| `card` | 首页和标签详情页的单篇文章卡片 |
+| `sidebar` | 首页侧栏，或文章页的桌面侧栏和移动折叠菜单 |
+| `article` | Markdown 页的文章主体，含标题、元数据、正文及可选许可 |
+| `prose` | 文章正文，不含文章标题和元数据 |
+| `toc` | 有目录时的桌面目录和移动折叠目录 |
+| `footer` | 站点页脚，文章许可单独显示 |
+
+文章的侧栏和目录可能各有两个元素，视口宽度决定显示哪一个。自定义时保留原来的显示规则和键盘焦点提示。只想改变颜色、字体或间距时，避免覆盖 `display` 和 `outline`。
+
+| `body` 的 `data-folio-page` | 页面 |
+| --- | --- |
+| `home` | 首页及后续分页 |
+| `article` | 由 Markdown 渲染的文章和 `article = false` 普通页面 |
+| `archive` | 年份、分类、标签索引 |
+| `tag-detail` | 单个标签的文章列表 |
+| `404` | 未找到页面 |
+
+只改首页卡片时，把页面选择器放在组件前面。
+
+```css
+[data-folio-page="home"] [data-folio="card"] {
+    border-inline-start: 4px solid var(--md-tertiary);
+}
+```
+
+## 只改选中的文章
+
+在 Markdown 开头的 TOML 中写入 `style`。有 `[license]` 等表时，把它放在第一个表头之前。
+
+```markdown
++++
+title = "最后一班渡船"
+style = "journal"
++++
+
+## 开船之前
+```
+
+名称区分大小写，以英文字母开头，后面可用英文字母、数字、连字符和下划线。省略字段时没有 `data-style` 属性。空字符串、空格、路径或 CSS 声明会触发带行列的构建错误。
+
+`style` 只给当前页的 `<article>` 添加 `data-style="journal"`。同名样式表不会自动加载，首页、标签卡片和相邻文章也不会继承它。把以下规则放入已加载的 CSS 即可。
+
+```css
+[data-folio="article"][data-style="journal"] [data-folio="prose"] {
+    font-size: 1.0625rem;
+    line-height: 2;
+}
+```
+
+## 变量与覆盖顺序
+
+全站变量放在 `:root`，单个组件的调整可写在相应的 `[data-folio]` 选择器里。下表列出常用默认值。[变量参考和旧名称迁移表](../../src/theme/default/styles/README.md)提供完整的字体回退顺序和颜色对应关系。
+
+| 变量 | 默认值、单位和用途 |
+| --- | --- |
+| `--font-body`、`--font-heading` | 正文字体栈优先苹方、冬青黑体和微软雅黑 UI，标题默认跟随正文 |
+| `--font-mono` | 等宽字体栈，优先使用本机 GoogleSansCode，回退到 Cascadia Code 等字体 |
+| `--content-max`、`--gutter` | 内容最大宽度 `1380px`，两侧各留 `1.5rem`，可使用 CSS 长度 |
+| `--shape-xs`、`--shape-sm`、`--shape-md`、`--shape-lg`、`--shape-xl`、`--shape-full` | 圆角半径依次为 `8px`、`12px`、`16px`、`24px`、`28px`、`9999px` |
+| `--seed-h`、`--seed-c`、`--tert-h` | 默认配色 `atri` 的主色相、色度和第三色相分别为 `256`、`0.165`、`350`。色相以度计，色度无单位 |
+| `--md-primary`、`--md-tertiary`、`--md-on-surface` | 强调色、辅助强调色和正文颜色。随配色和明暗模式变化，默认公式见[浅色](../../src/theme/default/styles/main/tokens.css.in)和[深色](../../src/theme/default/styles/main/dark.css.inc) |
+
+内置样式先加载，然后按 `assets.stylesheets` 的声明顺序加载站点样式，最后加载根目录 `static/custom.css`。同一来源、层和重要性下，选择器优先级相同时后写的规则胜出。例如 `:root[data-seed="atri"]` 比单独的 `:root` 优先级高。调整色相时在根元素上覆盖，让依赖它的其他颜色一起重新计算。只在屏幕上生效的规则可放进 `@media screen`，避免影响打印。
+
+## 字体、脚本与调试
+
+- `theme.toml` 中的资源路径从 `static/` 起算。CSS 的 `url()` 从样式表所在目录起算。构建生成的指纹文件仍在同一目录，路径中的中文和空格可直接写入带引号的 URL。
+- 例如字体位于 `static/fonts/reading.woff2`，在 `static/styles/site.css` 中写 `url("../fonts/reading.woff2")`，在 `static/custom.css` 中写 `url("fonts/reading.woff2")`。用 `@font-face` 注册字体后再把族名放到 `--font-body` 等变量的字体栈首位。
+- 只有 `[assets]` 下的 `scripts = ["scripts/custom.js"]` 等显式条目会作为站点脚本执行。它们能读取和修改页面及同源数据，只启用你信任的脚本。`defer` 脚本按内置全局、站点列表、文章专用的次序执行。首页局部翻页不会重新执行脚本，卡片交互可在 `[data-folio="feed"]` 上使用事件委托。
+- 样式未生效时，先检查 `folio dev` 是否成功重建。失败时浏览器保留上一版。然后在开发者工具中核对页面和组件属性、被覆盖的规则与计算值，最后在网络面板检查带指纹的 CSS、字体和图片请求。
