@@ -98,17 +98,19 @@
     overflow: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
-    .image-dialog[open] {
-        animation: rf-disclose var(--duration-open) ease-out;
-    }
-    .image-dialog[open]::backdrop {
-        animation: rf-fade-in var(--duration-open) ease-out;
-    }
-    .image-dialog[open].is-closing {
-        animation: rf-image-close var(--duration-close) ease-in forwards;
-    }
-    .image-dialog[open].is-closing::backdrop {
-        animation: rf-fade-out var(--duration-close) ease-in forwards;
+    :where(html:not(.motion-off)) {
+        .image-dialog[open] {
+            animation: rf-disclose var(--duration-open) ease-out;
+        }
+        .image-dialog[open]::backdrop {
+            animation: rf-fade-in var(--duration-open) ease-out;
+        }
+        .image-dialog[open].is-closing {
+            animation: rf-image-close var(--duration-close) ease-in forwards;
+        }
+        .image-dialog[open].is-closing::backdrop {
+            animation: rf-fade-out var(--duration-close) ease-in forwards;
+        }
     }
 }
 @keyframes rf-image-close {

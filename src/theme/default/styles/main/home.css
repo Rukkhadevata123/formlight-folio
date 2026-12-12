@@ -187,7 +187,7 @@
 .home-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 328px;
-    gap: 1.5rem;
+    gap: var(--layout-gap, 1.5rem);
     align-items: start;
 }
 .home-grid.without-profile {
@@ -195,4 +195,12 @@
 }
 .home-grid > * {
     min-width: 0;
+}
+@media (width >= 960px) {
+    .home-sidebar-left .home-grid:not(.without-profile) {
+        grid-template-columns: 328px minmax(0, 1fr);
+    }
+    .home-sidebar-left .home-sidebar {
+        order: -1;
+    }
 }

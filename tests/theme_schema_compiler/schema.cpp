@@ -150,6 +150,19 @@ void structure()
 
 void names()
 {
+    const auto fonts = valid("[text.face]\ntype='font'\ndefault=''\ncss_variable='--font-body'");
+    const auto generated = generate(fonts);
+    require(dump(valid(dump(fonts))) == dump(fonts) &&
+            generated.options.contains("std::optional<FontFamily>") &&
+            generated.reader.contains("field.font(options.text.face)") &&
+            generated.defaults == "    --font-body: var(--font-body-fallback);\n" &&
+            generated.css.contains("family->css()"), "font binding did not survive generation");
+    error_at("[a.b]\ntype='font'\ndefault='test'", 3, 9, "a.b.default", "empty string");
+    error_at("[a.b]\ntype='font'\ndefault=''", 1, 1, "a.b.css_variable", "missing");
+    error_at("[a.b]\ntype='font'\ndefault=''\nunit='px'", 4, 1, "a.b.unit", "unknown");
+    error_at("[a.b]\ntype='font'\ndefault=''\ncss_variable='--x'\n[a.c]\ntype='number'\ndefault=1\ncss_variable='--x'",
+             8, 14, "a.c.css_variable", "conflicts");
+
     const auto ids = valid("[appearance.selected]\ntype='identifier'\ndefault='Sea-blue_2'");
     require(std::get<Identifier>(ids.groups.front().fields.front().type).default_value == "Sea-blue_2" &&
             dump(valid(dump(ids))) == dump(ids), "identifier was not preserved");

@@ -1,7 +1,7 @@
 /* Home Sticky Right Sidebar */
 .home-sidebar {
     display: grid;
-    gap: 1rem;
+    gap: var(--list-gap, 1rem);
 }
 .profile {
     overflow: hidden;
@@ -68,7 +68,7 @@
 }
 
 .side-panel {
-    padding: 1.25rem;
+    padding: var(--panel-inset, 1.25rem);
 }
 .side-panel-title {
     display: flex;

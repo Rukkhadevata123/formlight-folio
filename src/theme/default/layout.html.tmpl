@@ -1,9 +1,9 @@
 <!doctype html>
 @if (post.head.header.appearance.mode.empty())
-<html lang="@(post.head.language)" data-seed="@(post.head.header.appearance.seed)" data-seeds="@(post.head.header.appearance.ids)">
+<html lang="@(post.head.language)" class="@(post.head.layout_classes)" data-seed="@(post.head.header.appearance.seed)" data-seeds="@(post.head.header.appearance.ids)">
 @endif
 @if (!post.head.header.appearance.mode.empty())
-<html lang="@(post.head.language)" data-seed="@(post.head.header.appearance.seed)" data-seeds="@(post.head.header.appearance.ids)" data-theme="@(post.head.header.appearance.mode)">
+<html lang="@(post.head.language)" class="@(post.head.layout_classes)" data-seed="@(post.head.header.appearance.seed)" data-seeds="@(post.head.header.appearance.ids)" data-theme="@(post.head.header.appearance.mode)">
 @endif
 <head>
     <meta charset="utf-8">

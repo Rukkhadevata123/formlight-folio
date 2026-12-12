@@ -9,12 +9,21 @@ import std;
 
 namespace formlight::folio
 {
+export struct PageStyle
+{
+    explicit PageStyle(const ThemeOptions& options);
+
+    std::string classes;
+    bool sidebar, toc, animation;
+};
+
 // All references and views borrow storage owned by the current build.
 export struct PageContext
 {
     const SiteConfig& site;
     const ArticleRoutes& routes;
     PaletteMenu appearance;
+    PageStyle style;
     std::string_view search_index_path, feed_path, theme_stylesheet_path;
     std::span<const SiteAsset> custom_assets;
     std::string_view favicon_path;

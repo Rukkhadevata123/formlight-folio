@@ -20,6 +20,47 @@ std::string output_href(std::string_view from, std::string_view target, std::str
 }
 }
 
+PageStyle::PageStyle(const ThemeOptions& options)
+{
+    using Layout = ThemeOptions::LayoutOptions;
+    const auto& layout = options.layout;
+    sidebar = layout.sidebar.value != Layout::Sidebar::value_hidden;
+    toc = layout.toc.value != Layout::Toc::value_hidden;
+    animation = options.animation.enabled.value && options.animation.duration.value > 0;
+
+    const auto add = [&](std::string_view name) {
+        if (!classes.empty())
+            classes += ' ';
+        classes += name;
+    };
+    // One explicit position moves the other article rail to the opposite side.
+    if (layout.sidebar.value == Layout::Sidebar::value_right || layout.toc.value == Layout::Toc::value_left)
+        add("reverse-rails");
+    // The original home profile is on the right, unlike the article sidebar.
+    if (layout.sidebar.specified && layout.sidebar.value == Layout::Sidebar::value_left)
+        add("home-sidebar-left");
+    if (layout.article_list.value == Layout::Article_list::value_grid)
+        add("feed-grid");
+    if (layout.article_list.value == Layout::Article_list::value_compact)
+        add("feed-compact");
+    if (layout.header.value == Layout::Header::value_fixed)
+        add("header-fixed");
+    if (layout.header.value == Layout::Header::value_static)
+        add("header-static");
+    if (layout.density.value == Layout::Density::value_compact)
+        add("density-compact");
+    if (layout.density.value == Layout::Density::value_comfortable)
+        add("density-comfortable");
+    if (options.typography.font_size.specified)
+        add("custom-size");
+    if (options.typography.line_height.specified)
+        add("custom-leading");
+    if (!animation)
+        add("motion-off");
+    else if (options.animation.duration.specified)
+        add("custom-motion");
+}
+
 std::string PageContext::configured_href(std::string_view from, const std::string& link,
                                          std::string_view deployment_root) const
 {
@@ -53,6 +94,7 @@ BrowseNav PageContext::navigation(std::string_view from, std::span<const Navigat
 PageHead PageContext::base_head(std::string_view path, std::string_view deployment_root) const
 {
     PageHead head{.language = site.language, .site_title = site.title, .header = {.appearance = appearance.view()}};
+    head.layout_classes = style.classes;
     head.search_index_href = output_href(path, search_index_path, deployment_root);
     head.footer_text = site.theme.footer.value_or("");
     if (!feed_path.empty())

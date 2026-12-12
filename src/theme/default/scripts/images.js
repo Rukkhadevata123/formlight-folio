@@ -25,13 +25,14 @@
     function requestClose() {
         if (!dialog.open || closing) return;
         closing = true;
-        if (reducedMotion.matches) {
+        if (reducedMotion.matches || document.documentElement.classList.contains('motion-off')) {
             finishClose();
             return;
         }
 
         dialog.classList.add('is-closing');
-        closeTimer = setTimeout(finishClose, 250);
+        const duration = parseFloat(getComputedStyle(dialog).animationDuration) * 1000;
+        closeTimer = setTimeout(finishClose, duration + 100);
     }
 
     reducedMotion.addEventListener('change', () => {

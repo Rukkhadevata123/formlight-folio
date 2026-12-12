@@ -4,20 +4,38 @@
 .article-grid {
     --reading-offset: calc(var(--header-height) + 1.25rem);
     display: grid;
-    grid-template-columns: 280px minmax(0, 1fr) 236px;
-    gap: 1.5rem;
+    /* Empty fallbacks remove a missing track and its gap at any breakpoint. */
+    grid-template-columns: var(--sidebar-track,) minmax(0, 1fr) var(--toc-track,);
+    gap: var(--layout-gap, 1.5rem);
     align-items: start;
 }
-.article-grid.without-toc {
-    grid-template-columns: 280px minmax(0, 1fr);
+.reverse-rails .article-grid {
+    grid-template-columns: var(--toc-track,) minmax(0, 1fr) var(--sidebar-track,);
+}
+.reverse-rails .site-sidebar {
+    order: 1;
+}
+.reverse-rails .page-toc {
+    order: -1;
+}
+@media (width >= 960px) {
+    .article-grid:not(.without-toc) {
+        --toc-track: 200px;
+    }
+}
+@media (width >= 1120px) {
+    .article-grid:not(.without-sidebar) {
+        --sidebar-track: clamp(168px, 50% - 240px, 280px);
+    }
+    .article-grid:not(.without-toc) {
+        --toc-track: clamp(150px, 50% - 260px, 236px);
+    }
 }
 .article-grid.without-sidebar {
-    grid-template-columns: minmax(0, 1fr) 236px;
-    max-width: calc(1080px + var(--gutter) * 2);
+    max-width: calc(min(1080px, var(--content-max)) + var(--gutter) * 2);
 }
 .article-grid.without-sidebar.without-toc {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: calc(860px + var(--gutter) * 2);
+    max-width: calc(min(860px, var(--content-max)) + var(--gutter) * 2);
 }
 .site-sidebar, .page-toc {
     min-width: 0;
@@ -157,7 +175,7 @@
 /* Elevated Unified Article Sheet (Never transparent on desktop!) */
 .article-surface {
     min-width: 0;
-    padding: 1.25rem 2.5rem 2.5rem;
+    padding: var(--article-padding, 1.25rem 2.5rem 2.5rem);
     border-radius: var(--shape-lg);
 }
 .article-tools {

@@ -1,7 +1,7 @@
 /* Prose */
 .article-body {
     font-size: 1rem;
-    line-height: 1.88;
+    line-height: var(--prose-line-height, 1.88);
 }
 .article-body :is(h2, h3, h4, h5, h6) {
     scroll-margin-top: var(--reading-offset);

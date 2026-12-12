@@ -239,6 +239,17 @@ std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesys
         if (!result)
             return std::unexpected(std::move(result.error()));
     }
+    const auto& layout = theme.options.layout;
+    using Sidebar = ThemeOptions::LayoutOptions::Sidebar;
+    using Toc = ThemeOptions::LayoutOptions::Toc;
+    if (layout.sidebar.specified && layout.toc.specified &&
+        ((layout.sidebar.value == Sidebar::value_left && layout.toc.value == Toc::value_left) ||
+         (layout.sidebar.value == Sidebar::value_right && layout.toc.value == Toc::value_right)))
+    {
+        const auto sidebar = file->root["layout"]["sidebar"].node()->source().begin;
+        const auto toc = file->root["layout"]["toc"].node()->source().begin;
+        return file->error_at(std::max(sidebar, toc), "layout.sidebar and layout.toc cannot occupy the same side");
+    }
     auto palettes = read_palettes(*file, theme.options.appearance.default_palette.value);
     if (!palettes)
         return std::unexpected(std::move(palettes.error()));

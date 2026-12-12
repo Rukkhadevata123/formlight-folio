@@ -78,3 +78,15 @@ if(NOT article MATCHES "data-seed=\"sakura\"" OR NOT article MATCHES "data-seed-
    NOT article MATCHES "assets/theme[.][0-9a-f]+[.]css")
     message(FATAL_ERROR "Missing default, custom palette option or generated stylesheet")
 endif()
+
+set(reading "${root}/reading")
+run("${root}" 0 new reading)
+file(COPY_FILE "${examples}/reading.toml" "${reading}/theme.toml")
+run("${reading}" 0 build --strict-links)
+file(READ "${reading}/public/index.html" home)
+file(GLOB styles "${reading}/public/assets/theme.*.css")
+file(READ "${styles}" css)
+if(NOT home MATCHES "feed-grid" OR NOT home MATCHES "header-fixed" OR
+   NOT css MATCHES [[--font-body: "Noto Serif SC"]] OR NOT css MATCHES "--duration: 250ms")
+    message(FATAL_ERROR "Missing layout or typography in the reading example")
+endif()

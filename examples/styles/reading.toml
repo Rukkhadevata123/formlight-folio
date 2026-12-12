@@ -1,0 +1,25 @@
+[typography]
+body_font = "Noto Serif SC"
+heading_font = "Noto Sans SC"
+code_font = "GoogleSansCode"
+font_size = 17
+line_height = 1.9
+
+[shape]
+extra_small = 4
+small = 6
+medium = 12
+large = 20
+extra_large = 28
+
+[layout]
+max_width = 1440
+sidebar = "right"
+toc = "left"
+article_list = "grid"
+header = "fixed"
+density = "comfortable"
+
+[animation]
+enabled = true
+duration = 250

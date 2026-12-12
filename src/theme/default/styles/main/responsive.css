@@ -2,12 +2,6 @@
    Responsive Breakpoints
    ========================================================= */
 @media (width < 1120px) {
-    .article-grid, .article-grid.without-sidebar {
-        grid-template-columns: minmax(0, 1fr) 200px;
-    }
-    .article-grid.without-toc, .article-grid.without-sidebar.without-toc {
-        grid-template-columns: minmax(0, 1fr);
-    }
     .site-sidebar {
         display: none;
     }
@@ -42,9 +36,6 @@
     }
     .home-sidebar {
         position: static;
-    }
-    .article-grid, .article-grid.without-sidebar {
-        grid-template-columns: minmax(0, 1fr);
     }
     .article-grid:has(.mobile-toc) {
         --reading-offset: calc(var(--header-height) + 4.5rem);
@@ -114,11 +105,15 @@
     :root {
         --header-height: 70px;
     }
+    /* Reserve the second row until the ResizeObserver measures the actual header. */
+    :root.header-fixed:has(.mobile-navigation) {
+        --header-height: calc(72px + .75rem + max(36px, 1.75rem));
+    }
     .site-header {
         top: 8px;
     }
     .header-inner {
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         border-radius: var(--shape-lg);
         padding: 7px 10px;
     }
@@ -172,6 +167,18 @@
 }
 
 @media (max-width: 479px) {
+    .custom-size .header-inner {
+        gap: .5rem;
+    }
+    .custom-size .brand {
+        padding-inline-end: 0;
+    }
+    .custom-size .archive-entries li {
+        padding-inline: .25rem;
+    }
+    .custom-size .archive-group {
+        padding-inline: .7rem;
+    }
     .archive-entries li {
         grid-template-columns: minmax(0, 1fr) auto;
         gap: .25rem .5rem;

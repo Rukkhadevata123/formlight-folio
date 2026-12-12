@@ -53,7 +53,12 @@ export struct Identifier
     std::string default_value;
 };
 
-export using FieldType = std::variant<Numeric<std::int64_t>, Numeric<double>, Boolean, Enumeration, Identifier>;
+export struct Font
+{
+    CssBinding css;
+};
+
+export using FieldType = std::variant<Numeric<std::int64_t>, Numeric<double>, Boolean, Enumeration, Identifier, Font>;
 
 export struct Field
 {

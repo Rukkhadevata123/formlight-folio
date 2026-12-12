@@ -51,6 +51,16 @@ struct ThemeField
         return {};
     }
 
+    FieldResult font(ThemeOption<std::optional<FontFamily>>& option) const
+    {
+        const auto text = node.value_exact<std::string_view>();
+        auto family = text ? FontFamily::parse(*text) : std::nullopt;
+        if (!family)
+            return invalid("a single nonempty font family name without controls, commas or CSS syntax");
+        option = {std::move(family), true};
+        return {};
+    }
+
     template<class T>
     FieldResult number(ThemeOption<T>& option, std::type_identity_t<std::optional<T>> minimum,
                        std::type_identity_t<std::optional<T>> maximum) const

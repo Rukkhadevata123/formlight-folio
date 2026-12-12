@@ -22,10 +22,18 @@
 | 配置字段 | 取值范围 | 生成的变量与默认值 |
 | --- | --- | --- |
 | `layout.max_width` | 整数 800–2400 | `--content-max: 1380px` |
+| `shape.extra_small` | 整数 0–100 | `--shape-xs: 8px` |
+| `shape.small` | 整数 0–100 | `--shape-sm: 12px` |
 | `shape.medium` | 整数 0–100 | `--shape-md: 16px` |
+| `shape.large` | 整数 0–100 | `--shape-lg: 24px` |
+| `shape.extra_large` | 整数 0–100 | `--shape-xl: 28px` |
+| `typography.font_size` | 整数 12–24 | `--font-size: 16px`，显式填写时设置根字号 |
 | `typography.line_height` | 数值 1–3 | `--line-height: 1.8`，无单位 |
+| `animation.duration` | 整数 0–2000 | `--duration: 180ms`，显式填写时统一组件时长 |
 
-与默认值不同的数值和 `[[palette]]` 声明的配色共用 `assets/theme.<指纹>.css`。它排在内置样式之后、站点样式之前。只选择其他内置配色或改变默认明暗模式无需额外样式表。移除所有覆盖后再次构建，旧的配置样式表会被清理。
+自定义字体、与默认值不同的数值、关闭跨页过渡的规则和 `[[palette]]` 声明的配色共用 `assets/theme.<指纹>.css`。它排在内置样式之后、站点样式之前。只选择其他内置配色或改变默认明暗模式无需额外样式表。移除所有覆盖后再次构建，旧的配置样式表会被清理。
+
+`typography.body_font`、`heading_font`、`code_font` 只填写单个字体族名。站点的首选字体会排在内置回退栈之前。自定义字体文件可在 `static/` 下通过 `@font-face` 引入。完整示例见[阅读布局指南](../../../../examples/styles/README.md#reading)。
 
 `[[palette]]` 的 `hue`、`chroma`、`tertiary_hue` 依次映射到 `--seed-h`、`--seed-c`、`--tert-h`。参见[配色指南和示例](../../../../examples/styles/README.md#palettes)。在 CSS 中用 `:root[data-seed="sakura"]` 覆盖同一套配色时，菜单色块仍表示 TOML 中的设置。
 
@@ -36,7 +44,7 @@
 | `--font-body`、`--font-heading` | 正文采用系统无衬线字体栈，标题默认跟随正文 |
 | `--font-mono` | 代码、工具栏、快捷键、日期等共用。优先使用本机 Google Sans Code 或其 Nerd Font Mono 版本，随后依次尝试 Cascadia Code、JetBrains Mono、`ui-monospace`、Consolas、`monospace`。页面不下载这些字体 |
 | `--content-max`、`--gutter` | 内容宽度上限 1380px，左右各留 1.5rem。单栏文章另有阅读宽度限制 |
-| `--line-height` | 根元素的基础行高为 1.8 倍。文章正文保留独立的 1.88 倍行高，单独调整时可使用 `[data-folio="prose"]` |
+| `--line-height` | 根元素默认 1.8 倍，文章正文默认 1.88 倍。设置 `typography.line_height` 后两者同步。单独调整正文可使用 `[data-folio="prose"]` |
 | `--shape-xs`、`--shape-sm`、`--shape-md`、`--shape-lg`、`--shape-xl`、`--shape-full` | 圆角依次为 8、12、16、24、28、9999px |
 | `--seed-h`、`--seed-c`、`--tert-h` | OKLCH 主色相、主色度、第三色相。默认 `atri` 为 256、0.165、350，另有 `yoimiya`、`forest`、`gentoo` |
 | `--md-*`、`--elev-1` 至 `--elev-3` | 表面、文字、强调色、轮廓与阴影。系统深色和手动深色共用一组值 |
@@ -77,6 +85,7 @@
 ## 内部实现与验证
 
 - `theme_stylesheets` 对照源文件检查发布字节、指纹、链接顺序和静态文件冲突。`theme_stylesheet_pipeline` 检查换行、同名片段、相对引用以及发布名冲突的诊断。
-- `--code-*` 是代码块局部配色，`--ctrl-h`、`--ease-md` 和 `--duration-*` 控制内部尺寸与动效。`theme.js` 实测顶栏高度并写入 `--header-height`、`--reading-offset`。`print.js` 在打印时测量 `--print-formula-width-em`。
+- `--code-*` 是代码块局部配色，`--ctrl-h`、`--ease-md` 和 `--duration-*` 控制内部尺寸与动效。`theme.js` 测量固定或吸顶导航，静态导航不占用锚点偏移。移动目录高度计入 `--reading-offset`。`print.js` 在打印时测量 `--print-formula-width-em`。
+- `theme_layout` 验证字体转义、字号与动效范围、侧栏和目录的隐藏及冲突。`PageStyle` 在建站时集中计算显示开关和根元素样式类，站点 CSS 优先使用公开变量及 `data-folio` 属性。`motion.css` 和 `images.css` 只在系统允许且站点未禁用动效时启用过渡。
 - `mermaid.js.in` 从根元素的计算样式读取颜色，转换为 sRGB 后交给 Mermaid。修改配色时同时验证图表重绘、图片预览、数学公式和 `print.css`。打印时保持正文黑白可读，保留图表自身色彩。
 - 调整调色板后运行 `theme_stylesheets` 和 `render_post`。检查四套配色下的系统浅深、手动浅深、恢复跟随和禁用脚本首次加载，并核对实际等宽字体与回退效果。

@@ -38,6 +38,72 @@ Copy-Item -Path examples/styles/journal/* -Destination artifacts/demo-journal -R
 
 打开 <http://127.0.0.1:8081/>。首页翻页再后退，两页卡片都应保留相同的侧边线。点开「渡口」标签，标签详情页的卡片使用另一种颜色。比较[最后一班渡船](journal/content/hello.md)和[从老桥走到码头](journal/content/walk.md)，只有前者采用日记排版。停止预览后可运行 `& $folio dev --site artifacts/demo-journal`，边改样式边看效果。
 
+<a id="reading"></a>
+
+## 调整字体、布局和动效
+
+把 [reading.toml](reading.toml) 合并到站点根目录的 `theme.toml`。也可以只选其中几项。例如把目录放到文章左侧，使用网格列出文章，并关闭内置动效。
+
+```toml
+[typography]
+font_size = 17
+line_height = 1.9
+
+[layout]
+toc = "left"
+article_list = "grid"
+
+[animation]
+enabled = false
+```
+
+### 字体与回退
+
+`[typography]` 下的 `body_font`、`heading_font`、`code_font` 各接受一个字体族名，分别优先用于正文、标题和等宽文本。名称支持中文、空格、引号和反斜杠。程序会去掉首尾空白，再以 CSS 字符串形式转义。请省略不需要的字段。空名称、控制字符、逗号、分号、花括号、圆括号和尖括号会触发配置错误。
+
+如果字体未安装、文件加载失败或缺少某个字形，正文回退到内置系统字体，标题回退到正文。等宽文本依次回退到 `GoogleSansCode`、`Cascadia Code`、`JetBrains Mono`、`ui-monospace`、`Consolas`、`monospace`。字体名本身不会触发网络下载。
+
+自带字体时，将有权分发的字体放到 `static/fonts/reading.woff2`，在 `static/styles/fonts.css` 中声明字体。这里的相对路径从样式表所在目录起算。
+
+```css
+@font-face {
+    font-family: "阅读宋体";
+    src: url("../fonts/reading.woff2") format("woff2");
+    font-display: swap;
+}
+```
+
+再在同一份 `theme.toml` 中引用样式和字体。如果已经有 `[assets]` 或 `[typography]`，将对应项合并到原表中。
+
+```toml
+[assets]
+stylesheets = ["styles/fonts.css"]
+
+[typography]
+body_font = "阅读宋体"
+```
+
+`font_size` 接受 12–24 的整数，单位为像素。省略时尊重浏览器基础字号。`line_height` 接受 1–3 的有限数。省略时根元素行高为 1.8 倍，文章正文为 1.88 倍。显式填写后两者使用同一个倍数。代码、表格和打印保留独立排版。
+
+### 布局规则
+
+| `[layout]` 字段 | 可选值与行为 |
+| --- | --- |
+| `max_width` | 内容宽度上限，800–2400 像素的整数，默认 1380。没有文章侧栏时另设 1080 像素上限，同时没有目录时为 860 像素，取较小值 |
+| `sidebar` | `left`、`right`、`hidden`。不写时首页资料栏在右，文章侧栏在左。指定后两种页面都采用该位置。顶层 `sidebar` 链接列表仍用于配置文章快捷导航 |
+| `toc` | `left`、`right`、`hidden`。文章目录默认在右，文章没有可列出的标题时自动省略 |
+| `article_list` | 默认 `list`。`grid` 按可用宽度分列，`compact` 缩小间距并在屏幕上隐藏摘要。首页、分页和标签详情共享此设置 |
+| `header` | 默认 `sticky`。`fixed` 将导航固定在视口顶部，`static` 让导航随页面滚走 |
+| `density` | 默认 `normal`。`compact` 缩小列表和面板间距，`comfortable` 增加留白 |
+
+文章页只指定一栏位置时，另一栏自动放到对侧。若明确将两栏设在同一侧，构建会标出后写的值。隐藏一栏会同时省略它的桌面和移动端标记。屏宽小于 1120px 时侧栏折叠，小于 960px 时目录折叠，首页资料栏移至文章列表下方。
+
+### 圆角和动效
+
+`[shape]` 支持 `extra_small`、`small`、`medium`、`large`、`extra_large`，依次默认为 8、12、16、24、28 像素。每项接受 0–100 的整数。胶囊按钮和圆形头像保留自身形状。
+
+`[animation]` 默认开启内置动效，省略 `duration` 时沿用各组件原本的时长。显式填写 `duration` 可把过渡、弹窗和分页动画统一为 0–2000 毫秒的整数。`enabled = false` 或 `duration = 0` 都会关闭内置动效和平滑滚动。系统选择减少动态效果时始终优先。平滑滚动的具体时长由浏览器决定。
+
 <a id="palettes"></a>
 
 ## 添加樱花粉和海蓝
@@ -147,7 +213,7 @@ style = "journal"
 | `--seed-h`、`--seed-c`、`--tert-h` | 默认配色 `atri` 的主色相、色度和第三色相分别为 `256`、`0.165`、`350`。色相以度计，色度无单位 |
 | `--md-primary`、`--md-tertiary`、`--md-on-surface` | 强调色、辅助强调色和正文颜色。随配色和明暗模式变化，默认公式见[浅色](../../src/theme/default/styles/main/tokens.css.in)和[深色](../../src/theme/default/styles/main/dark.css.inc) |
 
-内置样式先加载。若 `theme.toml` 声明了配色或调整了[尺寸或行高](../../src/theme/default/styles/README.md)，接着加载配置生成的样式。其后按 `assets.stylesheets` 的声明顺序加载站点样式，最后加载根目录 `static/custom.css`。同一来源、层和重要性下，选择器优先级相同时后写的规则胜出。例如 `:root[data-seed="atri"]` 比单独的 `:root` 优先级高。调整色相时在根元素上覆盖，让依赖它的其他颜色一起重新计算。只在屏幕上生效的规则可放进 `@media screen`，避免影响打印。
+内置样式先加载，接着加载 `theme.toml` 生成的样式（如有），其后按 `assets.stylesheets` 的声明顺序加载站点样式，最后加载根目录 `static/custom.css`。同一来源、层和重要性下，选择器优先级相同时后写的规则胜出。例如 `:root[data-seed="atri"]` 比单独的 `:root` 优先级高。调整色相时在根元素上覆盖，让依赖它的其他颜色一起重新计算。只在屏幕上生效的规则可放进 `@media screen`，避免影响打印。
 
 ## 字体、脚本与调试
 

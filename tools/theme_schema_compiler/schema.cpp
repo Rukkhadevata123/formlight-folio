@@ -130,7 +130,7 @@ struct FieldReader
         return std::unexpected(Diagnostic{source.position(pos), std::format("{}.{}", path, attribute), std::move(message)});
     }
 
-    std::expected<CssBinding, Diagnostic> binding(const toml::node& node) const
+    std::expected<CssBinding, Diagnostic> binding(const toml::node& node, Declarations& variables) const
     {
         const auto variable = node.value_exact<std::string_view>();
         if (!variable || !variable->starts_with("--") || !valid_theme_id(variable->substr(2)))
@@ -144,6 +144,8 @@ struct FieldReader
                 return error("unit", "expected px, rem, em, % or ms");
             css.unit = found->second;
         }
+        if (auto result = declare(variables, css.variable, {css.position, path + ".css_variable"}); !result)
+            return std::unexpected(std::move(result.error()));
         return css;
     }
 
@@ -198,11 +200,9 @@ struct FieldReader
 
         if (const auto* variable = table.get("css_variable"))
         {
-            auto css = binding(*variable);
+            auto css = binding(*variable, variables);
             if (!css)
                 return std::unexpected(std::move(css.error()));
-            if (auto result = declare(variables, css->variable, {css->position, path + ".css_variable"}); !result)
-                return std::unexpected(std::move(result.error()));
             spec.css = std::move(*css);
         }
         else if (table.contains("unit"))
@@ -238,8 +238,9 @@ struct FieldReader
     {
         const auto type = table["type"].value_exact<std::string_view>();
         const bool is_numeric = type == "integer" || type == "number";
-        if (table.contains("type") && !is_numeric && type != "boolean" && type != "enum" && type != "identifier")
-            return error("type", "expected integer, number, boolean, enum or identifier");
+        if (table.contains("type") && !is_numeric && type != "boolean" && type != "enum" &&
+            type != "identifier" && type != "font")
+            return error("type", "expected integer, number, boolean, enum, identifier or font");
 
         // Check misspelled attributes before reporting a missing type or default.
         for (const auto& [key, value] : table)
@@ -249,6 +250,7 @@ struct FieldReader
                     "expected [group.field], a field cannot also be a group"});
             if (key == "type" || key == "default" || key == "description" ||
                 ((!type || type == "enum") && key == "values") ||
+                (type == "font" && key == "css_variable") ||
                 ((!type || is_numeric) && (key == "min" || key == "max" || key == "css_variable" || key == "unit")))
                 continue;
             return std::unexpected(Diagnostic{source.position(key.source().begin), std::format("{}.{}", path, key.str()),
@@ -265,6 +267,18 @@ struct FieldReader
             return numeric<double>(variables);
         if (type == "enum")
             return enumeration();
+        if (type == "font")
+        {
+            if (table.at("default").value_exact<std::string_view>() != "")
+                return error("default", "expected an empty string to use the built-in font stack");
+            const auto* variable = table.get("css_variable");
+            if (!variable)
+                return error("css_variable", "missing required attribute");
+            auto css = binding(*variable, variables);
+            if (!css)
+                return std::unexpected(std::move(css.error()));
+            return Font{std::move(*css)};
+        }
         if (type == "identifier")
         {
             const auto id = table.at("default").value_exact<std::string_view>();

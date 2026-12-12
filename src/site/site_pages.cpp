@@ -106,7 +106,7 @@ std::string render_article(const ListedArticle& entry, MarkdownContent content,
     auto head = context.page_head(metadata.output_path, metadata.article ? "article" : "website",
                                metadata.description, metadata.share_image, metadata.draft);
     Post post{.title = metadata.title, .html_content = std::move(content.body_html),
-              .sidebar = archives.article_sidebar(entry, context),
+              .sidebar = context.style.sidebar ? archives.article_sidebar(entry, context) : ArticleSidebar{},
               .terms = archives.links(metadata, metadata.output_path), .title_html = std::move(content.title_html),
               .description = metadata.description.value_or(""), .style = metadata.style.value_or(""),
               .draft = metadata.draft,
@@ -114,11 +114,14 @@ std::string render_article(const ListedArticle& entry, MarkdownContent content,
     for (const auto& asset : theme_assets())
         if (asset.kind == ThemeAssetKind::content_script)
             post.content_scripts.push_back(relative_href(metadata.output_path, asset.output_path));
-    for (auto& heading : make_table_of_contents(content.headings))
+    if (context.style.toc)
     {
-        if (trim_unicode_space(heading.text).empty())
-            heading.text = "未命名标题";
-        post.toc.push_back({std::to_string(heading.level), std::move(heading.text), std::move(heading.href)});
+        for (auto& heading : make_table_of_contents(content.headings))
+        {
+            if (trim_unicode_space(heading.text).empty())
+                heading.text = "未命名标题";
+            post.toc.push_back({std::to_string(heading.level), std::move(heading.text), std::move(heading.href)});
+        }
     }
     if (metadata.article && metadata.date)
         post.publication_date = std::format("{:%F}", *metadata.date);
@@ -186,7 +189,11 @@ std::expected<SitePages, SitePageError> render_site_pages(
     auto colors = palette_css(config.theme.palettes);
     if (!colors)
         return std::unexpected(std::move(colors.error()));
+    PageStyle style(config.theme.options);
     auto css = theme_css(config.theme.options) + std::move(*colors);
+    // Cross-document transitions are controlled by an at-rule, outside selector scope.
+    if (!style.animation)
+        css += "@view-transition { navigation: none; }\n";
     if (!css.empty())
     {
         result.theme_stylesheet = fingerprint_file("assets/theme.css", std::move(css));
@@ -199,6 +206,7 @@ std::expected<SitePages, SitePageError> render_site_pages(
     const bool publish_metadata = config.url && !options.include_drafts;
     const PageContext context{
         .site = config, .routes = routes, .appearance = site_palette_menu(config.theme),
+        .style = std::move(style),
         .search_index_path = result.search_index.path,
         .feed_path = publish_metadata ? feed_path : "",
         .theme_stylesheet_path = theme_stylesheet_path,

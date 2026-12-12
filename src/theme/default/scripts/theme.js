@@ -78,7 +78,8 @@
 
     const root = document.documentElement;
     const header = document.querySelector('.site-header');
-    if (header) {
+    const pinnedHeader = header && !root.classList.contains('header-static');
+    if (pinnedHeader) {
         new ResizeObserver(() => {
             root.style.setProperty('--header-height', (header.offsetHeight + 16) + 'px');
         }).observe(header);
@@ -220,8 +221,8 @@
         backToTop.addEventListener('click', event => {
             // Keyboard and assistive activation should resume navigation at the top.
             if (event.detail === 0) document.querySelector('.skip')?.focus({ preventScroll: true });
-            const smooth = matchMedia('(prefers-reduced-motion: no-preference)').matches;
-            window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'instant' });
+            // Follow the same CSS motion setting as native anchor navigation.
+            window.scrollTo({ top: 0, behavior: 'auto' });
         });
     }
     let scrollChromeScheduled = false;
@@ -344,7 +345,7 @@
     function updateCurrentHeading() {
         scheduled = false;
         const mobileHeight = summary?.getBoundingClientRect().height || 0;
-        const offset = (header ? header.offsetHeight + 16 : 76) + mobileHeight + 20;
+        const offset = (pinnedHeader ? header.offsetHeight + 16 : 0) + mobileHeight + 20;
         grid.style.setProperty('--reading-offset', offset + 'px');
 
         let current = headings.findLast(heading => heading.getBoundingClientRect().top <= offset + 2) || headings[0];

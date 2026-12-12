@@ -1,3 +1,16 @@
+[animation.enabled]
+type = "boolean"
+default = true
+
+[animation.duration]
+type = "integer"
+default = 180
+min = 0
+max = 2000
+css_variable = "--duration"
+unit = "ms"
+description = "统一的动效时长，省略时沿用各组件的时长"
+
 [appearance.mode]
 type = "enum"
 values = ["system", "light", "dark"]
@@ -28,12 +41,87 @@ type = "enum"
 values = ["left", "right", "hidden"]
 default = "left"
 
+[layout.toc]
+type = "enum"
+values = ["left", "right", "hidden"]
+default = "right"
+
+[layout.article_list]
+type = "enum"
+values = ["list", "grid", "compact"]
+default = "list"
+
+[layout.header]
+type = "enum"
+values = ["fixed", "sticky", "static"]
+default = "sticky"
+
+[layout.density]
+type = "enum"
+values = ["compact", "normal", "comfortable"]
+default = "normal"
+
+[shape.extra_small]
+type = "integer"
+default = 8
+min = 0
+max = 100
+css_variable = "--shape-xs"
+unit = "px"
+
+[shape.small]
+type = "integer"
+default = 12
+min = 0
+max = 100
+css_variable = "--shape-sm"
+unit = "px"
+
 [shape.medium]
 type = "integer"
 default = 16
 min = 0
 max = 100
 css_variable = "--shape-md"
+unit = "px"
+
+[shape.large]
+type = "integer"
+default = 24
+min = 0
+max = 100
+css_variable = "--shape-lg"
+unit = "px"
+
+[shape.extra_large]
+type = "integer"
+default = 28
+min = 0
+max = 100
+css_variable = "--shape-xl"
+unit = "px"
+
+[typography.body_font]
+type = "font"
+default = ""
+css_variable = "--font-body"
+
+[typography.heading_font]
+type = "font"
+default = ""
+css_variable = "--font-heading"
+
+[typography.code_font]
+type = "font"
+default = ""
+css_variable = "--font-mono"
+
+[typography.font_size]
+type = "integer"
+default = 16
+min = 12
+max = 24
+css_variable = "--font-size"
 unit = "px"
 
 [typography.line_height]

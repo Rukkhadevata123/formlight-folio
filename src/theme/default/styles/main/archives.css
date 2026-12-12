@@ -68,8 +68,8 @@
     border-radius: var(--shape-lg);
 }
 .archive-group {
-    margin-top: 1.5rem;
-    padding: 1.5rem 1.75rem;
+    margin-top: var(--layout-gap, 1.5rem);
+    padding: var(--panel-inset, 1.5rem 1.75rem);
     background: var(--md-surface-lowest);
     border: 1px solid color-mix(in srgb, var(--md-outline-variant) 58%, transparent);
     border-radius: var(--shape-lg);
@@ -108,7 +108,7 @@
     grid-template-columns: 6.2rem minmax(0, 1fr) auto;
     gap: .5rem 1rem;
     align-items: center;
-    padding: .68rem .85rem;
+    padding: var(--entry-padding, .68rem .85rem);
     border-radius: var(--shape-sm);
 }
 .archive-entries li:hover, .archive-entries li:focus-within {

@@ -9,12 +9,15 @@ void theme_options()
     using formlight::folio::ThemeOptions;
     using Sidebar = ThemeOptions::LayoutOptions::Sidebar;
     constexpr ThemeOptions::LayoutOptions layout{};
-    constexpr ThemeOptions::TypographyOptions typography{};
+    const ThemeOptions::TypographyOptions typography{};
     static_assert(std::same_as<decltype(layout.max_width.value), std::int64_t>);
     static_assert(std::same_as<decltype(typography.line_height.value), double>);
     static_assert(std::is_scoped_enum_v<Sidebar>);
     static_assert(layout.max_width.value == 1380 && layout.sidebar.value == Sidebar::value_left);
-    static_assert(ThemeOptions::ShapeOptions{}.medium.value == 16 && typography.line_height.value == 1.8);
+    static_assert(ThemeOptions::ShapeOptions{}.medium.value == 16);
+    require(typography.line_height.value == 1.8 && typography.font_size.value == 16 &&
+            !typography.body_font.value && !typography.heading_font.value && !typography.code_font.value,
+            "unexpected typography defaults");
     static_assert(ThemeOptions::FeaturesOptions{}.reading_progress.value);
 
     const TemporarySite directory;

@@ -10,6 +10,10 @@
     let controller;
     let animation;
     let scrollTimer;
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    motion.addEventListener('change', () => {
+        if (!motion.matches) animation?.cancel();
+    });
 
     const pageKey = url => url.origin + url.pathname + url.search;
 
@@ -105,8 +109,9 @@
             content.replaceChildren(...nextContent.childNodes);
             content.dataset.page = nextContent.dataset.page;
             animation?.cancel();
-            if (matchMedia('(prefers-reduced-motion: no-preference)').matches && content.animate) {
-                animation = content.animate([{ opacity: .5 }, { opacity: 1 }], { duration: 160 });
+            if (motion.matches && !document.documentElement.classList.contains('motion-off') && content.animate) {
+                const duration = parseFloat(getComputedStyle(content).getPropertyValue('--duration-page'));
+                if (duration > 0) animation = content.animate([{ opacity: .5 }, { opacity: 1 }], { duration });
             }
             document.title = nextDocument.title;
             const canonical = nextDocument.querySelector('link[rel="canonical"]')?.getAttribute('href');

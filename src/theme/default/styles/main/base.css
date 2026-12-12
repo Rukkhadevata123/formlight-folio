@@ -28,7 +28,7 @@ main {
     margin: 0 auto;
 }
 .home-content, .article-grid, .archive-shell {
-    padding: 1.5rem var(--gutter) 4rem;
+    padding: var(--layout-gap, 1.5rem) var(--gutter) 4rem;
 }
 .home-sidebar, .site-sidebar, .page-toc {
     position: sticky;
@@ -54,6 +54,10 @@ a {
 button, summary {
     font: inherit;
     cursor: pointer;
+}
+:where(.custom-size, .custom-leading) :is(button, summary, .tag-chip, .tonal-btn, .browse-links,
+    .archive-index, .archive-entries, .pagination) {
+    line-height: 1.45;
 }
 button {
     color: var(--md-on-surface);

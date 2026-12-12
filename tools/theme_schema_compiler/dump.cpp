@@ -35,6 +35,11 @@ toml::table attributes(const Identifier& spec)
     return toml::table{{"type", "identifier"}, {"default", spec.default_value}};
 }
 
+toml::table attributes(const Font& spec)
+{
+    return toml::table{{"type", "font"}, {"default", ""}, {"css_variable", spec.css.variable}};
+}
+
 toml::table attributes(const Enumeration& spec)
 {
     toml::array values;

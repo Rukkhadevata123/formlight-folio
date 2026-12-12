@@ -91,11 +91,14 @@ void render_home_pages(ListingOutput output, ArticleList articles,
             .site_title = context.site.title,
             .description = context.site.description ? std::string_view(*context.site.description) : "",
             .hero = make_hero(context, path),
-            .sidebar = archives.home_sidebar(path),
             .current = std::to_string(i + 1), .total = std::to_string(paths.size()), .paginated = paths.size() > 1,
             .browse = archives.navigation(path)
         };
-        home.sidebar.profile = make_profile(context, path);
+        if (context.style.sidebar)
+        {
+            home.sidebar = archives.home_sidebar(path);
+            home.sidebar.profile = make_profile(context, path);
+        }
         if (i > 0)
         {
             home.previous = std::to_string(i);

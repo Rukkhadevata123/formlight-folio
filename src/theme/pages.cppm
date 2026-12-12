@@ -70,6 +70,7 @@ export struct PageHead
     bool noindex = false;
     std::vector<std::string> stylesheets{}, scripts{};
     SiteHeader header{};
+    std::string_view layout_classes;
 };
 
 export struct PostLink

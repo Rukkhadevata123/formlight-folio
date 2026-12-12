@@ -173,14 +173,15 @@
         ++requestId;
         clearTimeout(timer);
         results.setAttribute('aria-busy', 'false');
-        if (reducedMotion.matches) {
+        if (reducedMotion.matches || document.documentElement.classList.contains('motion-off')) {
             finishClose();
             return;
         }
 
         dialog.classList.add('is-closing');
         // Custom styles or interrupted animations must not leave the modal locked open.
-        closeTimer = setTimeout(finishClose, 250);
+        const duration = parseFloat(getComputedStyle(dialog).animationDuration) * 1000;
+        closeTimer = setTimeout(finishClose, duration + 100);
     }
 
     dialog.addEventListener('animationend', event => {

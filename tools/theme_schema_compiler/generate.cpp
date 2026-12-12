@@ -60,6 +60,16 @@ struct FieldEmitter
         out.reader += std::format("field.identifier(options.{});\n", member);
     }
 
+    void operator()(const Font& spec) const
+    {
+        option("std::optional<FontFamily>", "std::nullopt");
+        out.reader += std::format("field.font(options.{});\n", member);
+        out.defaults += std::format("    {0}: var({0}-fallback);\n", spec.css.variable);
+        out.css += std::format("    if (const auto& family = options.{0}.value)\n"
+                               "        css += std::format(\"    {1}: {{}}, var({1}-fallback);\\n\", family->css());\n",
+                               member, spec.css.variable);
+    }
+
     void operator()(const Enumeration& spec) const
     {
         const auto type = type_name(name);
@@ -101,6 +111,7 @@ GeneratedTheme generate(const Schema& schema)
 {
     GeneratedTheme out;
     out.options = R"(export module formlight.folio.theme_options;
+export import formlight.folio.font_family;
 import std;
 
 namespace formlight::folio

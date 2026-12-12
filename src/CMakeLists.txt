@@ -19,6 +19,7 @@ add_library(formlight_inputs STATIC
     content/metadata/frontmatter.cpp
     content/metadata/license_toml.cpp
     site/config/config_file.cpp
+    site/config/font_family.cpp
     site/config/navigation_toml.cpp
     site/config/palette_toml.cpp
     site/config/site_config.cpp
@@ -35,6 +36,7 @@ target_sources(formlight_inputs PUBLIC FILE_SET CXX_MODULES FILES
     content/metadata/frontmatter.cppm
     content/metadata/license.cppm
     site/config/config_error.cppm
+    site/config/font_family.cppm
     site/config/navigation.cppm
     site/config/site_config.cppm
 )
