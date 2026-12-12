@@ -1,0 +1,7 @@
+add_library(formlight_theme_schema STATIC schema.cpp dump.cpp)
+target_sources(formlight_theme_schema PUBLIC FILE_SET CXX_MODULES FILES schema.cppm)
+target_link_libraries(formlight_theme_schema PUBLIC formlight_source_text PRIVATE tomlplusplus)
+
+add_executable(theme_schema_compiler main.cpp)
+target_link_libraries(theme_schema_compiler PRIVATE formlight_theme_schema)
+set_target_properties(theme_schema_compiler PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")

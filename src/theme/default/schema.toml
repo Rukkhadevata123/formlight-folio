@@ -1,0 +1,32 @@
+[layout.max_width]
+type = "integer"
+default = 1380
+min = 800
+max = 2400
+css_variable = "--content-max"
+unit = "px"
+description = "内容区最大宽度"
+
+[shape.medium]
+type = "integer"
+default = 16
+min = 0
+max = 100
+css_variable = "--shape-md"
+unit = "px"
+
+[typography.line_height]
+type = "number"
+default = 1.8
+min = 1.0
+max = 3.0
+css_variable = "--line-height"
+
+[layout.sidebar]
+type = "enum"
+values = ["left", "right", "hidden"]
+default = "left"
+
+[features.reading_progress]
+type = "boolean"
+default = true

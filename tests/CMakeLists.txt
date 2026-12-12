@@ -39,3 +39,4 @@ add_test(NAME render_post COMMAND render_post_test "${CMAKE_CURRENT_SOURCE_DIR}/
 add_subdirectory(site)
 add_subdirectory(cli)
 add_subdirectory(template_compiler)
+add_subdirectory(theme_schema_compiler)

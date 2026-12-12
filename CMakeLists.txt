@@ -18,6 +18,7 @@ add_subdirectory(third_party)
 
 include(cmake/GenerateTemplate.cmake)
 add_subdirectory(tools/template_compiler)
+add_subdirectory(tools/theme_schema_compiler)
 add_subdirectory(src)
 
 include(CTest)

@@ -1,10 +1,13 @@
 add_library(formlight_html STATIC render/html_writer.cpp)
 target_sources(formlight_html PUBLIC FILE_SET CXX_MODULES FILES render/html_writer.cppm)
 
+# Keep source locations usable by build tools without depending on the site configuration reader.
+add_library(formlight_source_text STATIC content/source_text.cpp)
+target_sources(formlight_source_text PUBLIC FILE_SET CXX_MODULES FILES content/source_text.cppm)
+
 # Metadata and configuration readers share the TOML, text and URL rules.
 add_library(formlight_inputs STATIC
     content/output_path.cpp
-    content/source_text.cpp
     content/links/content_urls.cpp
     content/metadata/frontmatter.cpp
     content/metadata/license_toml.cpp
@@ -15,7 +18,6 @@ add_library(formlight_inputs STATIC
 )
 target_sources(formlight_inputs PUBLIC FILE_SET CXX_MODULES FILES
     content/output_path.cppm
-    content/source_text.cppm
     content/links/content_urls.cppm
     content/metadata/frontmatter.cppm
     content/metadata/license.cppm
@@ -29,7 +31,7 @@ target_sources(formlight_inputs PRIVATE FILE_SET internal_modules TYPE CXX_MODUL
     site/config/config_file.cppm
     site/config/navigation_toml.cppm
 )
-target_link_libraries(formlight_inputs PRIVATE tomlplusplus)
+target_link_libraries(formlight_inputs PUBLIC formlight_source_text PRIVATE tomlplusplus)
 if(WIN32)
     target_link_libraries(formlight_inputs PRIVATE ws2_32)
 endif()
