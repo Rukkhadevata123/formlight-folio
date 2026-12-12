@@ -11,7 +11,7 @@ sidebar = [
 
 [brand]
 text = "Formlight Folio"
-image = "favicon.svg"
+image = "images/folio-round.svg"
 
 [hero]
 title = "Formlight Folio"
@@ -24,7 +24,7 @@ mode = "none"
 
 [profile]
 name = "Formlight Folio"
-avatar = "favicon.svg"
+avatar = "images/folio-round.svg"
 description = "原生 C++23 静态站点生成器"
 bio = "原生可执行文件，内置明暗主题、全文搜索、KaTeX、Mermaid 与严格坏链检查。"
 links = [
