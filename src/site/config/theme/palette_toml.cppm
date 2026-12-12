@@ -6,6 +6,5 @@ import std;
 
 namespace formlight::folio
 {
-export std::expected<std::vector<Palette>, SiteConfigError>
-read_palettes(const ConfigFile& file, std::string_view default_id);
+export std::expected<void, SiteConfigError> read_palettes(const ConfigFile& file, std::vector<Palette>& palettes);
 }

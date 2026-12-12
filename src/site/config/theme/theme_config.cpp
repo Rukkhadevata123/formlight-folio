@@ -17,7 +17,7 @@ namespace
 {
 using FieldResult = std::expected<void, SiteConfigError>;
 
-FieldResult read_assets(const ConfigFile& file, const toml::node& node, AssetConfig& assets)
+FieldResult read_assets(const ConfigFile& file, const toml::node& node, AssetConfig& assets, bool is_pack)
 {
     const auto* table = node.as_table();
     if (!table)
@@ -42,7 +42,7 @@ FieldResult read_assets(const ConfigFile& file, const toml::node& node, AssetCon
                 return file.error_at(item.source().begin,
                     std::format("{} must be a portable, unescaped {} path relative to static/", field, extension));
             const auto& path = text->get();
-            if (path == "custom.css")
+            if (!is_pack && path == "custom.css")
                 return file.error_at(item.source().begin, field + ": static/custom.css is already loaded automatically");
             if (std::ranges::contains(paths, path))
                 return file.error_at(item.source().begin, std::format("{} duplicates '{}'", field, path));
@@ -58,7 +58,9 @@ FieldResult read_text(const ConfigFile& file, const toml::node& node, std::strin
     const auto text = trimmed_toml_string(node);
     if (!text)
         return file.error_at(node.source().begin, std::format("{} must be a string", field));
-    if (!text->empty())
+    if (text->empty())
+        destination.reset();
+    else
         destination = *text;
     return {};
 }
@@ -70,7 +72,10 @@ FieldResult read_image(const ConfigFile& file, const toml::node& node, std::stri
     if (!text)
         return file.error_at(node.source().begin, std::format("{} must be a string", field));
     if (text->empty())
+    {
+        destination.reset();
         return {};
+    }
     destination = normalize_navigation_link(*text);
     if (!destination)
         return file.error_at(node.source().begin,
@@ -128,11 +133,6 @@ FieldResult read_hero_background(const ConfigFile& file, const toml::node& node,
         if (auto result = read_image(file, *image, "hero.background.image", background.image); !result)
             return result;
     }
-    if (background.mode == HeroBackgroundMode::image && !background.image)
-    {
-        const auto position = image ? image->source().begin : mode->source().begin;
-        return file.error_at(position, "hero.background.image is required in image mode");
-    }
     return {};
 }
 
@@ -151,7 +151,8 @@ FieldResult read_hero(const ConfigFile& file, const toml::node& node, HeroConfig
             result = read_image(file, value, "hero.image", hero.image);
         else if (key == "button")
         {
-            auto button = read_navigation_item(file, value, "hero.button");
+            auto button = read_navigation_item(file, value, "hero.button",
+                                               std::move(hero.button).value_or(NavigationItem{}));
             if (!button)
                 return std::unexpected(std::move(button.error()));
             hero.button = std::move(*button);
@@ -223,47 +224,75 @@ FieldResult read_profile(const ConfigFile& file, const toml::node& node, Profile
         if (!result)
             return result;
     }
-    if (profile.name.empty())
-        return file.error_at(node.source().begin, "profile.name is required");
     return {};
 }
-} // namespace
 
-std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesystem::path& path)
+// Read only present fields into the same model, including explicit writes of built-in defaults.
+FieldResult apply_theme(const ConfigFile& file, ThemeConfig& theme, ThemePack* pack)
 {
-    auto file = read_config_file(path);
-    if (!file)
-        return std::unexpected(std::move(file.error()));
-
-    ThemeConfig theme;
-    for (const auto& [key, node] : file->root)
+    for (const auto& [key, node] : file.root)
     {
         FieldResult result;
         if (key == "assets")
-            result = read_assets(*file, node, theme.assets);
+            result = read_assets(file, node, pack ? pack->assets : theme.assets, pack != nullptr);
         else if (key == "brand")
-            result = read_brand(*file, node, theme.brand);
+            result = read_brand(file, node, theme.brand);
         else if (key == "hero")
-            result = read_hero(*file, node, theme.hero.emplace());
+            result = read_hero(file, node, theme.hero ? *theme.hero : theme.hero.emplace());
         else if (key == "feed")
-            result = read_feed(*file, node, theme.feed_title);
+            result = read_feed(file, node, theme.feed_title);
         else if (key == "profile")
-            result = read_profile(*file, node, theme.profile.emplace());
+            result = read_profile(file, node, theme.profile ? *theme.profile : theme.profile.emplace());
         else if (key == "sidebar")
         {
-            auto sidebar = read_navigation(*file, node, "sidebar");
+            auto sidebar = read_navigation(file, node, "sidebar");
             if (!sidebar)
                 return std::unexpected(std::move(sidebar.error()));
             theme.sidebar = std::move(*sidebar);
         }
         else if (key == "footer")
-            result = read_text(*file, node, "footer", theme.footer);
+            result = read_text(file, node, "footer", theme.footer);
         else if (key == "palette")
-            continue; // Resolve the default ID after all appearance options have been read.
+            result = read_palettes(file, theme.palettes);
         else
-            result = read_theme_group(*file, key, node, theme.options);
+            result = read_theme_group(file, key, node, theme.options);
         if (!result)
-            return std::unexpected(std::move(result.error()));
+            return result;
+    }
+    return {};
+}
+
+void qualify_images(ThemeConfig& theme, std::string_view prefix)
+{
+    // Navigation still resolves against the site's routes. Only local images belong to the pack.
+    const auto qualify = [&](std::optional<std::string>& url) {
+        if (url && !is_external_url(*url))
+            url->insert(0, prefix);
+    };
+    qualify(theme.brand.image);
+    if (theme.hero)
+    {
+        qualify(theme.hero->image);
+        qualify(theme.hero->background.image);
+    }
+    if (theme.profile)
+        qualify(theme.profile->avatar);
+}
+
+FieldResult validate_theme(const ThemeConfig& theme, const ConfigFile& site, const ConfigFile& pack)
+{
+    if (theme.profile && theme.profile->name.empty())
+    {
+        const auto& file = site.root.contains("profile") ? site : pack;
+        return file.error_at(file.root.at("profile").source().begin, "profile.name is required");
+    }
+    if (theme.hero && theme.hero->background.mode == HeroBackgroundMode::image && !theme.hero->background.image)
+    {
+        const auto local = site.root["hero"]["background"];
+        const auto& file = local["image"] || local["mode"] ? site : pack;
+        const auto background = file.root["hero"]["background"];
+        const auto* cause = background["image"] ? background["image"].node() : background["mode"].node();
+        return file.error_at(cause->source().begin, "hero.background.image is required in image mode");
     }
     const auto& layout = theme.options.layout;
     using Sidebar = ThemeOptions::LayoutOptions::Sidebar;
@@ -272,14 +301,56 @@ std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesys
         ((layout.sidebar.value == Sidebar::value_left && layout.toc.value == Toc::value_left) ||
          (layout.sidebar.value == Sidebar::value_right && layout.toc.value == Toc::value_right)))
     {
-        const auto sidebar = file->root["layout"]["sidebar"].node()->source().begin;
-        const auto toc = file->root["layout"]["toc"].node()->source().begin;
-        return file->error_at(std::max(sidebar, toc), "layout.sidebar and layout.toc cannot occupy the same side");
+        const auto& file = site.root["layout"]["sidebar"] || site.root["layout"]["toc"] ? site : pack;
+        const auto* sidebar = file.root["layout"]["sidebar"].node();
+        const auto* toc = file.root["layout"]["toc"].node();
+        const auto* cause = !sidebar || (toc && toc->source().begin > sidebar->source().begin) ? toc : sidebar;
+        return file.error_at(cause->source().begin, "layout.sidebar and layout.toc cannot occupy the same side");
     }
-    auto palettes = read_palettes(*file, theme.options.appearance.default_palette.value);
-    if (!palettes)
-        return std::unexpected(std::move(palettes.error()));
-    theme.palettes = std::move(*palettes);
-    return theme;
+    const auto& id = theme.options.appearance.default_palette.value;
+    if (!std::ranges::contains(builtin_palettes(), id, &Palette::id) &&
+        !std::ranges::contains(theme.palettes, id, &Palette::id))
+    {
+        const auto& file = site.root["appearance"]["default_palette"] ? site : pack;
+        const auto* ref = file.root["appearance"]["default_palette"].node();
+        return file.error_at(ref ? ref->source().begin : toml::source_position{1, 1},
+                             std::format("appearance.default_palette refers to unknown palette '{}'", id));
+    }
+    return {};
+}
+
+std::expected<ConfigFile, SiteConfigError> read_pack_file(const std::filesystem::path& directory, const ThemePack& pack)
+{
+    namespace fs = std::filesystem;
+    const auto themes = directory / "themes";
+    const auto root = themes / pack.name;
+    std::error_code ec;
+    for (const auto& parent : {themes, root})
+        if (!fs::is_directory(fs::symlink_status(parent, ec)))
+            return std::unexpected(SiteConfigError{parent, 1, 1,
+                std::format("theme.name '{}': expected a theme directory without links", pack.name)});
+    return read_config_file(root / "theme.toml", ConfigSource::required_pack_file);
+}
+} // namespace
+
+std::expected<void, SiteConfigError> load_theme_config(const std::filesystem::path& directory, SiteConfig& site)
+{
+    std::optional<ConfigFile> base;
+    if (site.pack)
+    {
+        auto file = read_pack_file(directory, *site.pack);
+        if (!file)
+            return std::unexpected(std::move(file.error()));
+        base.emplace(std::move(*file));
+        if (auto result = apply_theme(*base, site.theme, &*site.pack); !result)
+            return result;
+        qualify_images(site.theme, site.pack->output_prefix());
+    }
+    auto local = read_config_file(directory / "theme.toml");
+    if (!local)
+        return std::unexpected(std::move(local.error()));
+    if (auto result = apply_theme(*local, site.theme, nullptr); !result)
+        return result;
+    return validate_theme(site.theme, *local, base ? *base : *local);
 }
 } // namespace formlight::folio

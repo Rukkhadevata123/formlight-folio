@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" width="800" height="340" fill="none">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      #sky stop:first-child { stop-color: #0d3041 }
+      #sky stop:nth-child(2) { stop-color: #397078 }
+      #sky stop:last-child { stop-color: #567d83 }
+      #mist stop:first-child { stop-color: #397177 }
+      #mist stop:last-child { stop-color: #729698 }
+      #lake stop:first-child { stop-color: #3d727b }
+      #lake stop:last-child { stop-color: #174257 }
+      #near stop:first-child { stop-color: #164452 }
+      #near stop:last-child { stop-color: #102f40 }
+      #orb { fill: #fff4ce }
+      #halo, #clouds, #haze { opacity: .14 }
+      #hills { fill: #265460 }
+      #shore { fill: #346671 }
+      #pines { fill: #174655 }
+      #bank { fill: #0a313d }
+      #forest { fill: #071f2b }
+      #birds { stroke: #bddbd6 }
+    }
+  </style>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#a8d6d2"/>
+      <stop offset=".55" stop-color="#fff3d9"/>
+      <stop offset="1" stop-color="#a0d0ca"/>
+    </linearGradient>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#71aca7"/>
+      <stop offset="1" stop-color="#eff4db"/>
+    </linearGradient>
+    <linearGradient id="lake" x2=".1" y2="1">
+      <stop stop-color="#d8e7cc"/>
+      <stop offset="1" stop-color="#69adae"/>
+    </linearGradient>
+    <linearGradient id="near" x2="0" y2="1">
+      <stop stop-color="#377d79"/>
+      <stop offset="1" stop-color="#15535b"/>
+    </linearGradient>
+    <path id="pine" d="M0 0l-4 11 2-1-5 9 4-1-6 10 8-2v7h2v-7l8 2-6-10 4 1-5-9 2 1Z"/>
+    <g id="grove">
+      <use href="#pine" transform="translate(0 6) scale(.7)"/>
+      <use href="#pine" x="9"/>
+      <use href="#pine" transform="translate(18 10) scale(.7)"/>
+      <use href="#pine" transform="translate(26 12) scale(.6)"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h800v340H0z"/>
+  <circle cx="506" cy="106" r="68" fill="#ffefd0" id="halo" opacity=".5"/>
+  <circle cx="506" cy="106" r="47" fill="#ffb078" id="orb"/>
+  <path fill="#fff8e4" id="clouds" opacity=".76" d="M283 106q32-8 62-6 38-29 73-1 30-9 54 3l94 4Zm264-47 68-5q33-25 70-1l83 6Z"/>
+  <path fill="url(#mist)" d="M0 167 90 94l41 27 47-23 82 57 44-31 37 21 39-12 88 53 48-31 23 6 54-32 24 4 54-40 129 88v77H0Z"/>
+  <path fill="#ebf1da" id="haze" opacity=".8" d="m168 166 234 12 157 15-123-5-109-2Z"/>
+  <path fill="#599793" id="hills" d="M0 131q116-32 243 34l46 17 39-5 61 14 91 26H0Zm402 93q41-11 91-35l43 4 31-18 36-15 44-26 39 14 30-5 84-56v143Z"/>
+  <path fill="#90bcb0" id="shore" d="M0 190q109-12 231 10l74-4q101 5 144 29l60-8 129-9 162-4v34H0Z"/>
+  <path fill="url(#lake)" d="M0 223h800v117H0z"/>
+  <path stroke="#fff6d5" stroke-width="2" stroke-linecap="round" opacity=".8" d="M415 231h82m-21 6h69m-89 9h33m12 2h64m-137 9h92m-50 8h29m18 2h35m-79 15h94m-145 14h77m-147-24h59m-93-30h88"/>
+  <path fill="url(#near)" d="M800 130 756 160l-22 1-31 30-39 8-80 35-63 6 94 4 185-4Z"/>
+  <g fill="#397974" id="pines">
+    <use href="#grove" transform="translate(659 190) scale(.5)"/>
+    <use href="#grove" transform="translate(678 184) scale(.6)"/>
+    <use href="#grove" transform="translate(707 164) scale(.8)"/>
+    <use href="#grove" transform="translate(733 136) scale(1.12)"/>
+    <use href="#grove" transform="translate(767 100) scale(1.55)"/>
+  </g>
+  <path fill="#12515a" id="bank" d="M0 190q149-9 283 51l92 23 40 16-151 6L0 340Zm800 32-97 43-70 11-76 31-95 33h338Z"/>
+  <g fill="#103e45" id="forest">
+    <path d="M800 263q-89 49-245 77h245Z"/>
+    <use href="#grove" transform="translate(610 292) scale(1.43)"/>
+    <use href="#grove" transform="translate(658 265) scale(2)"/>
+    <use href="#grove" transform="translate(723 202) scale(3.1)"/>
+    <use href="#pine" transform="translate(790 155) scale(4.5)"/>
+  </g>
+  <g fill="#214f54" transform="translate(354 228)">
+    <path d="M-4 31q16 4 48 0l-7 5H4Z"/>
+    <path d="M19-8 5 27h14Zm2 6v29h14Z" fill="#fff8dc"/>
+    <path stroke="#214f54" d="M20-10v43"/>
+  </g>
+  <path stroke="#254f55" id="birds" stroke-width="2" stroke-linecap="round" d="M343 75q10-2 15 5 4-9 14-10m-56 14q7-1 10 4 3-6 10-7m53-22q7-1 11 4 3-6 11-8"/>
+</svg>

@@ -19,11 +19,16 @@ struct FileStamp
     bool operator==(const FileStamp&) const = default;
 };
 
-using Snapshot = std::map<fs::path, FileStamp>;
-
-Snapshot scan_inputs(const fs::path& site)
+struct Snapshot
 {
-    Snapshot files;
+    std::map<fs::path, FileStamp> files;
+    std::optional<std::string> pack;
+    bool operator==(const Snapshot&) const = default;
+};
+
+Snapshot scan_inputs(const fs::path& site, const Snapshot* previous = nullptr)
+{
+    Snapshot snapshot;
     const auto record = [&](const fs::directory_entry& entry) {
         const auto status = entry.symlink_status();
         FileStamp stamp{status.type()};
@@ -32,24 +37,42 @@ Snapshot scan_inputs(const fs::path& site)
             stamp.modified = entry.last_write_time();
             stamp.size = entry.file_size();
         }
-        files.emplace(entry.path(), stamp);
+        snapshot.files.emplace(entry.path(), stamp);
         return fs::is_directory(status);
     };
-    for (const auto* name : {"folio.toml", "theme.toml"})
-    {
-        const auto path = site / name;
-        if (fs::exists(fs::symlink_status(path)))
-            record(fs::directory_entry(path));
-    }
-    for (const auto* name : {"content", "static"})
-    {
-        const auto path = site / name;
-        if (!fs::exists(fs::symlink_status(path)) || !record(fs::directory_entry(path)))
-            continue;
+    const auto inspect = [&](const fs::path& path) {
+        return fs::exists(fs::symlink_status(path)) && record(fs::directory_entry(path));
+    };
+    const auto tree = [&](const fs::path& path) {
+        if (!inspect(path))
+            return;
         for (const auto& entry : fs::recursive_directory_iterator(path))
             record(entry);
+    };
+    const auto config = site / "folio.toml";
+    inspect(config);
+    inspect(site / "theme.toml");
+    tree(site / "content");
+    tree(site / "static");
+
+    // Follow a new selection even if the build fails. Saving a missing pack must recover it.
+    if (snapshot.files.contains(config))
+    {
+        if (previous && previous->files.contains(config) && previous->files.at(config) == snapshot.files.at(config))
+            snapshot.pack = previous->pack;
+        else
+            snapshot.pack = selected_theme_name(site);
     }
-    return files;
+    if (snapshot.pack && inspect(site / "themes"))
+    {
+        const auto root = site / "themes" / *snapshot.pack;
+        if (inspect(root))
+        {
+            inspect(root / "theme.toml");
+            tree(root / "static");
+        }
+    }
+    return snapshot;
 }
 
 void build_dev(const fs::path& site, LivePages& live)
@@ -77,7 +100,7 @@ void watch_inputs(std::stop_token stop, const fs::path& site, Snapshot previous,
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
         try
         {
-            auto current = scan_inputs(site);
+            auto current = scan_inputs(site, &previous);
             scan_failed = false;
             if (current != previous)
             {

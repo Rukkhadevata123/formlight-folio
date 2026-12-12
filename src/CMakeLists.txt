@@ -93,6 +93,7 @@ add_library(formlight_site STATIC
     site/site_pages.cpp
     site/site_metadata.cpp
     site/content_directory.cpp
+    site/site_files.cpp
     site/assets/fingerprinted_file.cpp
     site/assets/search_index.cpp
     site/pages/page_head.cpp
@@ -114,6 +115,7 @@ target_sources(formlight_site PUBLIC FILE_SET CXX_MODULES FILES
 )
 target_sources(formlight_site PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES
     site/assets/asset_files.cppm
+    site/site_files.cppm
     site/pages/article_listing.cppm
     site/pages/page_head.cppm
     site/site_metadata.cppm

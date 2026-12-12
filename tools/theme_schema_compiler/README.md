@@ -44,7 +44,9 @@ $tool = './build/release-win/theme_schema_compiler.exe'
 
 `formlight_theme_options` 让站点配置库 `formlight_config` 和模板渲染器共用生成的类型。[渲染入口](../../src/theme/pages.cpp)用 `layout.preset` 的枚举选择编译好的首页函数。[PageStyle](../../src/site/pages/page_head.cpp) 使用 `specified` 区分省略和显式选择。例如文档布局省略 `article_list` 时采用 `cards`，显式写 `list` 则采用单列。`features` 下的六个布尔字段控制页面模型和资源发布，模板通过 `@if` 省略关闭的组件。参见[使用示例](../../examples/styles/README.md#presets)。
 
-`appearance.mode` 与 `appearance.show_palette_picker` 分别使用枚举和布尔类型。`appearance.default_palette` 使用 `identifier`，允许引用用户新建的 ID。生成的读取器检查格式，[配色读取器](../../src/site/config/theme/palette_toml.cpp)在读完整份配置后检查引用是否存在。新配色的 CSS 和 Schema 数值覆盖共用一份带指纹的样式表。
+选择[样式包](../../examples/themes/mist/README.md)后，程序先读包内的 `theme.toml`，再读站点的同名文件。两次读取共用一个 `ThemeOptions`，生成代码只写入当前文件声明的字段。站点显式写回默认值同样生效。缺失字段保留上层的值和 `specified` 状态。
+
+`appearance.mode` 与 `appearance.show_palette_picker` 分别使用枚举和布尔类型。`appearance.default_palette` 使用 `identifier`，允许引用用户新建的 ID。生成的读取器检查格式，[配色读取器](../../src/site/config/theme/palette_toml.cpp)检查同层重复并按 ID 合并，最终由手写解析器检查默认 ID 引用和布局冲突。新配色的 CSS 和 Schema 数值覆盖共用一份带指纹的样式表。
 
 ## 声明字段
 

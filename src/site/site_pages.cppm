@@ -28,8 +28,6 @@ export struct SiteFileInputs
     StaticFilePaths static_files; // Also reserve their published paths.
 };
 
-std::string_view find_static_file(const StaticFilePaths& files, std::string_view filename);
-
 export struct SitePages
 {
     std::map<std::string, std::string, std::less<>> html_by_path;
@@ -37,11 +35,13 @@ export struct SitePages
     std::optional<FingerprintedFile> search_index;
     std::optional<FingerprintedFile> theme_stylesheet;
     std::vector<SiteAsset> custom_assets;
+    // Unlinked files referenced by pack stylesheets or images, kept at their original relative paths.
+    std::map<std::string, std::string> pack_files;
     // Embedded output paths and bytes have static storage duration.
     std::map<std::string_view, std::string_view> assets;
     std::vector<LinkTargetDiagnostic> diagnostics;
 
-    // For custom assets, static/ already reserves the original names.
+    // The static file inventory reserves original names from both the site and its pack.
     void for_each_generated_resource(auto&& visit) const
     {
         for (const auto& [path, xml] : xml_by_path)
@@ -63,6 +63,8 @@ export struct SitePages
         for_each_generated_resource(visit);
         for (const auto& asset : custom_assets)
             visit(asset.file.alias, asset.file.bytes);
+        for (const auto& [path, bytes] : pack_files)
+            visit(path, bytes);
         for (const auto& [path, bytes] : assets)
             visit(path, bytes);
     }
@@ -71,7 +73,7 @@ export struct SitePages
 export using SitePageError = std::variant<FrontmatterError, std::string, SiteConfigError>;
 
 // Includes generated home pages alongside published articles and ordinary pages.
-// Use build_site_output for configured assets that require reading files from static/.
+// Use build_site_output for a theme pack or configured assets read from disk.
 // Diagnostics are ordered by source path, then by reference position within the page.
 export std::expected<SitePages, SitePageError> build_site_pages(
     std::span<const ArticleSource> sources, const SiteBuildOptions& options = {}, const SiteConfig& config = {},

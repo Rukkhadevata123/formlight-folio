@@ -47,6 +47,15 @@ export struct AssetConfig
     std::vector<std::string> stylesheets, scripts;
 };
 
+export struct ThemePack
+{
+    std::string name;
+    bool allow_scripts = false;
+    AssetConfig assets;
+
+    std::string output_prefix() const { return "assets/themes/" + name + "/"; }
+};
+
 export struct ThemeConfig
 {
     BrandConfig brand;
@@ -74,9 +83,13 @@ export struct SiteConfig
     bool strict_links = false;
     std::uint16_t port = 8080;
     ThemeConfig theme;
+    std::optional<ThemePack> pack;
 };
 
-std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesystem::path& path);
+std::expected<void, SiteConfigError> load_theme_config(const std::filesystem::path& directory, SiteConfig& site);
+
+// Resolve the watch path even while the selected pack is missing or invalid.
+export std::optional<std::string> selected_theme_name(const std::filesystem::path& site_directory);
 
 // A site URL denotes a directory. Errors borrow static storage.
 export std::expected<std::string, std::string_view> normalize_site_url(std::string_view url);

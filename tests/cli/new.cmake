@@ -100,3 +100,15 @@ if(NOT home MATCHES "guide-index" OR NOT home MATCHES "feed-cards" OR
    NOT home MATCHES [[href="[.]/hello[.]html">快速入门]] OR NOT home MATCHES "使用指南</h2>")
     message(FATAL_ERROR "Missing guide layout, cards, hero link or feed title")
 endif()
+
+set(mist "${root}/mist")
+run("${root}" 0 new mist)
+file(COPY "${examples}/../themes/mist" DESTINATION "${mist}/themes")
+file(APPEND "${mist}/folio.toml" "\n[theme]\nname = 'mist'\n")
+run("${mist}" 0 build --strict-links)
+file(READ "${mist}/public/index.html" home)
+if(NOT home MATCHES [[data-seed="mist"]] OR NOT home MATCHES "assets/themes/mist/styles/mist[.][0-9a-f]+[.]css" OR
+   NOT EXISTS "${mist}/public/assets/themes/mist/images/ridge.svg" OR
+   EXISTS "${mist}/public/assets/themes/mist/preview.png" OR EXISTS "${mist}/public/assets/themes/mist/LICENSE")
+    message(FATAL_ERROR "Unexpected mist pack resources")
+endif()

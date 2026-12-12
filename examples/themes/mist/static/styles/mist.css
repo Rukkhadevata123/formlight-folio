@@ -1,0 +1,51 @@
+@media screen {
+    [data-folio="hero"][data-background-mode="none"] {
+        min-height: clamp(16rem, 25vw, 22rem);
+        background: linear-gradient(115deg, var(--md-surface-lowest), var(--md-primary-container));
+        color: var(--md-on-surface);
+    }
+    [data-folio="hero"][data-background-mode="none"]::after {
+        content: "";
+        position: absolute;
+        z-index: -2;
+        inset: 0 0 0 auto;
+        width: 66%;
+        height: 100%;
+        background: url("../images/ridge.svg") center bottom / cover no-repeat;
+        mask-image: linear-gradient(96deg, transparent 21%, black 55%);
+    }
+    [data-folio="hero"][data-background-mode="none"] > div {
+        max-width: 49%;
+    }
+    [data-folio="hero"] h1 {
+        font-family: Georgia, "Songti SC", SimSun, serif;
+        font-weight: 600;
+        letter-spacing: .035em;
+    }
+    [data-folio="card"] h3 {
+        letter-spacing: .015em;
+    }
+    [data-folio="card"]:hover, [data-folio="card"]:focus-within {
+        border-color: var(--md-primary);
+    }
+    [data-folio="prose"] h2 {
+        border-inline-start: .2em solid var(--md-primary);
+        padding-inline-start: .6em;
+    }
+}
+
+@media screen and (width < 760px) {
+    [data-folio="hero"][data-background-mode="none"] {
+        padding-bottom: 40%;
+    }
+    [data-folio="hero"][data-background-mode="none"] > div {
+        max-width: 100%;
+    }
+    [data-folio="hero"][data-background-mode="none"]::after {
+        inset: auto 0 0;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 800 / 340;
+        mask-image: linear-gradient(transparent, black 40%);
+    }
+}

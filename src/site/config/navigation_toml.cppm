@@ -10,7 +10,7 @@ import std;
 namespace formlight::folio
 {
 export std::expected<NavigationItem, SiteConfigError>
-read_navigation_item(const ConfigFile& file, const toml::node& node, std::string_view field);
+read_navigation_item(const ConfigFile& file, const toml::node& node, std::string_view field, NavigationItem item = {});
 
 export std::expected<std::vector<NavigationItem>, SiteConfigError>
 read_navigation(const ConfigFile& file, const toml::node& node, std::string_view field);

@@ -1,5 +1,6 @@
 module formlight.folio.site_pages;
 import formlight.folio.asset_files;
+import formlight.folio.site_files;
 import formlight.folio.page_head;
 import formlight.folio.site_metadata;
 import formlight.folio.article_listing;
@@ -145,7 +146,7 @@ std::expected<SitePages, SitePageError> build_site_pages(
     std::span<const ArticleSource> sources, const SiteBuildOptions& options, const SiteConfig& config,
     const SiteFileInputs& files)
 {
-    if (!config.theme.assets.stylesheets.empty() || !config.theme.assets.scripts.empty())
+    if (config.pack || !config.theme.assets.stylesheets.empty() || !config.theme.assets.scripts.empty())
         return std::unexpected("Use build_site_output to load configured assets from static/");
     return render_site_pages(sources, options, config, files, {});
 }

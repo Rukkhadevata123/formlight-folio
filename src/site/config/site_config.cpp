@@ -7,6 +7,7 @@ import formlight.folio.content_urls;
 import formlight.folio.source_text;
 import formlight.folio.config_file;
 import formlight.folio.navigation_toml;
+import formlight.folio.output_path;
 import formlight.folio.toml_values;
 import std;
 
@@ -70,6 +71,42 @@ read_scalar_sections(const toml::table& root, SiteConfig& config, const ConfigFi
     return {};
 }
 
+std::expected<std::optional<ThemePack>, SiteConfigError> read_pack(const ConfigFile& file)
+{
+    const auto* node = file.root.get("theme");
+    if (!node)
+        return std::nullopt;
+    const auto* table = node->as_table();
+    if (!table)
+        return file.error_at(node->source().begin, "theme must be a table");
+    ThemePack pack;
+    for (const auto& [key, value] : *table)
+    {
+        if (key == "name")
+        {
+            const auto name = value.value_exact<std::string_view>();
+            if (!name || !valid_theme_id(*name) || is_windows_device_name(*name))
+                return file.error_at(value.source().begin,
+                    "theme.name must be a portable directory name matching [A-Za-z][A-Za-z0-9_-]*");
+            pack.name = *name;
+        }
+        else if (key == "allow_scripts")
+        {
+            const auto flag = value.value_exact<bool>();
+            if (!flag)
+                return file.error_at(value.source().begin, "theme.allow_scripts must be a boolean");
+            pack.allow_scripts = *flag;
+        }
+        else
+            return file.error_at(key.source().begin, std::format("unknown configuration field: theme.{}", key.str()));
+    }
+    if (table->empty())
+        return std::nullopt;
+    if (pack.name.empty())
+        return file.error_at(node->source().begin, "theme.name is required");
+    return pack;
+}
+
 std::expected<SiteConfig, SiteConfigError> read_site_fields(const ConfigFile& file)
 {
     const auto& root = file.root;
@@ -81,6 +118,10 @@ std::expected<SiteConfig, SiteConfigError> read_site_fields(const ConfigFile& fi
     }
 
     SiteConfig config;
+    auto pack = read_pack(file);
+    if (!pack)
+        return std::unexpected(std::move(pack.error()));
+    config.pack = std::move(*pack);
     if (auto options = read_scalar_sections(root, config, file); !options)
         return std::unexpected(std::move(options.error()));
 
@@ -183,6 +224,17 @@ std::string site_url_path(std::string_view url)
     return path;
 }
 
+std::optional<std::string> selected_theme_name(const std::filesystem::path& site_directory)
+{
+    auto file = read_config_file(site_directory / "folio.toml");
+    if (!file)
+        return std::nullopt;
+    auto pack = read_pack(*file);
+    if (!pack || !*pack)
+        return std::nullopt;
+    return std::move((*pack)->name);
+}
+
 std::expected<SiteConfig, SiteConfigError> load_site_config(const std::filesystem::path& site_directory)
 {
     auto file = read_config_file(site_directory / "folio.toml");
@@ -192,10 +244,8 @@ std::expected<SiteConfig, SiteConfigError> load_site_config(const std::filesyste
     if (!config)
         return config;
 
-    auto theme = load_theme_config(site_directory / "theme.toml");
-    if (!theme)
+    if (auto theme = load_theme_config(site_directory, *config); !theme)
         return std::unexpected(std::move(theme.error()));
-    config->theme = std::move(*theme);
     return config;
 }
 } // namespace formlight::folio

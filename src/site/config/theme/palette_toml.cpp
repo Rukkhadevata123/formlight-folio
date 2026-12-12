@@ -55,9 +55,8 @@ std::expected<Palette, SiteConfigError> read_palette(const ConfigFile& file, con
 }
 }
 
-std::expected<std::vector<Palette>, SiteConfigError> read_palettes(const ConfigFile& file, std::string_view default_id)
+std::expected<void, SiteConfigError> read_palettes(const ConfigFile& file, std::vector<Palette>& palettes)
 {
-    std::vector<Palette> palettes;
     if (const auto* node = file.root.get("palette"))
     {
         const auto* array = node->as_array();
@@ -67,19 +66,16 @@ std::expected<std::vector<Palette>, SiteConfigError> read_palettes(const ConfigF
         std::set<std::string_view> ids;
         for (const auto& item : *array)
         {
-            auto palette = read_palette(file, item, palettes.size(), ids);
+            auto palette = read_palette(file, item, ids.size(), ids);
             if (!palette)
                 return std::unexpected(std::move(palette.error()));
-            palettes.push_back(std::move(*palette));
+            const auto existing = std::ranges::find(palettes, palette->id, &Palette::id);
+            if (existing == palettes.end())
+                palettes.push_back(std::move(*palette));
+            else
+                *existing = std::move(*palette);
         }
     }
-    if (!std::ranges::contains(builtin_palettes(), default_id, &Palette::id) &&
-        !std::ranges::contains(palettes, default_id, &Palette::id))
-    {
-        const auto* ref = file.root["appearance"]["default_palette"].node();
-        return file.error_at(ref ? ref->source().begin : toml::source_position{1, 1},
-                             std::format("appearance.default_palette refers to unknown palette '{}'", default_id));
-    }
-    return palettes;
+    return {};
 }
 } // namespace formlight::folio

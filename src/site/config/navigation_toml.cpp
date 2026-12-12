@@ -12,13 +12,12 @@ import std;
 namespace formlight::folio
 {
 std::expected<NavigationItem, SiteConfigError>
-read_navigation_item(const ConfigFile& file, const toml::node& node, std::string_view field)
+read_navigation_item(const ConfigFile& file, const toml::node& node, std::string_view field, NavigationItem item)
 {
     const auto* table = node.as_table();
     if (!table)
         return file.error_at(node.source().begin, std::format("{} must be a table", field));
 
-    NavigationItem item;
     for (const auto& [key, value] : *table)
     {
         if (key != "text" && key != "link")

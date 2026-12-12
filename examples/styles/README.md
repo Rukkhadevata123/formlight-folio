@@ -2,6 +2,8 @@
 
 从 2.0.0 起，站点可以用 `data-folio` 选组件、用 `data-folio-page` 选页面、用文章头中的 `style` 区分文章。改 CSS、TOML 和 Markdown 后，运行同一个 `folio` 即可看到结果，无需重新编译模板。
 
+想把配置、样式和图片一起分发，可直接复制[青岚样式包](../themes/mist/README.md)。在 `folio.toml` 中用 `[theme]` 的 `name` 选择包，站点根目录的 `theme.toml` 继续保存自己的覆盖项。
+
 ## 先试一份样式表
 
 把 [custom.css](custom.css) 放到站点的 `static/custom.css`。首页卡片会多一条强调色侧边线，顶栏按钮的圆角变小，侧栏和正文的间距也会变化。这个示例只用公开的组件属性和主题变量。
@@ -268,11 +270,11 @@ style = "journal"
 | `--seed-h`、`--seed-c`、`--tert-h` | 默认配色 `atri` 的主色相、色度和第三色相分别为 `256`、`0.165`、`350`。色相以度计，色度无单位 |
 | `--md-primary`、`--md-tertiary`、`--md-on-surface` | 强调色、辅助强调色和正文颜色。随配色和明暗模式变化，默认公式见[浅色](../../src/theme/default/styles/main/tokens.css.in)和[深色](../../src/theme/default/styles/main/dark.css.inc) |
 
-内置样式先加载，接着加载 `theme.toml` 生成的样式（如有），其后按 `assets.stylesheets` 的声明顺序加载站点样式，最后加载根目录 `static/custom.css`。同一来源、层和重要性下，选择器优先级相同时后写的规则胜出。例如 `:root[data-seed="atri"]` 比单独的 `:root` 优先级高。调整色相时在根元素上覆盖，让依赖它的其他颜色一起重新计算。只在屏幕上生效的规则可放进 `@media screen`，避免影响打印。
+内置样式先加载，接着加载合并配置生成的样式（如有），其后依次加载样式包、站点各自的 `assets.stylesheets` 列表，最后加载站点根目录的 `static/custom.css`。同一来源、层和重要性下，选择器优先级相同时后写的规则胜出。例如 `:root[data-seed="atri"]` 比单独的 `:root` 优先级高。调整色相时在根元素上覆盖，让依赖它的其他颜色一起重新计算。只在屏幕上生效的规则可放进 `@media screen`，避免影响打印。
 
 ## 字体、脚本与调试
 
 - `theme.toml` 中的资源路径从 `static/` 起算。CSS 的 `url()` 从样式表所在目录起算。构建生成的指纹文件仍在同一目录，路径中的中文和空格可直接写入带引号的 URL。
 - 例如字体位于 `static/fonts/reading.woff2`，在 `static/styles/site.css` 中写 `url("../fonts/reading.woff2")`，在 `static/custom.css` 中写 `url("fonts/reading.woff2")`。用 `@font-face` 注册字体后再把族名放到 `--font-body` 等变量的字体栈首位。
-- 只有 `[assets]` 下的 `scripts = ["scripts/custom.js"]` 等显式条目会作为站点脚本执行。它们能读取和修改页面及同源数据，只启用你信任的脚本。`defer` 脚本按内置全局、站点列表、文章专用的次序执行。首页局部翻页不会重新执行脚本，卡片交互可在 `[data-folio="feed"]` 上使用事件委托。
+- 只有 `[assets]` 下的 `scripts = ["scripts/custom.js"]` 等显式条目会作为站点脚本执行。它们能读取和修改页面及同源数据，只启用你信任的脚本。`defer` 脚本按内置全局、已授权的样式包、站点列表、文章专用的次序执行。首页局部翻页不会重新执行脚本，卡片交互可在 `[data-folio="feed"]` 上使用事件委托。
 - 样式未生效时，先检查 `folio dev` 是否成功重建。失败时浏览器保留上一版。然后在开发者工具中核对页面和组件属性、被覆盖的规则与计算值，最后在网络面板检查带指纹的 CSS、字体和图片请求。

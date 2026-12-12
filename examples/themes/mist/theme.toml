@@ -1,0 +1,26 @@
+# Formlight Folio 2.0.0
+[appearance]
+default_palette = "mist"
+
+[[palette]]
+id = "mist"
+name = "青岚"
+hue = 175
+chroma = 0.105
+tertiary_hue = 42
+
+[layout]
+preset = "docs"
+max_width = 1240
+
+[shape]
+small = 8
+medium = 14
+large = 18
+extra_large = 24
+
+# Use the site's own title, description and reading link.
+[hero]
+
+[assets]
+stylesheets = ["styles/mist.css"]
