@@ -44,6 +44,7 @@ export struct SitePages
     std::map<std::string, std::string, std::less<>> html_by_path;
     std::map<std::string, std::string> xml_by_path;
     FingerprintedFile search_index;
+    std::optional<FingerprintedFile> theme_stylesheet;
     std::vector<SiteAsset> custom_assets;
     // Embedded output paths and bytes have static storage duration.
     std::map<std::string_view, std::string_view> assets;
@@ -56,6 +57,8 @@ export struct SitePages
             visit(path, xml);
         for (const auto path : search_index.paths())
             visit(path, search_index.bytes);
+        if (theme_stylesheet)
+            visit(theme_stylesheet->path, theme_stylesheet->bytes);
         for (const auto& asset : custom_assets)
             visit(asset.file.path, asset.file.bytes);
     }

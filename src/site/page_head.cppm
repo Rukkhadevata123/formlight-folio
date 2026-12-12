@@ -14,7 +14,7 @@ export struct PageContext
 {
     const SiteConfig& site;
     const ArticleRoutes& routes;
-    std::string_view search_index_path, feed_path;
+    std::string_view search_index_path, feed_path, theme_stylesheet_path;
     std::span<const SiteAsset> custom_assets;
     std::string_view favicon_path;
 

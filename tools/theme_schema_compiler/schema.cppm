@@ -68,7 +68,13 @@ export struct Schema
     std::vector<Group> groups;
 };
 
+export struct GeneratedTheme
+{
+    std::string options, reader, css, defaults;
+};
+
 export std::expected<Schema, Diagnostic> parse(std::string_view source);
 export std::string dump(const Schema& schema);
+export GeneratedTheme generate(const Schema& schema);
 export std::string_view css_suffix(CssUnit unit);
 } // namespace formlight::folio::schema

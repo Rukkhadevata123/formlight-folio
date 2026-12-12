@@ -6,6 +6,7 @@ import formlight.folio.config_file;
 import formlight.folio.content_urls;
 import formlight.folio.navigation_toml;
 import formlight.folio.output_path;
+import formlight.folio.theme_reader;
 import formlight.folio.toml_values;
 import std;
 
@@ -209,42 +210,30 @@ std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesys
     if (!file)
         return std::unexpected(std::move(file.error()));
 
-    static constexpr std::string_view sections[]{"brand", "hero", "profile", "sidebar", "footer", "assets"};
-    for (const auto& [key, node] : file->root)
-        if (!std::ranges::contains(sections, key.str()))
-            return file->error_at(key.source().begin, std::format("unknown theme configuration field: {}", key.str()));
-
     ThemeConfig theme;
-    if (const auto* node = file->root.get("assets"))
+    for (const auto& [key, node] : file->root)
     {
-        if (auto result = read_assets(*file, *node, theme.assets); !result)
-            return std::unexpected(std::move(result.error()));
-    }
-    if (const auto* node = file->root.get("brand"))
-    {
-        if (auto result = read_brand(*file, *node, theme.brand); !result)
-            return std::unexpected(std::move(result.error()));
-    }
-    if (const auto* node = file->root.get("hero"))
-    {
-        if (auto result = read_hero(*file, *node, theme.hero.emplace()); !result)
-            return std::unexpected(std::move(result.error()));
-    }
-    if (const auto* node = file->root.get("profile"))
-    {
-        if (auto result = read_profile(*file, *node, theme.profile.emplace()); !result)
-            return std::unexpected(std::move(result.error()));
-    }
-    if (const auto* node = file->root.get("sidebar"))
-    {
-        auto sidebar = read_navigation(*file, *node, "sidebar");
-        if (!sidebar)
-            return std::unexpected(std::move(sidebar.error()));
-        theme.sidebar = std::move(*sidebar);
-    }
-    if (const auto* node = file->root.get("footer"))
-    {
-        if (auto result = read_text(*file, *node, "footer", theme.footer); !result)
+        FieldResult result;
+        if (key == "assets")
+            result = read_assets(*file, node, theme.assets);
+        else if (key == "brand")
+            result = read_brand(*file, node, theme.brand);
+        else if (key == "hero")
+            result = read_hero(*file, node, theme.hero.emplace());
+        else if (key == "profile")
+            result = read_profile(*file, node, theme.profile.emplace());
+        else if (key == "sidebar")
+        {
+            auto sidebar = read_navigation(*file, node, "sidebar");
+            if (!sidebar)
+                return std::unexpected(std::move(sidebar.error()));
+            theme.sidebar = std::move(*sidebar);
+        }
+        else if (key == "footer")
+            result = read_text(*file, node, "footer", theme.footer);
+        else
+            result = read_theme_group(*file, key, node, theme.options);
+        if (!result)
             return std::unexpected(std::move(result.error()));
     }
     return theme;

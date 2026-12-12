@@ -32,11 +32,11 @@
     {
       "name": "release-linux",
       "inherits": "base",
-      "displayName": "Release (GCC 15)",
+      "displayName": "Release (Clang 23)",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
       "cacheVariables": {
-        "CMAKE_C_COMPILER": "gcc-15",
-        "CMAKE_CXX_COMPILER": "g++-15"
+        "CMAKE_C_COMPILER": "clang-23",
+        "CMAKE_CXX_COMPILER": "clang++-23"
       }
     }
   ],

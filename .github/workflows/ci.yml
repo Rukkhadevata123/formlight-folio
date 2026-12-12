@@ -36,6 +36,17 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: cmake==4.5.1 ninja==1.13.2
 
+      - name: Install Clang 23 and clang-scan-deps on Ubuntu 26.04
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL --retry 3 https://apt.llvm.org/llvm-snapshot.gpg.key -o "$RUNNER_TEMP/llvm.asc"
+          echo "8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d  $RUNNER_TEMP/llvm.asc" | sha256sum --check
+          sudo install -m 0644 "$RUNNER_TEMP/llvm.asc" /etc/apt/keyrings/llvm.asc
+          echo 'deb [signed-by=/etc/apt/keyrings/llvm.asc] https://apt.llvm.org/resolute/ llvm-toolchain-resolute-23 main' |
+            sudo tee /etc/apt/sources.list.d/llvm-23.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-23 clang-tools-23
+
       - name: Extract LLVM for clang-cl and clang-scan-deps
         if: runner.os == 'Windows'
         shell: pwsh

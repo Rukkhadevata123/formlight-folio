@@ -3,7 +3,7 @@ add_executable(folio main.cpp new_site.cpp build.cpp preview.cpp dev.cpp server.
 target_sources(folio PRIVATE FILE_SET CXX_MODULES FILES commands.cppm)
 set_source_files_properties(server.cpp PROPERTIES INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/third_party/cpp-httplib")
 target_link_libraries(folio PRIVATE formlight_site Threads::Threads)
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND "stdc++" IN_LIST CMAKE_CXX_IMPLICIT_LINK_LIBRARIES)
     target_link_options(folio PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 target_compile_definitions(folio PRIVATE FOLIO_VERSION="${FOLIO_VERSION}")

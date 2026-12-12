@@ -1,4 +1,4 @@
-add_library(formlight_theme_schema STATIC schema.cpp dump.cpp)
+add_library(formlight_theme_schema STATIC schema.cpp dump.cpp generate.cpp)
 target_sources(formlight_theme_schema PUBLIC FILE_SET CXX_MODULES FILES schema.cppm)
 target_link_libraries(formlight_theme_schema PUBLIC formlight_source_text PRIVATE tomlplusplus)
 

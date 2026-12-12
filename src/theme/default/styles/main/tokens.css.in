@@ -29,9 +29,10 @@
     --font-heading: var(--font-body);
     --font-mono: "GoogleSansCode", "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
 
+    /* Defaults from the built-in theme schema */
+@theme_defaults@
     /* Shared layout and motion */
     --header-height: 76px;
-    --content-max: 1380px;
     --gutter: 1.5rem;
     --ctrl-h: 38px;
     --ease-md: cubic-bezier(0.2, 0, 0, 1);
@@ -47,7 +48,6 @@
     /* MD3 Shape Scale */
     --shape-xs: 8px;
     --shape-sm: 12px;
-    --shape-md: 16px;
     --shape-lg: 24px;
     --shape-xl: 28px;
     --shape-full: 9999px;
@@ -93,7 +93,7 @@
     --code-title: #d6b8ff;
 
     font-family: var(--font-body);
-    line-height: 1.8;
+    line-height: var(--line-height);
 }
 
 :root[data-seed="atri"]    { --seed-h: 256; --seed-c: 0.165; --tert-h: 350; }

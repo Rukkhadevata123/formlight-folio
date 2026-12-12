@@ -90,6 +90,10 @@ std::string expected_theme_css(const fs::path& sources)
         css += fragment;
         css += '\n';
     }
+    constexpr std::string_view defaults = "@theme_defaults@";
+    const auto pos = css.find(defaults);
+    require(pos != css.npos, "missing schema defaults");
+    css.replace(pos, defaults.size(), "    --content-max: 1380px;\n    --shape-md: 16px;\n    --line-height: 1.8;\n");
     const auto dark = read_bytes(fragments / "dark.css.inc");
     require(dark.contains("color-scheme: dark") && dark.contains("--md-surface:") && dark.contains("--code-background:"),
             "the dark palette must cover the page and code blocks");

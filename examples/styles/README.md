@@ -109,7 +109,7 @@ style = "journal"
 | `--seed-h`、`--seed-c`、`--tert-h` | 默认配色 `atri` 的主色相、色度和第三色相分别为 `256`、`0.165`、`350`。色相以度计，色度无单位 |
 | `--md-primary`、`--md-tertiary`、`--md-on-surface` | 强调色、辅助强调色和正文颜色。随配色和明暗模式变化，默认公式见[浅色](../../src/theme/default/styles/main/tokens.css.in)和[深色](../../src/theme/default/styles/main/dark.css.inc) |
 
-内置样式先加载，然后按 `assets.stylesheets` 的声明顺序加载站点样式，最后加载根目录 `static/custom.css`。同一来源、层和重要性下，选择器优先级相同时后写的规则胜出。例如 `:root[data-seed="atri"]` 比单独的 `:root` 优先级高。调整色相时在根元素上覆盖，让依赖它的其他颜色一起重新计算。只在屏幕上生效的规则可放进 `@media screen`，避免影响打印。
+内置样式先加载。若 `theme.toml` 中的[尺寸或行高](../../src/theme/default/styles/README.md)与默认值不同，接着加载配置生成的样式。其后按 `assets.stylesheets` 的声明顺序加载站点样式，最后加载根目录 `static/custom.css`。同一来源、层和重要性下，选择器优先级相同时后写的规则胜出。例如 `:root[data-seed="atri"]` 比单独的 `:root` 优先级高。调整色相时在根元素上覆盖，让依赖它的其他颜色一起重新计算。只在屏幕上生效的规则可放进 `@media screen`，避免影响打印。
 
 ## 字体、脚本与调试
 

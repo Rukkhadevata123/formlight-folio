@@ -18,7 +18,22 @@ folio dev
 
 只改样式时，新建 `static/custom.css` 即可。使用当前开发版（计划随 2.0.0 发布）时，可以通过 `data-folio` 选择组件、`data-folio-page` 限定页面，或用文章头的 `style = "journal"` 单独调整一篇文章。参见[样式指南和两套可运行示例](examples/styles/README.md)。
 
-多个本地文件放在 `static/` 下，在站点根目录的 `theme.toml` 中列出加载顺序。
+开发版也可以在站点根目录的 `theme.toml` 中调整内置样式。例如把内容区上限设为 1440 像素，取消中号圆角，并把页面基础行高调到 1.95 倍。
+
+```toml
+[layout]
+max_width = 1440
+
+[shape]
+medium = 0
+
+[typography]
+line_height = 1.95
+```
+
+保存后运行 `folio build`，或让 `folio dev` 自动重建。只填写需要调整的字段，省略时使用[内置默认值](src/theme/default/styles/README.md)。改站点配置无需编译程序。
+
+多个本地文件放在 `static/` 下，在同一份 `theme.toml` 中列出加载顺序。
 
 ```toml
 [assets]
@@ -27,7 +42,7 @@ scripts = ["scripts/custom.js"]
 ```
 
 - 路径相对于 `static/`，用 `/` 分隔，大小写与文件名一致。中文和空格直接写。仅接受普通的 `.css` 或 `.js` 文件。请勿填写网址、绝对路径、`..`、符号链接、重复条目或已自动加载的根目录 `custom.css`。
-- 页面依次引入内置样式、列表中的样式和 `custom.css`。相同优先级下，后面的规则可以覆盖前面的规则。构建时原文件和带内容指纹的副本放在同一目录，样式表里的图片和字体仍可用相对路径引用。
+- 页面依次引入内置样式、配置生成的样式、列表中的样式和 `custom.css`。相同优先级下，后面的规则可以覆盖前面的规则。构建时原文件和带内容指纹的副本放在同一目录，样式表里的图片和字体仍可用相对路径引用。
 - 只列出可信的脚本。站点脚本在每个页面以 `defer` 加载，按列表顺序在内置全局脚本之后、文章专用脚本之前执行。首页局部分页时不会重新执行。未列出的脚本只作为静态文件发布。
 
 [文档站](https://yoimiyalove.top/formlight-folio/) · [MIT 许可证](LICENSE)

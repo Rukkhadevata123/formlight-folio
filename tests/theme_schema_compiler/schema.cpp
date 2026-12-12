@@ -85,6 +85,16 @@ default = false
     const auto copy = valid(text);
     require(text == dump(copy) && copy.groups.at(0).fields.at(0).description == line.description,
             "escaped descriptions must survive a round trip");
+    const auto output = generate(schema);
+    require(output.options.contains("ThemeOption<double> line_height{1.8}") &&
+            output.options.contains("Header::value_static") && output.reader.contains("group == \"Typography\"") &&
+            output.reader.contains("field.key == \"line-height\""), "generated code lost the C++ or TOML spelling");
+    require(output.defaults == "    --line-height: 1.8;\n    --content-max: 1440px;\n", "unexpected generated CSS defaults");
+    auto edited = schema;
+    edited.groups.front().fields.front().description = "*/\n#error \"提示\"\\\n:root { --danger: 42; }";
+    const auto other = generate(edited);
+    require(output.options == other.options && output.reader == other.reader &&
+            output.defaults == other.defaults && output.css == other.css, "free text leaked into generated C++ or CSS");
 }
 
 void stable_output()
@@ -100,12 +110,18 @@ void stable_output()
         const auto schema = valid(std::format("[a.b]\ntype='integer'\ndefault=0\ncss_variable='--x'\nunit='{}'", unit));
         const auto& value = std::get<Numeric<std::int64_t>>(schema.groups.at(0).fields.at(0).type);
         require(value.css && css_suffix(value.css->unit) == unit, "lost CSS unit");
+        const auto result = generate(schema);
+        require(result.defaults == std::format("    --x: 0{};\n", unit) &&
+                result.css.contains(std::format("--x: {{}}{};", unit)), "default and override units differ");
     }
     const auto bounds = valid("[a.b]\ntype='integer'\nmin=-9223372036854775808\ndefault=-9223372036854775808\n"
                               "max=9223372036854775807");
     const auto& spec = std::get<Numeric<std::int64_t>>(bounds.groups.at(0).fields.at(0).type);
     require(spec.minimum == std::numeric_limits<std::int64_t>::min() && spec.default_value == *spec.minimum &&
             spec.maximum == std::numeric_limits<std::int64_t>::max() && !spec.css, "integer precision loss");
+    const auto result = generate(bounds);
+    require(result.options.contains("std::numeric_limits<std::int64_t>::min()") &&
+            result.reader.contains("9223372036854775807") && result.defaults.empty(), "unsafe integer literal or stray CSS");
 }
 
 void structure()

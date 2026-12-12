@@ -11,4 +11,6 @@ endforeach()
 # Preserve @relative/path@ for EmbedThemeAssets, which knows the final asset URLs.
 file(READ "${DARK_COLORS}" dark_colors)
 string(REPLACE "@dark_colors@" "${dark_colors}" css "${css}")
+file(READ "${THEME_DEFAULTS}" theme_defaults)
+string(REPLACE "@theme_defaults@" "${theme_defaults}" css "${css}")
 file(CONFIGURE OUTPUT "${OUTPUT}" CONTENT "@css@\n" @ONLY NEWLINE_STYLE UNIX)

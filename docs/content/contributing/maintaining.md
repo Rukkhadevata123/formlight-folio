@@ -14,18 +14,20 @@ tags = ["C++23", "CMake", "维护", "发版"]
 
 整个工程采用 **C++23 命名模块（`.cppm` / `.cpp`）** 与 **`import std;`**，第三方 C/单头文件库全部隔离在 `.cpp` 顶部的全局模块片段（`module;`）内，不向公共模块接口泄露宏与头文件。
 
-核心源码在 `src/CMakeLists.txt` 中划分为 5 个静态库与 1 个 CLI 可执行目标：
+开发分支的核心源码在 `src/CMakeLists.txt` 中划分为 6 个静态库与 1 个 CLI 可执行目标。两个编译器只在构建时运行。
 
 ```mermaid
 flowchart TB
     HTML["formlight_html (HtmlWriter / HtmlFragment)"]
-    INPUTS["formlight_inputs (TOML 配置与 Frontmatter / URL / 文本)"]
+    TEXT["formlight_source_text (文本与源位置)"]
+    INPUTS["formlight_inputs (TOML 配置与 Frontmatter / URL)"]
     MD["formlight_markdown (MD4C 渲染 / 标题 / 路由 / 坏链诊断)"]
     THEME["formlight_theme (构建期编译模板 + 内嵌主题资产)"]
     SITE["formlight_site (整站页面 / 索引 / XML / 事务发布)"]
     CLI["folio CLI (new / build / preview / dev)"]
 
     HTML --> MD
+    TEXT --> INPUTS
     INPUTS --> MD
     MD --> SITE
     THEME --> SITE
@@ -39,7 +41,7 @@ flowchart TB
 | 预设名 | 平台 | 编译器与运行时 | 说明 |
 | --- | --- | --- | --- |
 | `release-win` | Windows x64 | `clang-cl.exe`（CI 使用 LLVM 23.1.7 含 `clang-scan-deps`）+ Visual Studio C++ 工具集 | 开启 `CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded` 静态链接 CRT |
-| `release-linux` | Linux x64 | `gcc-15` / `g++-15`（CI 运行在 `ubuntu-26.04`） | 静态链接 `libstdc++` 与 `libgcc` |
+| `release-linux` | Linux x64 | `clang-23` / `clang++-23`、`clang-scan-deps-23`（CI 运行在 `ubuntu-26.04`） | 静态链接 `libstdc++` 与 `libgcc` |
 
 ### Windows 本地构建与测试
 
@@ -53,6 +55,8 @@ ctest --preset release-win --parallel 4 --output-on-failure
 
 ### Linux 本地构建与测试
 
+开发分支使用 Clang 23。请准备相同版本的 `clang-tools-23`，以及提供 `libstdc++.modules.json` 和标准库模块源码的 libstdc++ 开发包。可以用 `clang++-23 -print-file-name=libstdc++.modules.json` 核对文件位置。切换编译器时请使用新的构建目录。
+
 ```bash
 cmake --preset release-linux -DBUILD_TESTING=ON
 cmake --build --preset release-linux --parallel 4
@@ -63,8 +67,9 @@ ctest --preset release-linux --parallel 4 --output-on-failure
 
 ## 测试体系（CTest）
 
-`tests/` 下的测试通过 `ctest --preset <preset> --output-on-failure` 统一执行，覆盖 5 层验证：
+`tests/` 下的测试通过 `ctest --preset <preset> --output-on-failure` 统一执行。主题配置相关测试可加 `-R '^theme_'` 单独运行。
 
+- **主题配置测试**覆盖 Schema 校验与代码生成、站点配置错误位置、默认样式合并、配置样式指纹与重复发布。
 - **模板编译器测试（`tests/template_compiler/`）**：验证错误模板字段通过 `#line` 精准报错在原始 `.html.tmpl` 行号、验证 `@raw` 与控制指令禁止出现在 HTML 属性/脚本文本上下文。
 - **Markdown 与链接测试（`tests/markdown/`、`tests/links/`）**：验证标题、TOC、阅读时间、表格、任务列表、公式、提示容器、脚注、锚点提取与 4 类坏链诊断。
 - **站点与事务发布测试（`tests/site/`、`tests/site/publication/`）**：验证配置校验、Frontmatter、首页分页、归档、搜索索引、RSS/Sitemap、OutputManifest 校验、失败回滚与崩溃重启恢复。
@@ -89,6 +94,7 @@ ctest --preset release-linux --parallel 4 --output-on-failure
 
 ## 构建期模板编译器与资产内嵌
 
+- **主题配置编译器** `tools/theme_schema_compiler/` 读取 `src/theme/default/schema.toml`，生成选项类型、站点配置读取器、CSS 输出函数及内置样式默认值。生成的 C++ 编入 `formlight_inputs`，默认值随主样式内嵌。站点作者修改 `theme.toml` 后重新建站即可。
 - **模板编译器（`tools/template_compiler/`）**：作为构建期宿主工具先于 `formlight_theme` 编译。CMake 通过 `cmake/GenerateTemplate.cmake` 调用它把 `src/theme/default/*.html.tmpl` 转译成 `*.generated.cpp`（用 `copy_if_different` 避免无意义重编），生成的函数以模块实现单元直接编入 `formlight_theme`，支持强类型字段检查、`#line` 源码映射与默认 HTML 转义。最终发行包不需要携带 `template_compiler`。
 - **主题资产内嵌（`cmake/EmbedThemeAssets.cmake`）**：在构建期把 `src/theme/default/styles/`、`scripts/` 和 `vendor/` 资源计算指纹并打包为 `theme_assets.generated.cpp`，静态编入 `folio` 可执行文件。
 

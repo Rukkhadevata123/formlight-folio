@@ -5,13 +5,15 @@ set(root "${CMAKE_CURRENT_BINARY_DIR}/theme-stylesheet-pipeline")
 set(merged "${root}/main.css.in")
 
 # Two fragments with the same basename, CRLF, extra blank lines and no final newline.
-file(WRITE "${root}/a/page.css" ":root {\r\n@dark_colors@}\r\n\r\n")
+file(WRITE "${root}/a/page.css" ":root {\r\n@theme_defaults@@dark_colors@}\r\n\r\n")
+file(WRITE "${root}/theme_defaults.css.inc" "    --size: 12px;\r\n")
 file(WRITE "${root}/b/page.css" "a { background: url(@icons/link.svg@), url(../paper.png); }")
 file(WRITE "${root}/dark.css.inc" "    color-scheme: dark;\r\n")
 file(WRITE "${root}/vendor/icons/link.svg" "<svg/>")
 execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DINPUTS=${root}/a/page.css;${root}/b/page.css"
-            "-DDARK_COLORS=${root}/dark.css.inc" "-DOUTPUT=${merged}" -P "${scripts}/MergeThemeStyles.cmake"
+            "-DDARK_COLORS=${root}/dark.css.inc" "-DTHEME_DEFAULTS=${root}/theme_defaults.css.inc"
+            "-DOUTPUT=${merged}" -P "${scripts}/MergeThemeStyles.cmake"
     COMMAND_ERROR_IS_FATAL ANY
 )
 
@@ -33,7 +35,7 @@ endfunction()
 embed("${merged}")
 string(SHA256 icon "<svg/>")
 string(SUBSTRING "${icon}" 0 16 icon)
-set(expected ":root {\n    color-scheme: dark;\n}\n\na { background: url(./icons/link.${icon}.svg), url(../paper.png); }\n")
+set(expected ":root {\n    --size: 12px;\n    color-scheme: dark;\n}\n\na { background: url(./icons/link.${icon}.svg), url(../paper.png); }\n")
 string(SHA256 digest "${expected}")
 file(SHA256 "${root}/prepared/main.css" actual)
 if(NOT actual STREQUAL digest)

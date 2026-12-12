@@ -4,6 +4,72 @@ namespace
 {
 using namespace site_test;
 
+void theme_options()
+{
+    using formlight::folio::ThemeOptions;
+    using Sidebar = ThemeOptions::LayoutOptions::Sidebar;
+    constexpr ThemeOptions defaults{};
+    static_assert(std::same_as<decltype(defaults.layout.max_width.value), std::int64_t>);
+    static_assert(std::same_as<decltype(defaults.typography.line_height.value), double>);
+    static_assert(std::is_scoped_enum_v<Sidebar>);
+    static_assert(defaults.layout.max_width.value == 1380 && defaults.layout.sidebar.value == Sidebar::value_left);
+    static_assert(defaults.shape.medium.value == 16 && defaults.typography.line_height.value == 1.8);
+    static_assert(defaults.features.reading_progress.value);
+
+    const TemporarySite directory;
+    const auto& path = directory.path;
+    const auto absent = load_site_config(path);
+    require(absent && !absent->theme.options.layout.max_width.specified &&
+            theme_css(absent->theme.options).empty(), "missing configuration changed the built-in CSS");
+
+    write_config(path, "sidebar = [{text='Home', link='/'}]\nbrand.text = 'Site'\n"
+                       "layout.sidebar = 'right'\nfeatures.reading_progress = false\n"
+                       "[shape]\nmedium = 16\n[typography]\n", "theme.toml");
+    const auto partial = load_site_config(path);
+    require(partial && partial->theme.sidebar.size() == 1 && partial->theme.brand.text == "Site",
+            "manual and generated groups must coexist");
+    const auto& options = partial->theme.options;
+    require(options.layout.sidebar.specified && options.layout.sidebar.value == Sidebar::value_right &&
+            !options.layout.max_width.specified && options.layout.max_width.value == 1380, "partial group lost defaults");
+    require(options.features.reading_progress.specified && !options.features.reading_progress.value &&
+            options.shape.medium.specified && !options.typography.line_height.specified && theme_css(options).empty(),
+            "explicit defaults and non-CSS fields must not require an extra stylesheet");
+
+    for (const auto& [width, radius, height] : {std::tuple{800, 0, 1}, std::tuple{2400, 100, 3}})
+    {
+        write_config(path, std::format("layout = {{max_width = {}, sidebar = 'hidden'}}\n"
+                                       "shape.medium = {}\ntypography.line_height = {}", width, radius, height), "theme.toml");
+        const auto config = load_site_config(path);
+        require(config && config->theme.options.layout.sidebar.value == Sidebar::value_hidden &&
+                config->theme.options.layout.max_width.specified && config->theme.options.layout.max_width.value == width &&
+                config->theme.options.shape.medium.value == radius && config->theme.options.typography.line_height.value == height,
+                "inclusive bounds or conversion of an integer into a number failed");
+    }
+
+    const auto reject = [&](std::string_view input, std::size_t line, std::size_t column, std::string_view reason) {
+        error_at(path, input, line, column, reason, "theme.toml");
+    };
+    reject("[layuot]", 1, 2, "unknown theme configuration field: layuot");
+    reject("layout = false", 1, 10, "layout must be a table");
+    reject("[[layout]]", 1, 1, "layout must be a table");
+    reject("[layout]\r\n  max_wdith = 1440", 2, 3, "unknown theme configuration field: layout.max_wdith");
+    reject("[layout]\nmax_width = 799", 2, 13, "layout.max_width must be at least 800");
+    reject("\xef\xbb\xbf[layout]\r\nmax_width = 2401", 2, 13, "layout.max_width must be at most 2400");
+    reject("[layout]\nmax_width = 9223372036854775808", 2, 13, "");
+    reject("layout.max_width = 4294968736", 1, 20, "at most 2400");
+    for (auto value : {"true", "1440.0", "'1440'", "{}", "[]", "'12px; color:red'"})
+        reject(std::format("layout.max_width = {}", value), 1, 20, "layout.max_width must be an integer");
+    for (auto value : {"'Left'", "'left '", "false", "'📖'"})
+        reject(std::format("layout.sidebar = {}", value), 1, 18, "layout.sidebar must be one of left, right, hidden");
+    reject("features.reading_progress = 0", 1, 29, "must be a boolean");
+    reject("shape.medium = -1", 1, 16, "at least 0");
+    reject("typography.line_height = 0.99", 1, 26, "at least 1");
+    reject("typography.line_height = 3.01", 1, 26, "at most 3");
+    for (auto value : {"true", "nan", "+inf", "-inf", "9007199254740993", "'1.8'"})
+        reject(std::format("typography.line_height = {}", value), 1, 26, "finite number");
+    reject("layout = { '📖' = true }", 1, 12, "layout.📖");
+}
+
 void theme_assets()
 {
     const TemporarySite directory;
@@ -253,6 +319,7 @@ int main()
 {
     try
     {
+        theme_options();
         theme_assets();
         theme_brand();
         theme_hero();

@@ -74,6 +74,8 @@ PageHead PageContext::base_head(std::string_view path, std::string_view deployme
         else if (asset.kind == ThemeAssetKind::script)
             head.scripts.push_back(output_href(path, asset.output_path, deployment_root));
     }
+    if (!theme_stylesheet_path.empty())
+        head.stylesheets.push_back(output_href(path, theme_stylesheet_path, deployment_root));
     for (const auto& asset : custom_assets)
     {
         auto& urls = asset.kind == SiteAsset::Kind::stylesheet ? head.stylesheets : head.scripts;

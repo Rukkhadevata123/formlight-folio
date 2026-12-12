@@ -7,6 +7,11 @@ css_variable = "--content-max"
 unit = "px"
 description = "内容区最大宽度"
 
+[layout.sidebar]
+type = "enum"
+values = ["left", "right", "hidden"]
+default = "left"
+
 [shape.medium]
 type = "integer"
 default = 16
@@ -21,11 +26,6 @@ default = 1.8
 min = 1.0
 max = 3.0
 css_variable = "--line-height"
-
-[layout.sidebar]
-type = "enum"
-values = ["left", "right", "hidden"]
-default = "left"
 
 [features.reading_progress]
 type = "boolean"

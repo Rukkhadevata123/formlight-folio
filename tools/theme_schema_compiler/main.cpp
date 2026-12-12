@@ -24,6 +24,22 @@ std::string read_source(const fs::path& file)
         throw std::runtime_error("cannot read schema");
     return source;
 }
+
+void write_outputs(const fs::path& directory, const formlight::folio::schema::GeneratedTheme& generated)
+{
+    fs::create_directories(directory);
+    const auto write = [&](const char* name, const std::string& bytes) {
+        std::ofstream file(directory / name, std::ios::binary);
+        file << bytes;
+        file.close();
+        if (!file)
+            throw std::runtime_error(std::format("cannot write {}", name));
+    };
+    write("theme_options.generated.cppm", generated.options);
+    write("theme_reader.generated.cpp", generated.reader);
+    write("theme_css.generated.cpp", generated.css);
+    write("theme_defaults.css.inc", generated.defaults);
+}
 }
 
 #ifdef _WIN32
@@ -33,10 +49,13 @@ int main(int argc, char* argv[])
 #endif
 {
     using namespace formlight::folio;
-    const auto mode = argc == 3 ? fs::path(argv[1]).u8string() : std::u8string{};
-    if (mode != u8"--check" && mode != u8"--dump")
+    const auto mode = argc > 1 ? fs::path(argv[1]).u8string() : std::u8string{};
+    const bool inspect = argc == 3 && (mode == u8"--check" || mode == u8"--dump");
+    const bool generate = argc == 4 && mode == u8"--generate";
+    if (!inspect && !generate)
     {
-        std::cerr << "Usage: theme_schema_compiler (--check | --dump) <schema.toml>\n";
+        std::cerr << "Usage: theme_schema_compiler (--check | --dump) <schema.toml>\n"
+                     "       theme_schema_compiler --generate <schema.toml> <output-directory>\n";
         return 2;
     }
 
@@ -57,6 +76,8 @@ int main(int argc, char* argv[])
             std::cout.exceptions(std::ios::failbit | std::ios::badbit);
             std::cout << schema::dump(*result) << std::flush;
         }
+        else if (generate)
+            write_outputs(argv[3], schema::generate(*result));
     }
     catch (const std::exception& error)
     {

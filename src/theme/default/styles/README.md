@@ -15,6 +15,18 @@
 }
 ```
 
+## 用站点配置调整数值
+
+开发版支持在站点的 `theme.toml` 中直接填写下表的数值，不带单位。上下限均包含在内。使用表头写法时，例如在 `[layout]` 下面写 `max_width = 1440`。
+
+| 配置字段 | 取值范围 | 生成的变量与默认值 |
+| --- | --- | --- |
+| `layout.max_width` | 整数 800–2400 | `--content-max: 1380px` |
+| `shape.medium` | 整数 0–100 | `--shape-md: 16px` |
+| `typography.line_height` | 数值 1–3 | `--line-height: 1.8`，无单位 |
+
+只有与默认值不同的声明才会写入 `assets/theme.<指纹>.css`。它排在内置样式之后、站点样式之前。移除所有覆盖后再次构建，页面会恢复默认值，旧的配置样式表会被清理。
+
 ## 站点可覆盖的变量
 
 | 变量 | 默认值与用途 |
@@ -22,6 +34,7 @@
 | `--font-body`、`--font-heading` | 正文采用系统无衬线字体栈，标题默认跟随正文 |
 | `--font-mono` | 代码、工具栏、快捷键、日期等共用。优先使用本机 Google Sans Code 或其 Nerd Font Mono 版本，随后依次尝试 Cascadia Code、JetBrains Mono、`ui-monospace`、Consolas、`monospace`。页面不下载这些字体 |
 | `--content-max`、`--gutter` | 内容宽度上限 1380px，左右各留 1.5rem。单栏文章另有阅读宽度限制 |
+| `--line-height` | 根元素的基础行高为 1.8 倍。文章正文保留独立的 1.88 倍行高，单独调整时可使用 `[data-folio="prose"]` |
 | `--shape-xs`、`--shape-sm`、`--shape-md`、`--shape-lg`、`--shape-xl`、`--shape-full` | 圆角依次为 8、12、16、24、28、9999px |
 | `--seed-h`、`--seed-c`、`--tert-h` | OKLCH 主色相、主色度、第三色相。默认 `atri` 为 256、0.165、350，另有 `yoimiya`、`forest`、`gentoo` |
 | `--md-*`、`--elev-1` 至 `--elev-3` | 表面、文字、强调色、轮廓与阴影。系统深色和手动深色共用一组值 |
@@ -53,7 +66,7 @@
 | `pagination.css`、`not-found.css`、`archives.css`、`shared.css` | 分页、404、归档、文内目录、脚注、草稿标识、返回顶部和页脚等规则 |
 | `responsive.css`、`motion.css` | 按原顺序覆盖断点样式，再按动效偏好应用过渡与动画 |
 
-构建时，`MergeThemeStyles.cmake` 用空行分隔片段，统一为 LF，并将 `main/dark.css.inc` 填入系统和手动深色两个选择器。显式浅色优先于系统深色，无脚本时跟随系统。
+构建时，`MergeThemeStyles.cmake` 用空行分隔片段，统一为 LF，将[配置 Schema](../schema.toml) 生成的 `theme_defaults.css.inc` 填入 `:root`，并将 `main/dark.css.inc` 填入系统和手动深色两个选择器。显式浅色优先于系统深色，无脚本时跟随系统。
 
 `EmbedThemeAssets.cmake` 在解析资源引用后，对最终字节计算 SHA-256，取前 16 个十六进制字符作为文件名指纹。片段共用 `assets/razorfolio.<指纹>.css`，其中的相对 URL 以发布后的 `assets/` 为基准。引用已登记且先处理的内置资源时使用 `url(@icons/link.svg@)` 这样的占位符。普通 `url(../paper.png)` 原样保留。构建时会拒绝同名或仅大小写不同的发布名。
 

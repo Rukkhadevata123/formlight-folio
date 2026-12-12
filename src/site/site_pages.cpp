@@ -168,6 +168,12 @@ std::expected<SitePages, SitePageError> render_site_pages(
     SitePages result;
     result.custom_assets = std::move(custom_assets);
     result.search_index = make_search_index(std::move(documents));
+    std::string_view theme_stylesheet_path;
+    if (auto css = theme_css(config.theme.options); !css.empty())
+    {
+        result.theme_stylesheet = fingerprint_file("assets/theme.css", std::move(css));
+        theme_stylesheet_path = result.theme_stylesheet->path;
+    }
 
     const auto ordered = order_articles(pages);
     const Archives archives(ordered);
@@ -176,6 +182,7 @@ std::expected<SitePages, SitePageError> render_site_pages(
     const PageContext context{
         .site = config, .routes = routes, .search_index_path = result.search_index.path,
         .feed_path = publish_metadata ? feed_path : "",
+        .theme_stylesheet_path = theme_stylesheet_path,
         .custom_assets = result.custom_assets,
         .favicon_path = find_static_file(files.static_files, "favicon.svg"),
     };

@@ -17,6 +17,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_subdirectory(third_party)
 
 include(cmake/GenerateTemplate.cmake)
+include(cmake/GenerateThemeOptions.cmake)
 add_subdirectory(tools/template_compiler)
 add_subdirectory(tools/theme_schema_compiler)
 add_subdirectory(src)

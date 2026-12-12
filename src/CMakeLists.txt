@@ -6,6 +6,8 @@ add_library(formlight_source_text STATIC content/source_text.cpp)
 target_sources(formlight_source_text PUBLIC FILE_SET CXX_MODULES FILES content/source_text.cppm)
 
 # Metadata and configuration readers share the TOML, text and URL rules.
+set(theme_generated "${CMAKE_CURRENT_BINARY_DIR}/theme_schema")
+generate_theme_options("${CMAKE_CURRENT_SOURCE_DIR}/theme/default/schema.toml" "${theme_generated}")
 add_library(formlight_inputs STATIC
     content/output_path.cpp
     content/links/content_urls.cpp
@@ -15,7 +17,12 @@ add_library(formlight_inputs STATIC
     site/config/navigation_toml.cpp
     site/config/site_config.cpp
     site/config/theme_config.cpp
+    "${theme_generated}/theme_reader.generated.cpp"
+    "${theme_generated}/theme_css.generated.cpp"
 )
+add_dependencies(formlight_inputs theme_schema_sources)
+target_sources(formlight_inputs PUBLIC FILE_SET theme_options TYPE CXX_MODULES
+    BASE_DIRS "${theme_generated}" FILES "${theme_generated}/theme_options.generated.cppm")
 target_sources(formlight_inputs PUBLIC FILE_SET CXX_MODULES FILES
     content/output_path.cppm
     content/links/content_urls.cppm
@@ -30,6 +37,7 @@ target_sources(formlight_inputs PRIVATE FILE_SET internal_modules TYPE CXX_MODUL
     content/metadata/toml_values.cppm
     site/config/config_file.cppm
     site/config/navigation_toml.cppm
+    site/config/theme_reader.cppm
 )
 target_link_libraries(formlight_inputs PUBLIC formlight_source_text PRIVATE tomlplusplus)
 if(WIN32)

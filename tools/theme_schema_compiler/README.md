@@ -1,22 +1,38 @@
 # 内置主题的配置 Schema
 
-[默认 Schema](../../src/theme/default/schema.toml) 由主题开发者维护。它描述字段的类型、默认值和 CSS 映射。目前 `theme_schema_compiler` 可以独立校验和显示 Schema，`folio` 尚未接入这些字段。站点配置仍放在 `theme.toml`。
+[默认 Schema](../../src/theme/default/schema.toml) 由主题开发者维护。构建 `folio` 时，`theme_schema_compiler` 校验字段并生成 C++23 代码和内置 CSS 默认值。建站时，`folio` 读取站点的 `theme.toml`，直接调用编译好的函数。站点作者只需填写[配置值](../../src/theme/default/styles/README.md)，不需要安装编译器。
 
 ## 检查改动
 
 在已配置好 Windows 构建环境的仓库根目录执行以下命令。Linux 使用 `release-linux` 和无扩展名的可执行文件。
 
 ```powershell
-cmake --build --preset release-win --target theme_schema_compiler theme_schema_test --parallel 4
+cmake --build --preset release-win --target folio theme_schema_test theme_config_test theme_css_test theme_stylesheets_test --parallel 4
 $tool = './build/release-win/theme_schema_compiler.exe'
 & $tool --check src/theme/default/schema.toml
 & $tool --dump src/theme/default/schema.toml
-ctest --preset release-win -R '^theme_schema' --output-on-failure --no-tests=error
+& $tool --generate src/theme/default/schema.toml build/schema-preview
+ctest --preset release-win -R '^theme_' --output-on-failure --no-tests=error
 ```
 
 - `--check <schema.toml>` 校验一个 UTF-8 文件，成功时无输出。
 - `--dump <schema.toml>` 在校验通过后，将中间表示重新序列化为 TOML 并写入标准输出。分组和字段按原始键名排序，枚举项保留声明顺序。注释、源位置、空说明和原始排版不写入结果。
-- 两种模式都不写文件。成功返回 `0`，读写或校验失败返回 `1`，命令行参数错误返回 `2`。校验失败时标准输出为空，错误写入标准错误流。
+- `--generate <schema.toml> <输出目录>` 校验通过后创建目录并写入下表的四个文件。手动预览时使用独立目录，避免覆盖 CMake 管理的文件。
+
+前两种模式都不写文件。成功返回 `0`，读写或校验失败返回 `1`，命令行参数错误返回 `2`。校验失败时标准输出为空，错误写入标准错误流。
+
+## 生成文件
+
+[CMake 规则](../../cmake/GenerateThemeOptions.cmake) 先生成到 `build/<预设>/src/theme_schema/tmp/`，成功后用 `copy_if_different` 更新上一级目录。修改注释、字段声明顺序或说明不会改变编译输入。生成的代码和工具都不进入发行包。
+
+| 生成文件 | 用途 |
+| --- | --- |
+| `theme_options.generated.cppm` | 导出 `ThemeOptions`、各组的类型、枚举和默认值。`ThemeConfig::options` 持有配置，每个字段的 `value` 表示当前值，`specified` 表示站点是否显式填写，包括显式写回默认值 |
+| `theme_reader.generated.cpp` | 按原始 TOML 键名分派，调用[字段读取器](../../src/site/config/theme_reader.cppm)进行类型、范围、枚举校验，借用当前 `ConfigFile` 定位错误 |
+| `theme_defaults.css.inc` | 将绑定 CSS 的数值默认声明插入内置主样式的 `:root` |
+| `theme_css.generated.cpp` | 在建站时比较当前值和默认值，只输出有变化的数值声明。没有差异时返回空字符串 |
+
+品牌、Hero、资料、顶层 `sidebar` 链接、页脚和静态资源仍由[手写解析器](../../src/site/config/theme_config.cpp)处理。开发版已读取并校验 `layout.sidebar` 和 `features.reading_progress`，两者暂未接入布局和组件渲染。它们不会生成 CSS。`description` 仅作为元数据保存，不插入 C++ 和 CSS。
 
 ## 声明字段
 

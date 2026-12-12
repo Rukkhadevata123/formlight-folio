@@ -1,6 +1,7 @@
 add_folio_test(frontmatter frontmatter.cpp formlight_markdown)
 add_folio_test(site_config site_config.cpp formlight_inputs)
 add_folio_test(theme_config theme_config.cpp formlight_inputs)
+add_folio_test(theme_css theme_css.cpp formlight_site hash_library)
 add_folio_test(article_pages article_pages.cpp formlight_site)
 add_folio_test(article_outline article_outline.cpp formlight_site)
 add_folio_test(article_navigation article_navigation.cpp formlight_site)
