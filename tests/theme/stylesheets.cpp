@@ -80,7 +80,7 @@ std::string expected_theme_css(const fs::path& sources)
                              "home.css", "cards.css", "home-sidebar.css",
                              "article-layout.css", "prose.css", "article-navigation.css",
                              "pagination.css", "not-found.css", "archives.css", "shared.css",
-                             "responsive.css", "motion.css"})
+                             "responsive.css", "presets.css", "motion.css"})
     {
         if (!css.empty())
             css += '\n';

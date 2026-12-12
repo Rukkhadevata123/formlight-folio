@@ -52,17 +52,21 @@
     @endfor
 </head>
 <body data-folio-page="@(post.page_type)">
+@if (post.head.reading_progress)
 <div class="reading-progress" data-reading-progress aria-hidden="true"></div>
+@endif
 @include(header, post.head.header)
-@if (!post.head.search_index_href.empty())
-@include(search, post.head)
+@if (!post.head.header.search_index_href.empty())
+@include(search, post.head.header)
 @endif
 <main id="rf-main" tabindex="-1" class="@(post.css_class)">
     @body
 </main>
+@if (post.head.back_to_top)
 <button type="button" class="back-to-top" data-back-to-top aria-label="回到顶部" title="回到顶部" hidden>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
 </button>
+@endif
 <footer class="site-footer" data-folio="footer">
     @if (!post.head.footer_text.empty())
     <span>@(post.head.footer_text)</span>

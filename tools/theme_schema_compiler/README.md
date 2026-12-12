@@ -7,7 +7,7 @@
 在已配置好 Windows 构建环境的仓库根目录执行以下命令。Linux 使用 `release-linux` 和无扩展名的可执行文件。
 
 ```powershell
-cmake --build --preset release-win --target folio theme_schema_test theme_config_test theme_css_test theme_palettes_test theme_layout_test theme_stylesheets_test --parallel 4
+cmake --build --preset release-win --target folio theme_schema_test theme_config_test theme_css_test theme_palettes_test theme_layout_test theme_features_test theme_stylesheets_test --parallel 4
 $tool = './build/release-win/theme_schema_compiler.exe'
 & $tool --check src/theme/default/schema.toml
 & $tool --dump src/theme/default/schema.toml
@@ -33,7 +33,9 @@ ctest --preset release-win -R '^theme_' --output-on-failure --no-tests=error
 | `theme_palettes.css.inc` | 从[内置配色表](../../src/theme/palettes.cpp)生成配色变量和菜单色块。与建站程序共用 `formlight_palettes` 模块 |
 | `theme_css.generated.cpp` | 在建站时输出有变化的数值与显式设置的字体。没有覆盖时返回空字符串 |
 
-品牌、Hero、资料、顶层 `sidebar` 链接、页脚、静态资源与跨字段约束由[手写解析器](../../src/site/config/theme_config.cpp)处理。`layout.sidebar` 和 `layout.toc` 控制侧栏与目录的位置或隐藏，显式指定同侧时报告位置。`features.reading_progress` 已读取并校验，组件开关将在后续接入。`description` 仅作为元数据保存，不插入 C++ 和 CSS。
+品牌、Hero（含 `button`）、`feed.title`、资料、顶层 `sidebar` 链接、页脚、静态资源与跨字段约束由[手写解析器](../../src/site/config/theme_config.cpp)处理。`layout.sidebar` 和 `layout.toc` 控制侧栏与目录的位置或隐藏，显式指定同侧时报告位置。`description` 仅作为元数据保存，不插入 C++ 和 CSS。
+
+`formlight_theme_options` 让配置读取器和模板渲染器共用生成的类型。[渲染入口](../../src/theme/pages.cpp)用 `layout.preset` 的枚举选择编译好的首页函数。[PageStyle](../../src/site/page_head.cpp) 使用 `specified` 区分省略和显式选择。例如文档布局省略 `article_list` 时采用 `cards`，显式写 `list` 则采用单列。`features` 下的六个布尔字段控制页面模型和资源发布，模板通过 `@if` 省略关闭的组件。参见[使用示例](../../examples/styles/README.md#presets)。
 
 `appearance.mode` 与 `appearance.show_palette_picker` 分别使用枚举和布尔类型。`appearance.default_palette` 使用 `identifier`，允许引用用户新建的 ID。生成的读取器检查格式，[配色读取器](../../src/site/config/palette_toml.cpp)在读完整份配置后检查引用是否存在。新配色的 CSS 和 Schema 数值覆盖共用一份带指纹的样式表。
 

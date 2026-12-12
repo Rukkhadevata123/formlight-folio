@@ -128,13 +128,42 @@
     .feed-grid .article-list {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
     }
-    .feed-grid .post-card {
+    :is(.feed-grid, .feed-cards) .post-card {
         display: flex;
         flex-direction: column;
     }
-    .feed-grid .meta {
+    :is(.feed-grid, .feed-cards) .meta {
         margin-top: auto;
         padding-top: .78rem;
+    }
+    .feed-cards .article-list {
+        /* Fit a pair in the actual feed width, including when a sidebar moves or disappears. */
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20.5rem, 40%)), 1fr));
+        gap: var(--list-gap, 1.15rem);
+    }
+    .feed-cards .post-card {
+        position: relative;
+        isolation: isolate;
+        padding: var(--card-padding, clamp(1.15rem, 3vw, 1.45rem));
+    }
+    .feed-cards .post-card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+    .feed-cards .post-card-top {
+        margin-bottom: 1rem;
+    }
+    .feed-cards .article-description {
+        text-wrap: balance;
+    }
+    /* Give the title the card's hit area without adding a duplicate tab stop. */
+    .feed-cards .post-card h3 a::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+    .feed-cards .post-card :is(a.tonal-badge, .tag-chip) {
+        position: relative;
+        z-index: 1;
     }
     .feed-compact .article-list {
         gap: var(--list-gap, .45rem);

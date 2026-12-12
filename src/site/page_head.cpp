@@ -24,8 +24,10 @@ PageStyle::PageStyle(const ThemeOptions& options)
 {
     using Layout = ThemeOptions::LayoutOptions;
     const auto& layout = options.layout;
-    sidebar = layout.sidebar.value != Layout::Sidebar::value_hidden;
-    toc = layout.toc.value != Layout::Toc::value_hidden;
+    const bool minimal = layout.preset.value == Layout::Preset::value_minimal;
+    const bool docs = layout.preset.value == Layout::Preset::value_docs;
+    sidebar = (!minimal || layout.sidebar.specified) && layout.sidebar.value != Layout::Sidebar::value_hidden;
+    toc = (!minimal || layout.toc.specified) && layout.toc.value != Layout::Toc::value_hidden;
     animation = options.animation.enabled.value && options.animation.duration.value > 0;
 
     const auto add = [&](std::string_view name) {
@@ -33,16 +35,25 @@ PageStyle::PageStyle(const ThemeOptions& options)
             classes += ' ';
         classes += name;
     };
+    if (docs)
+        add("layout-docs");
+    if (minimal)
+        add("layout-minimal");
     // One explicit position moves the other article rail to the opposite side.
     if (layout.sidebar.value == Layout::Sidebar::value_right || layout.toc.value == Layout::Toc::value_left)
         add("reverse-rails");
     // The original home profile is on the right, unlike the article sidebar.
     if (layout.sidebar.specified && layout.sidebar.value == Layout::Sidebar::value_left)
         add("home-sidebar-left");
-    if (layout.article_list.value == Layout::Article_list::value_grid)
-        add("feed-grid");
-    if (layout.article_list.value == Layout::Article_list::value_compact)
-        add("feed-compact");
+    using List = Layout::Article_list;
+    const auto list = docs && !layout.article_list.specified ? List::value_cards : layout.article_list.value;
+    switch (list)
+    {
+    case List::value_list: break;
+    case List::value_grid: add("feed-grid"); break;
+    case List::value_compact: add("feed-compact"); break;
+    case List::value_cards: add("feed-cards"); break;
+    }
     if (layout.header.value == Layout::Header::value_fixed)
         add("header-fixed");
     if (layout.header.value == Layout::Header::value_static)
@@ -95,7 +106,11 @@ PageHead PageContext::base_head(std::string_view path, std::string_view deployme
 {
     PageHead head{.language = site.language, .site_title = site.title, .header = {.appearance = appearance.view()}};
     head.layout_classes = style.classes;
-    head.search_index_href = output_href(path, search_index_path, deployment_root);
+    head.preset = site.theme.options.layout.preset.value;
+    head.reading_progress = site.theme.options.features.reading_progress.value;
+    head.back_to_top = site.theme.options.features.back_to_top.value;
+    if (!search_index_path.empty())
+        head.header.search_index_href = output_href(path, search_index_path, deployment_root);
     head.footer_text = site.theme.footer.value_or("");
     if (!feed_path.empty())
     {
@@ -109,7 +124,7 @@ PageHead PageContext::base_head(std::string_view path, std::string_view deployme
         header.brand_image = configured_href(path, *site.theme.brand.image, deployment_root);
     header.navigation = navigation(path, site.navigation, deployment_root);
 
-    for (const auto& asset : theme_assets())
+    for (const auto& asset : assets())
     {
         if (asset.kind == ThemeAssetKind::stylesheet)
             head.stylesheets.push_back(output_href(path, asset.output_path, deployment_root));

@@ -104,14 +104,14 @@ std::string render_article(const ListedArticle& entry, MarkdownContent content,
 {
     const auto& metadata = *entry.page;
     auto head = context.page_head(metadata.output_path, metadata.article ? "article" : "website",
-                               metadata.description, metadata.share_image, metadata.draft);
+                                  metadata.description, metadata.share_image, metadata.draft);
     Post post{.title = metadata.title, .html_content = std::move(content.body_html),
               .sidebar = context.style.sidebar ? archives.article_sidebar(entry, context) : ArticleSidebar{},
               .terms = archives.links(metadata, metadata.output_path), .title_html = std::move(content.title_html),
               .description = metadata.description.value_or(""), .style = metadata.style.value_or(""),
-              .draft = metadata.draft,
-              .head = std::move(head), .navigation = archives.post_navigation(entry)};
-    for (const auto& asset : theme_assets())
+              .reading_minutes = entry.reading_minutes, .draft = metadata.draft, .head = std::move(head),
+              .navigation = archives.post_navigation(entry, context.site.theme.options.features)};
+    for (const auto& asset : context.assets())
         if (asset.kind == ThemeAssetKind::content_script)
             post.content_scripts.push_back(relative_href(metadata.output_path, asset.output_path));
     if (context.style.toc)
@@ -127,8 +127,6 @@ std::string render_article(const ListedArticle& entry, MarkdownContent content,
         post.publication_date = std::format("{:%F}", *metadata.date);
     if (metadata.updated)
         post.updated_date = std::format("{:%F}", *metadata.updated);
-    if (metadata.article)
-        post.reading_minutes = std::to_string(content.reading_minutes);
     if (const auto* license = effective_license(metadata, context.site.license))
     {
         post.license_name = license->name;
@@ -168,6 +166,7 @@ std::expected<SitePages, SitePageError> render_site_pages(
     if (config.page_size < 1)
         return std::unexpected("site.page_size must be positive");
     const auto routes = collect_article_routes(*metadata);
+    const auto& features = config.theme.options.features;
     std::vector<SourcePage> pages;
     for (const auto& source : sources)
     {
@@ -175,16 +174,24 @@ std::expected<SitePages, SitePageError> render_site_pages(
         if (page.draft && !options.include_drafts)
             continue;
         auto content = read_markdown_content(source.path, source.markdown, page.body_offset, &routes);
-        pages.push_back({source, {&page, relative_href("index.html", page.output_path), content.reading_minutes},
-                         std::move(content)});
+        ListedArticle listing{&page, relative_href("index.html", page.output_path)};
+        if (page.article && features.reading_time.value)
+            listing.reading_minutes = std::to_string(content.reading_minutes);
+        pages.push_back({source, std::move(listing), std::move(content)});
     }
 
-    std::vector<SearchDocument> documents;
-    for (const auto& [source, entry, content] : pages)
-        documents.push_back({entry.page->title, content.search_text, entry.sort_href, entry.page->tags});
     SitePages result;
     result.custom_assets = std::move(custom_assets);
-    result.search_index = make_search_index(std::move(documents));
+    std::string_view search_index_path;
+    if (features.search.value)
+    {
+        std::vector<SearchDocument> documents;
+        documents.reserve(pages.size());
+        for (const auto& [source, entry, content] : pages)
+            documents.push_back({entry.page->title, content.search_text, entry.sort_href, entry.page->tags});
+        result.search_index = make_search_index(std::move(documents));
+        search_index_path = result.search_index->path;
+    }
     std::string_view theme_stylesheet_path;
     auto colors = palette_css(config.theme.palettes);
     if (!colors)
@@ -207,7 +214,7 @@ std::expected<SitePages, SitePageError> render_site_pages(
     const PageContext context{
         .site = config, .routes = routes, .appearance = site_palette_menu(config.theme),
         .style = std::move(style),
-        .search_index_path = result.search_index.path,
+        .search_index_path = search_index_path,
         .feed_path = publish_metadata ? feed_path : "",
         .theme_stylesheet_path = theme_stylesheet_path,
         .custom_assets = result.custom_assets,
@@ -233,7 +240,7 @@ std::expected<SitePages, SitePageError> render_site_pages(
         published.add_file(std::string(path));
     });
     std::vector<std::string_view> theme_paths;
-    for (const auto& asset : theme_assets())
+    for (const auto& asset : context.assets())
     {
         theme_paths.push_back(asset.source_path);
         theme_paths.push_back(asset.output_path);

@@ -1,0 +1,11 @@
+@if (!post.hero.background_mode.empty())
+@include(home_hero, post)
+@endif
+@if (post.hero.background_mode.empty())
+<header class="page-heading">
+    <h1>@(post.site_title)</h1>
+    @if (!post.description.empty())
+    <p>@(post.description)</p>
+    @endif
+</header>
+@endif

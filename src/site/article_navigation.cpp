@@ -2,6 +2,7 @@ module formlight.folio.article_listing;
 import formlight.folio.article_links;
 import formlight.folio.theme_pages;
 import formlight.folio.page_head;
+import formlight.folio.theme_options;
 import std;
 
 namespace formlight::folio
@@ -52,7 +53,7 @@ ArticleSidebar Archives::article_sidebar(const ListedArticle& current, const Pag
     return sidebar;
 }
 
-PostNavigation Archives::post_navigation(const ListedArticle& current) const
+PostNavigation Archives::post_navigation(const ListedArticle& current, const ThemeOptions::FeaturesOptions& features) const
 {
     PostNavigation links;
     const auto& page = *current.page;
@@ -64,10 +65,15 @@ PostNavigation Archives::post_navigation(const ListedArticle& current) const
         return PostLink{relative_href(page.output_path, target.output_path), target.title, target.draft};
     };
     const auto index = current.list_index;
-    if (index > 0)
-        links.previous = link_to(index - 1);
-    if (index + 1 < articles.size())
-        links.next = link_to(index + 1);
+    if (features.previous_next.value)
+    {
+        if (index > 0)
+            links.previous = link_to(index - 1);
+        if (index + 1 < articles.size())
+            links.next = link_to(index + 1);
+    }
+    if (!features.related_articles.value)
+        return links;
 
     std::unordered_map<std::size_t, Match> matches;
     for (const auto& tag : page.tags)

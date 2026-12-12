@@ -90,3 +90,13 @@ if(NOT home MATCHES "feed-grid" OR NOT home MATCHES "header-fixed" OR
    NOT css MATCHES [[--font-body: "Noto Serif SC"]] OR NOT css MATCHES "--duration: 250ms")
     message(FATAL_ERROR "Missing layout or typography in the reading example")
 endif()
+
+set(guides "${root}/guides")
+run("${root}" 0 new guides)
+file(COPY_FILE "${examples}/guides.toml" "${guides}/theme.toml")
+run("${guides}" 0 build --strict-links)
+file(READ "${guides}/public/index.html" home)
+if(NOT home MATCHES "guide-index" OR NOT home MATCHES "feed-cards" OR
+   NOT home MATCHES [[href="[.]/hello[.]html">快速入门]] OR NOT home MATCHES "使用指南</h2>")
+    message(FATAL_ERROR "Missing guide layout, cards, hero link or feed title")
+endif()

@@ -22,10 +22,14 @@
     @if (!post.description.empty())
     <p class="article-description">@(post.description)</p>
     @endif
+    @if (!post.terms.tags.empty() || !post.minutes.empty())
     <div class="meta">
         @for (const auto& tag : post.terms.tags)
         <a class="tag-chip" href="@(tag.href)">#@(tag.name)</a>
         @endfor
+        @if (!post.minutes.empty())
         <span class="reading-min">@(post.minutes) min</span>
+        @endif
     </div>
+    @endif
 </li>

@@ -38,6 +38,60 @@ Copy-Item -Path examples/styles/journal/* -Destination artifacts/demo-journal -R
 
 打开 <http://127.0.0.1:8081/>。首页翻页再后退，两页卡片都应保留相同的侧边线。点开「渡口」标签，标签详情页的卡片使用另一种颜色。比较[最后一班渡船](journal/content/hello.md)和[从老桥走到码头](journal/content/walk.md)，只有前者采用日记排版。停止预览后可运行 `& $folio dev --site artifacts/demo-journal`，边改样式边看效果。
 
+<a id="presets"></a>
+
+## 选择内置布局和卡片
+
+只想让博客首页和标签页用双列卡片时，在 `theme.toml` 中填写以下配置。
+
+```toml
+[layout]
+article_list = "cards"
+```
+
+卡片按列表的实际可用宽度排成一列或两列，每页最后一张单独成行时铺满。点卡片留白即可打开文章，分类和标签各有自己的链接。用 Tab 可以分别选中这些链接，关闭 JavaScript 后仍可使用。
+
+做文档站时，可以把 [guides.toml](guides.toml) 复制到新建站点的根目录，命名为 `theme.toml`。示例用 `folio new` 自带的 `content/hello.md` 作为入口。添加几篇文章即可看到卡片自动分列。已有站点请合并所需字段，并将按钮目标换成自己的入门页。
+
+```toml
+[layout]
+preset = "docs"
+
+[hero]
+button = { text = "快速入门", link = "getting-started.md" }
+
+[feed]
+title = "使用指南"
+
+[features]
+related_articles = false
+```
+
+| `layout.preset` | 省略其他布局字段时的效果 |
+| --- | --- |
+| `blog`（默认） | 首页列表标题与归档导航横跨内容区，下面是文章列表和资料栏 |
+| `docs` | 列表标题和归档导航放在指南栏内，文章使用 `cards`，资料栏第一条链接突出显示，手机顶栏使用单行导航 |
+| `minimal` | 首页采用窄列和分隔线，归档导航移到列表末尾，默认省略资料栏、文章侧栏和目录 |
+
+三套布局已编译进同一个程序。显式设置的 `article_list`、`sidebar` 和 `toc` 优先于预设。例如 `docs` 加 `article_list = "list"` 可以恢复单列列表，`minimal` 加 `toc = "right"` 可只恢复文章目录。
+
+`[hero]` 启用首页横幅，省略 `button` 时显示「向下阅读 ↓」，跳到当前页的 `#rf-articles`。自定义按钮要同时提供非空的 `text`、`link`。链接遵循主导航规则，支持站点相对路径及不含凭据的 HTTP(S) 地址。指向 Markdown 文件时，首页和各分页都使用该文章实际的输出路径，保留查询参数和片段。
+
+`[feed]` 的 `title` 独立控制首页列表标题，默认为「最新文章」。没有横幅也能设置。按钮文字与标题均按纯文本输出，标题不可只含空白。
+
+### 按需关闭组件
+
+三个预设都默认开启下表各项。在 `[features]` 下将任意项设为 `false` 即可关闭对应组件。省略字段或写回 `true` 即可恢复。
+
+| 字段 | 关闭时的变化 |
+| --- | --- |
+| `search` | 移除搜索按钮、对话框、Ctrl/Cmd+K 快捷键和搜索专用脚本、样式。停止生成 `search-index.json` 及带指纹的副本，重新发布时清理上次生成的两份索引。原来直接指向索引的链接需要一并调整 |
+| `reading_progress` | 去掉顶部阅读进度条 |
+| `back_to_top` | 去掉回到顶部按钮 |
+| `related_articles` | 跳过文章相关性排序，去掉相关文章 |
+| `reading_time` | 去掉文章页、首页和标签页卡片的阅读时间，保留日期与标签 |
+| `previous_next` | 去掉文章末尾的上一篇、下一篇。首页分页照常使用 |
+
 <a id="reading"></a>
 
 ## 调整字体、布局和动效
@@ -90,13 +144,14 @@ body_font = "阅读宋体"
 | `[layout]` 字段 | 可选值与行为 |
 | --- | --- |
 | `max_width` | 内容宽度上限，800–2400 像素的整数，默认 1380。没有文章侧栏时另设 1080 像素上限，同时没有目录时为 860 像素，取较小值 |
-| `sidebar` | `left`、`right`、`hidden`。不写时首页资料栏在右，文章侧栏在左。指定后两种页面都采用该位置。顶层 `sidebar` 链接列表仍用于配置文章快捷导航 |
-| `toc` | `left`、`right`、`hidden`。文章目录默认在右，文章没有可列出的标题时自动省略 |
-| `article_list` | 默认 `list`。`grid` 按可用宽度分列，`compact` 缩小间距并在屏幕上隐藏摘要。首页、分页和标签详情共享此设置 |
+| `preset` | `blog`、`docs`、`minimal`。参见[预设与卡片](#presets) |
+| `sidebar` | `left`、`right`、`hidden`。博客和文档布局默认首页资料栏在右，文章侧栏在左。指定后两种页面都采用该位置。顶层 `sidebar` 链接列表仍用于配置文章快捷导航 |
+| `toc` | `left`、`right`、`hidden`。博客和文档布局的文章目录默认在右，文章没有可列出的标题时自动省略 |
+| `article_list` | `list` 单列，`cards` 最多两列且整卡可点，`grid` 按宽度自动分列，`compact` 缩小间距并在屏幕上隐藏摘要。首页、分页和标签详情共享此设置 |
 | `header` | 默认 `sticky`。`fixed` 将导航固定在视口顶部，`static` 让导航随页面滚走 |
 | `density` | 默认 `normal`。`compact` 缩小列表和面板间距，`comfortable` 增加留白 |
 
-文章页只指定一栏位置时，另一栏自动放到对侧。若明确将两栏设在同一侧，构建会标出后写的值。隐藏一栏会同时省略它的桌面和移动端标记。屏宽小于 1120px 时侧栏折叠，小于 960px 时目录折叠，首页资料栏移至文章列表下方。
+文章页两栏都显示且只指定一栏位置时，另一栏自动放到对侧。若明确将两栏设在同一侧，构建会标出后写的值。隐藏一栏会同时省略它的桌面和移动端标记。屏宽小于 1120px 时侧栏折叠，小于 960px 时目录折叠，首页资料栏移至文章列表下方。
 
 ### 圆角和动效
 

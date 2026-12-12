@@ -18,7 +18,10 @@ void theme_options()
     require(typography.line_height.value == 1.8 && typography.font_size.value == 16 &&
             !typography.body_font.value && !typography.heading_font.value && !typography.code_font.value,
             "unexpected typography defaults");
-    static_assert(ThemeOptions::FeaturesOptions{}.reading_progress.value);
+    constexpr ThemeOptions::FeaturesOptions features{};
+    static_assert(features.reading_progress.value && features.back_to_top.value && features.search.value &&
+                  features.reading_time.value && features.related_articles.value && features.previous_next.value);
+    static_assert(layout.preset.value == ThemeOptions::LayoutOptions::Preset::value_blog);
 
     const TemporarySite directory;
     const auto& path = directory.path;
@@ -71,6 +74,8 @@ void theme_options()
     for (auto value : {"'Left'", "'left '", "false", "'📖'"})
         reject(std::format("layout.sidebar = {}", value), 1, 18, "layout.sidebar must be one of left, right, hidden");
     reject("features.reading_progress = 0", 1, 29, "must be a boolean");
+    reject("[features]\nsearch = 'true'", 2, 10, "features.search must be a boolean");
+    reject("[layout]\npreset = 'magazine'", 2, 10, "layout.preset must be one of blog, docs, minimal");
     reject("shape.medium = -1", 1, 16, "at least 0");
     reject("typography.line_height = 0.99", 1, 26, "at least 1");
     reject("typography.line_height = 3.01", 1, 26, "at most 3");
@@ -183,6 +188,23 @@ void theme_hero()
     const auto remote = load_site_config(path);
     require(remote && remote->theme.hero && remote->theme.hero->image == "https://cdn.example/hero.svg#mark",
             "expected a normalized external hero image");
+
+    write_config(path, "[hero]\nbutton = { text = ' Start ', link = 'guide book.md?x=1#part' }\n"
+                       "[feed]\ntitle = ' 使用指南 '", "theme.toml");
+    const auto custom = load_site_config(path);
+    require(custom && custom->theme.hero && custom->theme.hero->button &&
+            custom->theme.hero->button->text == "Start" && custom->theme.hero->button->link == "guide%20book.md?x=1#part" &&
+            custom->theme.feed_title == "使用指南", "unexpected hero button or feed title");
+    error_at(path, "feed = []", 1, 8, "feed must be a table", "theme.toml");
+    error_at(path, "[feed]\nname = 'N'", 2, 1, "feed.name", "theme.toml");
+    for (auto title : {"false", "'　'"})
+        error_at(path, std::format("[feed]\ntitle = {}", title), 2, 9, "feed.title", "theme.toml");
+    error_at(path, "hero.button = 'Go'", 1, 15, "hero.button must be a table", "theme.toml");
+    error_at(path, "hero.button = {text = 'Go'}", 1, 15, "hero.button.link is required", "theme.toml");
+    error_at(path, "[hero.button]\nextra = 1", 2, 1, "hero.button.extra", "theme.toml");
+    error_at(path, "[hero.button]\ntext = '  '", 2, 8, "hero.button.text", "theme.toml");
+    for (auto link : {"javascript:alert(1)", "//bad.org", "https://a:b@example.org", "../file", "%2E%2E/file", ""})
+        error_at(path, std::format("[hero.button]\ntext = 'Go'\nlink = '{}'", link), 3, 8, "hero.button.link", "theme.toml");
 
     error_at(path, "hero = []", 1, 8, "hero must be a table", "theme.toml");
     error_at(path, "[hero]\r\n fullscreen = true", 2, 2, "hero.fullscreen", "theme.toml");

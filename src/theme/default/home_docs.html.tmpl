@@ -1,0 +1,17 @@
+<div class="home-content">
+    @include(home_intro, post)
+    @if (!post.sidebar.empty())
+    <div class="home-grid">
+    @endif
+        <div class="guide-index" id="rf-articles">
+            <header class="section-heading">
+                <h2 id="rf-articles-title">@(post.feed_title)</h2>
+                @include(browse_links, post.browse)
+            </header>
+            @include(home_feed, post)
+        </div>
+    @if (!post.sidebar.empty())
+        @include(home_sidebar, post.sidebar)
+    </div>
+    @endif
+</div>

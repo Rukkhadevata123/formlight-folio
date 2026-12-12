@@ -1,17 +1,7 @@
 <div class="home-content">
-    @if (!post.hero.background_mode.empty())
-    @include(home_hero, post)
-    @endif
-    @if (post.hero.background_mode.empty())
-    <header class="page-heading">
-        <h1>@(post.site_title)</h1>
-        @if (!post.description.empty())
-        <p>@(post.description)</p>
-        @endif
-    </header>
-    @endif
+    @include(home_intro, post)
     <div id="rf-articles" class="section-heading">
-        <h2 id="rf-articles-title">最新文章</h2>
+        <h2 id="rf-articles-title">@(post.feed_title)</h2>
         @include(browse_links, post.browse)
     </div>
     @if (post.sidebar.empty())
@@ -20,32 +10,7 @@
     @if (!post.sidebar.empty())
     <div class="home-grid">
     @endif
-        <section class="home-feed" data-folio="feed" data-home-feed aria-labelledby="rf-articles-title" tabindex="-1">
-            <div data-page-content data-page="@(post.current)" aria-busy="false">
-                @if (post.cards.empty())
-                <p class="card empty-state">还没有文章。</p>
-                @endif
-                @if (!post.cards.empty())
-                <ul class="article-list">
-                    @for (const auto& card : post.cards)
-                    @include(article_card, card)
-                    @endfor
-                </ul>
-                @endif
-                @if (post.paginated)
-                <nav class="pagination" aria-label="文章列表分页">
-                    @if (!post.previous_href.empty())
-                    <a href="@(post.previous_href)#rf-articles" rel="prev" data-page="@(post.previous)">← 上一页</a>
-                    @endif
-                    <span aria-current="page">第 @(post.current) 页，共 @(post.total) 页</span>
-                    @if (!post.next_href.empty())
-                    <a href="@(post.next_href)#rf-articles" rel="next" data-page="@(post.next)">下一页 →</a>
-                    @endif
-                </nav>
-                @endif
-            </div>
-            <p class="pagination-status" data-pagination-status role="status" aria-live="polite"></p>
-        </section>
+        @include(home_feed, post)
         @if (!post.sidebar.empty())
         @include(home_sidebar, post.sidebar)
         @endif

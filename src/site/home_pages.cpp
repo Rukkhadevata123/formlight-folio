@@ -19,6 +19,8 @@ HomeHero make_hero(const PageContext& context, std::string_view from)
     hero.description = config->description.value_or(context.site.description.value_or(""));
     if (config->image)
         hero.image = context.configured_href(from, *config->image);
+    if (const auto& button = config->button)
+        hero.button = {button->text, context.configured_href(from, button->link)};
 
     hero.classes = config->full_screen ? "hero" : "hero hero-compact";
     switch (config->background.mode)
@@ -71,7 +73,7 @@ ArticleCard make_card(const ListedArticle& entry, std::string_view from, const A
         .href = relative_href(from, page.output_path),
         .classes = std::format("{} {}", description.empty() ? "is-compact" : "", page.star ? "is-featured" : ""),
         .date = page.date ? std::format("{:%F}", *page.date) : "",
-        .minutes = std::to_string(entry.reading_minutes),
+        .minutes = entry.reading_minutes,
         .title = page.title,
         .description = description,
         .terms = archives.links(page, from),
@@ -94,6 +96,8 @@ void render_home_pages(ListingOutput output, ArticleList articles,
             .current = std::to_string(i + 1), .total = std::to_string(paths.size()), .paginated = paths.size() > 1,
             .browse = archives.navigation(path)
         };
+        if (const auto& title = context.site.theme.feed_title)
+            home.feed_title = *title;
         if (context.style.sidebar)
         {
             home.sidebar = archives.home_sidebar(path);

@@ -1,4 +1,4 @@
-<section class="@(post.hero.classes)" data-folio="hero" aria-label="博客介绍" data-background-mode="@(post.hero.background_mode)">
+<section class="@(post.hero.classes)" data-folio="hero" aria-labelledby="rf-hero-title" data-background-mode="@(post.hero.background_mode)">
     @if (!post.hero.background_image.empty())
     <img class="hero-background" src="@(post.hero.background_image)" alt="">
     @endif
@@ -8,12 +8,12 @@
         @endif
         <div class="hero-copy">
             <p class="hero-kicker">@(post.site_title)</p>
-            <h1>@(post.hero.title)</h1>
+            <h1 id="rf-hero-title">@(post.hero.title)</h1>
             @if (!post.hero.description.empty())
             <p class="hero-desc">@(post.hero.description)</p>
             @endif
         </div>
-        <a class="hero-cta" href="#rf-articles">向下阅读 ↓</a>
+        <a class="hero-cta" href="@(post.hero.button.href)">@(post.hero.button.name)</a>
     </div>
     <p class="hero-credit" hidden></p>
 </section>

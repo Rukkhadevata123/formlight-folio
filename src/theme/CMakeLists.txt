@@ -10,13 +10,17 @@ add_theme_template(post)
 add_theme_template(article_layout --partial article_layout ArticleLayout)
 add_theme_template(toc --partial toc)
 add_theme_template(layout --layout)
-add_theme_template(search --partial search PageHead)
+add_theme_template(search --partial search SiteHeader)
 add_theme_template(header --partial header SiteHeader)
 add_theme_template(navigation_items --partial navigation_items BrowseNav)
 add_theme_template(sidebar --partial sidebar ArticleSidebar)
 add_theme_template(sidebar_entries --partial sidebar_entries SidebarGroup)
 add_theme_template(not_found --partial not_found NotFoundPage)
 add_theme_template(home --partial home HomePage)
+add_theme_template(home_docs --partial home_docs HomePage)
+add_theme_template(home_minimal --partial home_minimal HomePage)
+add_theme_template(home_intro --partial home_intro HomePage)
+add_theme_template(home_feed --partial home_feed HomePage)
 add_theme_template(home_hero --partial home_hero HomePage)
 add_theme_template(home_sidebar --partial home_sidebar HomeSidebar)
 add_theme_template(profile --partial profile AuthorProfile)
@@ -32,7 +36,7 @@ set(main_styles
     home.css cards.css home-sidebar.css
     article-layout.css prose.css article-navigation.css
     pagination.css not-found.css archives.css shared.css
-    responsive.css motion.css
+    responsive.css presets.css motion.css
 )
 list(TRANSFORM main_styles PREPEND "${styles_dir}/main/")
 set(dark_colors "${styles_dir}/main/dark.css.inc")
@@ -76,4 +80,4 @@ add_custom_command(
 )
 target_sources(formlight_theme PRIVATE "${asset_source}")
 target_sources(formlight_theme PUBLIC FILE_SET CXX_MODULES FILES pages.cppm assets.cppm)
-target_link_libraries(formlight_theme PUBLIC formlight_html formlight_palettes)
+target_link_libraries(formlight_theme PUBLIC formlight_html formlight_palettes formlight_theme_options)

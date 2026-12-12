@@ -1,0 +1,164 @@
+@media screen {
+    .layout-docs .hero-tonal {
+        justify-content: center;
+        padding: clamp(1.4rem, 4vw, 3.5rem);
+        background: linear-gradient(115deg, var(--md-primary-container),
+            color-mix(in srgb, var(--md-primary-container), var(--md-surface-lowest) 52%));
+    }
+    .layout-docs .hero-content {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .layout-docs .hero-tonal::after {
+        content: "";
+        position: absolute;
+        z-index: -2;
+        inset: 0 0 0 37%;
+        --sun-radius: clamp(1rem, 3.2vw, 2.8rem);
+        background:
+            radial-gradient(circle at 63% 38%, color-mix(in srgb, white 75%, var(--md-primary-container))
+                var(--sun-radius), transparent calc(var(--sun-radius) + 1px)),
+            radial-gradient(ellipse 92% 90% at 45% 132%, var(--md-primary-container) 73%, transparent 73.4%),
+            radial-gradient(ellipse 88% 100% at 112% 110%, color-mix(in srgb, var(--md-primary) 35%, var(--md-primary-container)) 77%, transparent 77.4%),
+            radial-gradient(ellipse 84% 120% at 50% 155%, var(--md-tertiary-container) 80%, transparent 80.4%);
+        mask-image: linear-gradient(to right, transparent, black 48%);
+    }
+    .layout-docs .hero-copy {
+        flex: auto;
+        max-width: 100%;
+    }
+    :is(.layout-docs, .layout-minimal) .hero-kicker {
+        display: none;
+    }
+    .layout-docs .hero h1 {
+        font-size: clamp(2rem, 4.5vw, 3.75rem);
+        letter-spacing: -.04em;
+        margin-bottom: .75rem;
+    }
+    .layout-docs :is(.hero-desc, .profile-bio) {
+        white-space: pre-line;
+        text-wrap: balance;
+    }
+    .layout-docs .hero-desc {
+        max-width: min(38rem, 100%);
+    }
+    .layout-docs .profile-banner {
+        background:
+            radial-gradient(ellipse 76% 98% at 10% 120%, var(--md-primary-container) 60%, transparent 61%),
+            radial-gradient(ellipse 75% 120% at 90% 136%, var(--md-tertiary-container) 58%, transparent 59%),
+            radial-gradient(circle, color-mix(in srgb, var(--md-primary) 24%, transparent) 1px, transparent 1.25px) 0 0 / 15px 15px,
+            linear-gradient(115deg, var(--md-primary-container), var(--md-tertiary-container));
+    }
+    .layout-docs .profile nav a:first-child {
+        background: var(--md-primary);
+        color: var(--md-on-primary);
+    }
+    .layout-docs :is(.hero-tonal .hero-cta, .profile nav a:first-child):hover {
+        background: color-mix(in srgb, var(--md-primary), var(--md-on-primary-container) 22%);
+        box-shadow: var(--elev-2);
+    }
+
+    .layout-minimal .home-content:not(:has(.home-sidebar)), .layout-minimal .archive-shell {
+        max-width: calc(min(860px, var(--content-max)) + var(--gutter) * 2);
+    }
+    .reading-list > h2 {
+        font-size: 1.05rem;
+        margin: 0 0 1rem;
+    }
+    .reading-list > .browse-links {
+        margin-top: 1.5rem;
+    }
+    .layout-minimal .article-surface,
+    .layout-minimal:not(.feed-cards, .feed-grid, .feed-compact) .post-card {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding-inline: 0;
+        transform: none;
+    }
+    .layout-minimal:not(.feed-cards, .feed-grid, .feed-compact) .post-card {
+        border-top: 1px solid var(--md-outline-variant);
+    }
+}
+
+@media screen and (width <= 820px) {
+    :root.layout-docs {
+        --ctrl-h: 34px;
+    }
+    :root.layout-docs.header-fixed:has(.mobile-navigation) {
+        --header-height: 72px;
+    }
+    .layout-docs .header-inner {
+        position: relative;
+        padding-inline: 7px;
+        gap: 5px;
+    }
+    .layout-docs .header-inner:has(.mobile-navigation) {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    .layout-docs .header-actions {
+        gap: 4px;
+    }
+    :is(.layout-docs, .layout-minimal) .brand {
+        max-width: 100%;
+        font-size: clamp(.8rem, 3.3vw, 1rem);
+        gap: 5px;
+        padding-right: 0;
+    }
+    .layout-docs .brand img {
+        width: 27px;
+        height: 27px;
+    }
+    :is(.layout-docs, .layout-minimal) .brand span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .layout-docs .mobile-navigation {
+        grid-column: auto;
+    }
+    .layout-docs .mobile-navigation > summary {
+        min-height: var(--ctrl-h);
+        padding-inline: 8px;
+        font-size: .78rem;
+        background: var(--md-surface-container);
+        border-radius: var(--shape-full);
+    }
+    .layout-docs .mobile-navigation nav {
+        position: absolute;
+        inset: calc(100% + .4rem) 0 auto;
+        max-height: 60svh;
+        overflow: auto;
+        background: var(--md-surface-lowest);
+        border: 1px solid var(--md-outline-variant);
+        border-radius: var(--shape-md);
+        box-shadow: var(--elev-2);
+    }
+    .layout-docs .hero-tonal::after {
+        inset: auto 0 0 32%;
+        height: min(38%, 8rem);
+    }
+    .layout-docs .hero-desc {
+        font-size: .92rem;
+    }
+}
+
+@media screen and (width < 370px) {
+    /* Keep the accessible brand name when only its icon fits. */
+    .layout-docs .brand img + span {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+    }
+}
+
+@media screen and (720px <= width < 960px) {
+    .layout-docs .home-sidebar:has(> :nth-child(2)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .layout-docs .profile {
+        grid-row: span 2;
+    }
+}

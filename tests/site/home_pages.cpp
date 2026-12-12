@@ -12,6 +12,8 @@ void check_page(std::string_view html, std::initializer_list<std::string_view> c
     require(html.contains(R"(<body data-folio-page="home">)") && html.contains(R"(data-folio="feed")") &&
             html.contains("data-home-feed") && html.contains("data-page-content data-page="),
             "home and feed hooks must coexist with pagination");
+    require(html.contains("data-pagination-status") == (!previous.empty() || !next.empty()),
+            "only paginated listings need a live status");
     std::string_view rest = html;
     constexpr std::string_view link = "<h3><a href=\"";
     for (auto href : cards)
@@ -77,13 +79,15 @@ links = [{ text = 'Read', link = 'latest.md?q=1#part' }]
     for (auto text : {"★ 精选", "开发", "#C++", "&lt;A &amp; B&gt;", "A &amp; B</p>", "1 min", "is-compact",
                       "is-featured", "datetime=\"2025-02-01\"", "<svg width=\"13\""})
         require(first.contains(text), std::format("missing card detail: {}", text));
-    for (auto text : {"hero hero-compact hero-tonal", "<h1>Formlight Folio</h1>", "src=\"../media/site%20mark.svg\"",
+    for (auto text : {"hero hero-compact hero-tonal", "<h1 id=\"rf-hero-title\">Formlight Folio</h1>", "src=\"../media/site%20mark.svg\"",
                       "<h2>Ink &amp; Paper</h2>", "../%E4%B9%A6/a%20b.html?q=1#part", "aria-label=\"精选文章\"",
                       "未分类 <span class=\"count\">4</span>"})
         require(middle.contains(text), std::format("missing paginated home detail: {}", text));
     require(!middle.contains("hero-background") && !middle.contains("profile-bio"), "unexpected optional home fields");
     require(middle.contains("<title>Formlight Folio — 第 2 页</title>") &&
             middle.contains("href=\"https://example.org/blog/page/2.html\""), "incorrect paginated document head");
+    require(middle.contains(R"(class="hero-cta" href="#rf-articles">向下阅读 ↓</a>)") &&
+            middle.contains(R"(id="rf-articles-title">最新文章</h2>)"), "default home labels changed");
 
     require(publish_site(root, output, {.include_drafts = true}).has_value(), "draft preview failed");
     const auto preview = read_bytes(output / "index.html");
@@ -94,6 +98,54 @@ links = [{ text = 'Read', link = 'latest.md?q=1#part' }]
     check_page(read_bytes(output / "index.html"), {"./%E4%B9%A6/a%20b.html", "./abc.html", "./old.html", "./a.html", "./z.html"}, {}, {});
     require(!fs::exists(output / "page/2.html") && !fs::exists(output / "page/3.html"), "stale pagination files survived");
 }
+
+void check_presets(const fs::path& root)
+{
+    fs::create_directory(root / "content");
+    write_file(root / "folio.toml", "[site]\npage_size = 1\nurl = 'https://example.org/book/'");
+    write_file(root / "content/getting-started.md", "+++\nurl = 'guide/start here.html'\n+++\n# Start\n\n## One\n\n## Two");
+    write_file(root / "content/second.md", "# Two");
+    write_file(root / "theme.toml", "[feed]\ntitle = 'A & B'");
+    const auto plain = build_site_output(root);
+    require(plain && plain->pages.html_by_path.at("index.html").contains("A &amp; B</h2>") &&
+            !plain->pages.html_by_path.at("index.html").contains("hero-cta"), "feed title should be independent of hero");
+
+    for (std::string_view preset : {"blog", "docs", "minimal"})
+    {
+        write_file(root / "theme.toml", std::format("layout.preset = '{}'\n", preset) + R"(
+[hero]
+button = {text = '快速入门 <&>', link = 'getting-started.md?a=1&b=2#one'}
+[feed]
+title = '使用指南 <&>'
+[profile]
+name = 'Project'
+)");
+        const auto site = build_site_output(root);
+        require(site.has_value(), "could not render home preset");
+        const auto& pages = site->pages.html_by_path;
+        for (std::string_view path : {"index.html", "page/2.html"})
+        {
+            const auto& html = pages.at(std::string(path));
+            const auto prefix = path == "index.html" ? "./" : "../";
+            const auto canonical = path == "index.html" ? "" : path;
+            require(html.contains(std::format(R"(class="hero-cta" href="{}guide/start%20here.html?a=1&amp;b=2#one">快速入门 &lt;&amp;&gt;</a>)", prefix)),
+                    "hero button did not follow the output route");
+            require(html.contains(R"(id="rf-articles-title">使用指南 &lt;&amp;&gt;</h2>)") &&
+                    html.contains(R"(aria-labelledby="rf-articles-title")") && html.contains(R"(id="rf-articles")") &&
+                    html.contains("#rf-articles\" rel=") && html.contains("data-page-content"), "incorrect feed labels or pagination");
+            require(html.contains(std::format(R"(rel="canonical" href="https://example.org/book/{}")", canonical)) &&
+                    html.contains(R"(property="og:title")"), "incorrect home metadata");
+            require(html.contains("guide-index") == (preset == "docs") && html.contains("feed-cards") == (preset == "docs") &&
+                    html.contains("reading-list") == (preset == "minimal") &&
+                    html.contains("home-sidebar") == (preset != "minimal"), "wrong preset or default sidebar");
+            require((html.find("browse-links") > html.find("data-home-feed")) == (preset == "minimal"),
+                    "archive navigation in the wrong place");
+        }
+        const auto& guide = pages.at("guide/start here.html");
+        require(guide.contains("mobile-sidebar") == (preset != "minimal") &&
+                guide.contains("mobile-toc") == (preset != "minimal"), "wrong article rails for preset");
+    }
+}
 }
 
 int main()
@@ -102,6 +154,7 @@ int main()
     {
         const TemporarySite site;
         check_listing(site.path);
+        check_presets(TemporarySite{}.path);
     }
     catch (const std::exception& error)
     {

@@ -1,0 +1,22 @@
+[layout]
+preset = "docs"
+
+[hero]
+title = "建站手册"
+description = "从第一篇 Markdown 开始，预览和发布自己的静态站点。"
+button = { text = "快速入门", link = "hello.md" }
+
+[feed]
+title = "使用指南"
+
+[profile]
+name = "Formlight Folio"
+description = "C++23 · Windows · Linux"
+bio = "单个原生程序，内置主题和全文搜索。"
+links = [
+    { text = "下载稳定版", link = "https://github.com/Rukkhadevata123/formlight-folio/releases/latest" },
+    { text = "GitHub", link = "https://github.com/Rukkhadevata123/formlight-folio" },
+]
+
+[features]
+related_articles = false

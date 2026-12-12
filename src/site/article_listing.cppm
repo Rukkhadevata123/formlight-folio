@@ -1,6 +1,7 @@
 export module formlight.folio.article_listing;
 
 import formlight.folio.page_head;
+import formlight.folio.theme_options;
 import formlight.folio.frontmatter;
 import formlight.folio.theme_pages;
 import std;
@@ -11,7 +12,7 @@ export struct ListedArticle
 {
     const ArticleFrontmatter* page;
     std::string sort_href;
-    std::uint64_t reading_minutes{};
+    std::string reading_minutes;
     std::size_t list_index{}; // Position among visible articles; unused for ordinary pages.
 };
 
@@ -47,7 +48,7 @@ export struct Archives
     ArticleSidebar article_sidebar(const ListedArticle& current, const PageContext& context) const;
     HomeSidebar home_sidebar(std::string_view from) const;
     ArticleTerms links(const ArticleFrontmatter& page, std::string_view from) const;
-    PostNavigation post_navigation(const ListedArticle& current) const;
+    PostNavigation post_navigation(const ListedArticle& current, const ThemeOptions::FeaturesOptions& features) const;
     BrowseNav navigation(std::string_view from, std::string_view site_root = {}) const;
 };
 

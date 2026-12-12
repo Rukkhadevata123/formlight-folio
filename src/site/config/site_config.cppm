@@ -30,6 +30,7 @@ export struct HeroConfig
     std::optional<std::string> image;
     bool full_screen = false;
     HeroBackgroundConfig background;
+    std::optional<NavigationItem> button;
 };
 
 export struct ProfileConfig
@@ -50,6 +51,7 @@ export struct ThemeConfig
 {
     BrandConfig brand;
     std::optional<HeroConfig> hero;
+    std::optional<std::string> feed_title;
     std::optional<ProfileConfig> profile;
     std::vector<NavigationItem> sidebar;
     std::optional<std::string> footer;

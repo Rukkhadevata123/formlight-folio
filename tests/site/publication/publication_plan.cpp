@@ -39,7 +39,7 @@ void check_renamed_article(const fs::path& root)
     const auto renamed = build_site_output(root, {}, inputs);
     require(renamed.has_value(), "could not build renamed article");
     const auto plan = plan_site_publication(*renamed, output / ".");
-    require(plan && plan->added == Paths{"notes/new.html", renamed->pages.search_index.path} &&
+    require(plan && plan->added == Paths{"notes/new.html", renamed->pages.search_index.value().path} &&
             plan->stale == Paths{"notes/old.html", old_index},
             "renaming should replace the article and the fingerprinted index");
     require(plan->retained == with_site_assets({"404.html", "archives.html", "index.html", "图.png"}),
@@ -67,10 +67,10 @@ void check_case_only_change(const fs::path& root)
     require(plan.has_value(), "expected a plan for a case-only change");
 #ifdef _WIN32
     require(plan->retained == with_site_assets({"404.html", "archives.html", "index.html", "notes/guide.html"}) &&
-            plan->added == Paths{renamed->pages.search_index.path} && plan->stale == Paths{old_index},
+            plan->added == Paths{renamed->pages.search_index.value().path} && plan->stale == Paths{old_index},
             "Windows should retain the path with its current spelling");
 #else
-    require(plan->added == Paths{"notes/guide.html", renamed->pages.search_index.path} &&
+    require(plan->added == Paths{"notes/guide.html", renamed->pages.search_index.value().path} &&
             plan->stale == Paths{"notes/Guide.html", old_index} &&
             plan->retained == with_site_assets({"404.html", "archives.html", "index.html"}),
             "Linux should distinguish case-only output changes");
@@ -112,7 +112,7 @@ void check_occupied_addition(const fs::path& root)
 
     fs::rename(target, output / "notes" / "mine.txt");
     const auto clear = plan_site_publication(*revised, output);
-    require(clear && clear->added == Paths{"notes/guide.html", revised->pages.search_index.path} &&
+    require(clear && clear->added == Paths{"notes/guide.html", revised->pages.search_index.value().path} &&
             clear->stale == Paths{old_index} &&
             clear->retained == with_site_assets({"404.html", "archives.html", "entry.html", "index.html"}),
             "a sibling user file should leave the addition available");

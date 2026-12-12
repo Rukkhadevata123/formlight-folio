@@ -90,10 +90,19 @@ void check_layout(const fs::path& root)
     const auto toc = render("[layout]\nsidebar='hidden'\ntoc='right'");
     require(toc.html_by_path.at("guide.html").contains("mobile-toc") &&
             !toc.html_by_path.at("guide.html").contains("mobile-sidebar"), "hidden sidebar suppressed the TOC");
+    const auto cards = render("[layout]\npreset='minimal'\narticle_list='cards'\nsidebar='right'\ntoc='left'");
+    require(cards.html_by_path.at("index.html").contains("feed-cards") &&
+            cards.html_by_path.at("guide.html").contains("reverse-rails") &&
+            cards.html_by_path.at("guide.html").contains("mobile-sidebar") &&
+            cards.html_by_path.at("guide.html").contains("mobile-toc"), "explicit options should override minimal defaults");
+    const auto list = render("[layout]\npreset='docs'\narticle_list='list'\nsidebar='hidden'");
+    require(list.html_by_path.at("index.html").contains("guide-index") &&
+            !list.html_by_path.at("index.html").contains("feed-cards") &&
+            !list.html_by_path.at("index.html").contains("home-grid"), "explicit options should override docs defaults");
     error_at(root, "[layout]\nsidebar='left'\ntoc='left'", 3, 5, "same side", "theme.toml");
     error_at(root, "[layout]\ntoc='right'\nsidebar='right'", 3, 9, "same side", "theme.toml");
     error_at(root, "[layout]\nheader = 'floating'", 2, 10, "layout.header", "theme.toml");
-    error_at(root, "[layout]\narticle_list = 'cards'", 2, 16, "layout.article_list", "theme.toml");
+    error_at(root, "[layout]\narticle_list = 'tiles'", 2, 16, "layout.article_list", "theme.toml");
     error_at(root, "[layout]\ndensity = 'wide'", 2, 11, "layout.density", "theme.toml");
 }
 }

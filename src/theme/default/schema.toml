@@ -27,6 +27,12 @@ type = "boolean"
 default = true
 description = "允许访客选择并恢复主题色"
 
+[layout.preset]
+type = "enum"
+values = ["blog", "docs", "minimal"]
+default = "blog"
+description = "选择内置的预编译布局，显式指定的布局参数优先"
+
 [layout.max_width]
 type = "integer"
 default = 1380
@@ -48,8 +54,9 @@ default = "right"
 
 [layout.article_list]
 type = "enum"
-values = ["list", "grid", "compact"]
+values = ["list", "grid", "compact", "cards"]
 default = "list"
+description = "首页和标签页的文章排布，文档布局省略时使用双列卡片"
 
 [layout.header]
 type = "enum"
@@ -131,6 +138,27 @@ min = 1.0
 max = 3.0
 css_variable = "--line-height"
 
+[features.search]
+type = "boolean"
+default = true
+description = "显示站内搜索并发布搜索索引"
+
 [features.reading_progress]
+type = "boolean"
+default = true
+
+[features.back_to_top]
+type = "boolean"
+default = true
+
+[features.related_articles]
+type = "boolean"
+default = true
+
+[features.reading_time]
+type = "boolean"
+default = true
+
+[features.previous_next]
 type = "boolean"
 default = true

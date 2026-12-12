@@ -55,7 +55,14 @@ void render_not_found(HtmlWriter& out, const NotFoundPage& page, const PageLayou
 
 void render_home(HtmlWriter& out, const HomePage& home, const PageLayout& layout)
 {
-    render_layout(out, layout, [&] { render_partial_home(out, home); });
+    render_layout(out, layout, [&] {
+        switch (layout.head.preset)
+        {
+        case LayoutPreset::value_blog:    return render_partial_home(out, home);
+        case LayoutPreset::value_docs:    return render_partial_home_docs(out, home);
+        case LayoutPreset::value_minimal: return render_partial_home_minimal(out, home);
+        }
+    });
 }
 
 void render_archive(HtmlWriter& out, const ArchivePage& page, const PageLayout& layout)

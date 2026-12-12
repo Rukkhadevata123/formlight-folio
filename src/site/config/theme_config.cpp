@@ -149,6 +149,13 @@ FieldResult read_hero(const ConfigFile& file, const toml::node& node, HeroConfig
             result = read_text(file, value, "hero.description", hero.description);
         else if (key == "image")
             result = read_image(file, value, "hero.image", hero.image);
+        else if (key == "button")
+        {
+            auto button = read_navigation_item(file, value, "hero.button");
+            if (!button)
+                return std::unexpected(std::move(button.error()));
+            hero.button = std::move(*button);
+        }
         else if (key == "full_screen")
         {
             const auto* flag = value.as_boolean();
@@ -162,6 +169,23 @@ FieldResult read_hero(const ConfigFile& file, const toml::node& node, HeroConfig
             return file.error_at(key.source().begin, std::format("unknown theme configuration field: hero.{}", key.str()));
         if (!result)
             return result;
+    }
+    return {};
+}
+
+FieldResult read_feed(const ConfigFile& file, const toml::node& node, std::optional<std::string>& title)
+{
+    const auto* table = node.as_table();
+    if (!table)
+        return file.error_at(node.source().begin, "feed must be a table");
+    for (const auto& [key, value] : *table)
+    {
+        if (key != "title")
+            return file.error_at(key.source().begin, std::format("unknown theme configuration field: feed.{}", key.str()));
+        const auto text = trimmed_toml_string(value);
+        if (!text || text->empty())
+            return file.error_at(value.source().begin, "feed.title must be a nonempty string");
+        title = *text;
     }
     return {};
 }
@@ -221,6 +245,8 @@ std::expected<ThemeConfig, SiteConfigError> load_theme_config(const std::filesys
             result = read_brand(*file, node, theme.brand);
         else if (key == "hero")
             result = read_hero(*file, node, theme.hero.emplace());
+        else if (key == "feed")
+            result = read_feed(*file, node, theme.feed_title);
         else if (key == "profile")
             result = read_profile(*file, node, theme.profile.emplace());
         else if (key == "sidebar")

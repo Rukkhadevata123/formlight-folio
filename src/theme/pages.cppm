@@ -2,6 +2,7 @@ export module formlight.folio.theme_pages;
 
 export import formlight.folio.html_writer;
 export import formlight.folio.palettes;
+import formlight.folio.theme_options;
 import std;
 
 namespace formlight::folio
@@ -55,14 +56,17 @@ export struct SiteHeader
     std::string brand_image;
     BrowseNav navigation;
     PaletteMenu::View appearance = default_palette_menu();
+    std::string search_index_href;
 };
+
+export using LayoutPreset = ThemeOptions::LayoutOptions::Preset;
 
 export struct PageHead
 {
     std::string language = "zh-CN";
     std::string site_title;
     std::string canonical_url;
-    std::string search_index_href, favicon_href;
+    std::string favicon_href;
     std::string footer_text, feed_url, feed_href;
     std::string share_type;
     std::string share_description;
@@ -71,6 +75,9 @@ export struct PageHead
     std::vector<std::string> stylesheets{}, scripts{};
     SiteHeader header{};
     std::string_view layout_classes;
+    LayoutPreset preset = LayoutPreset::value_blog;
+    bool reading_progress = true;
+    bool back_to_top = true;
 };
 
 export struct PostLink
@@ -145,8 +152,8 @@ export struct PageLayout
 
 export struct ArticleCard
 {
-    std::string href, classes, date, minutes;
-    std::string_view title, description;
+    std::string href, classes, date;
+    std::string_view minutes, title, description;
     ArticleTerms terms;
     bool star, draft;
 };
@@ -162,6 +169,7 @@ export struct HomeHero
     std::string title, description, image, background_image;
     std::string_view background_mode;
     std::string classes;
+    BrowseLink button{"向下阅读 ↓", "#rf-articles"};
 };
 
 export struct AuthorProfile
@@ -189,6 +197,7 @@ export struct HomePage
 {
     std::string_view site_title, description;
     HomeHero hero;
+    std::string_view feed_title = "最新文章";
     HomeSidebar sidebar;
     std::vector<ArticleCard> cards;
     std::string current, total, previous, next, previous_href, next_href;
@@ -237,12 +246,16 @@ export void render_not_found(HtmlWriter& out, const NotFoundPage& page, const Pa
 void render_partial_not_found(HtmlWriter& out, const NotFoundPage& post);
 export void render_home(HtmlWriter& out, const HomePage& home, const PageLayout& layout);
 void render_layout(HtmlWriter& out, const PageLayout& post, const std::function<void()>& body);
+void render_partial_home_intro(HtmlWriter& out, const HomePage& post);
+void render_partial_home_feed(HtmlWriter& out, const HomePage& post);
 void render_partial_home_hero(HtmlWriter& out, const HomePage& post);
 void render_partial_home_sidebar(HtmlWriter& out, const HomeSidebar& post);
 void render_partial_profile(HtmlWriter& out, const AuthorProfile& post);
 void render_partial_home(HtmlWriter& out, const HomePage& post);
+void render_partial_home_docs(HtmlWriter& out, const HomePage& post);
+void render_partial_home_minimal(HtmlWriter& out, const HomePage& post);
 void render_partial_article_card(HtmlWriter& out, const ArticleCard& post);
-void render_partial_search(HtmlWriter& out, const PageHead& post);
+void render_partial_search(HtmlWriter& out, const SiteHeader& post);
 void render_partial_header(HtmlWriter& out, const SiteHeader& post);
 void render_partial_navigation_items(HtmlWriter& out, const BrowseNav& post);
 struct ArticleLayout

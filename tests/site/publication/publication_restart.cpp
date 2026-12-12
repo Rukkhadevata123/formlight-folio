@@ -56,7 +56,7 @@ void retry_renames()
         require(read_bytes(output / path) == html, "incorrect recovered page");
 
     require(read_bytes(output / "mine.txt") == "user bytes", "recovery changed an unmanaged file");
-    require(nlohmann::json::parse(read_bytes(manifest)) == nlohmann::json(with_site_assets({"404.html", "archives.html", "index.html", "new-a.html", "new-z.html"}, site->pages.search_index.path)),
+    require(nlohmann::json::parse(read_bytes(manifest)) == nlohmann::json(with_site_assets({"404.html", "archives.html", "index.html", "new-a.html", "new-z.html"}, site->pages.search_index.value().path)),
             "incorrect final manifest");
     require(std::ranges::distance(fs::directory_iterator(output)) == 9, "unexpected files after recovery");
     require(!fs::exists(pending), "pending record survived a successful retry");

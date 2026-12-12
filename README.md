@@ -33,6 +33,8 @@ line_height = 1.95
 
 保存后运行 `folio build`，或让 `folio dev` 自动重建。只填写需要调整的字段，省略时使用[内置默认值](src/theme/default/styles/README.md)。改站点配置无需编译程序。
 
+想用整张可点击的双列卡片，在 `[layout]` 下写 `article_list = "cards"`。文档站可以直接写 `preset = "docs"`，同时启用卡片和项目介绍样式。[布局与组件指南](examples/styles/README.md#presets)还有极简布局、首页按钮、列表标题和六个开关的示例。
+
 要把文章目录移到左边、切换首页网格和调整字体，可参考[阅读布局示例](examples/styles/reading.toml)及[字体、布局和动效指南](examples/styles/README.md#reading)。正文行高未配置时保留 1.88 倍，显式设置 `line_height` 后与页面基础行高同步。
 
 想调整主题色，可以把[樱花粉和海蓝示例](examples/styles/palettes.toml)合并到 `theme.toml`。示例保留四套内置配色，首次访问默认使用樱花粉。访客可以在顶栏切换配色，刷新后保留选择。[配色指南](examples/styles/README.md#palettes)介绍取值范围、默认偏好和键盘操作。

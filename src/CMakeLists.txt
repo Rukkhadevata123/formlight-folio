@@ -10,33 +10,36 @@ add_library(formlight_palettes STATIC theme/palettes.cpp)
 target_sources(formlight_palettes PUBLIC FILE_SET CXX_MODULES FILES theme/palettes.cppm)
 target_link_libraries(formlight_palettes PRIVATE formlight_source_text)
 
-# Metadata and configuration readers share the TOML, text and URL rules.
+# The renderer and configuration readers share generated types without sharing the TOML parser.
 set(theme_generated "${CMAKE_CURRENT_BINARY_DIR}/theme_schema")
 generate_theme_options("${CMAKE_CURRENT_SOURCE_DIR}/theme/default/schema.toml" "${theme_generated}")
+add_library(formlight_theme_options STATIC site/config/font_family.cpp "${theme_generated}/theme_css.generated.cpp")
+add_dependencies(formlight_theme_options theme_schema_sources)
+target_sources(formlight_theme_options PUBLIC FILE_SET theme_options TYPE CXX_MODULES
+    BASE_DIRS "${theme_generated}" FILES "${theme_generated}/theme_options.generated.cppm")
+target_sources(formlight_theme_options PUBLIC FILE_SET CXX_MODULES FILES site/config/font_family.cppm)
+target_link_libraries(formlight_theme_options PRIVATE formlight_source_text)
+
+# Metadata and configuration readers share the TOML, text and URL rules.
 add_library(formlight_inputs STATIC
     content/output_path.cpp
     content/links/content_urls.cpp
     content/metadata/frontmatter.cpp
     content/metadata/license_toml.cpp
     site/config/config_file.cpp
-    site/config/font_family.cpp
     site/config/navigation_toml.cpp
     site/config/palette_toml.cpp
     site/config/site_config.cpp
     site/config/theme_config.cpp
     "${theme_generated}/theme_reader.generated.cpp"
-    "${theme_generated}/theme_css.generated.cpp"
 )
 add_dependencies(formlight_inputs theme_schema_sources)
-target_sources(formlight_inputs PUBLIC FILE_SET theme_options TYPE CXX_MODULES
-    BASE_DIRS "${theme_generated}" FILES "${theme_generated}/theme_options.generated.cppm")
 target_sources(formlight_inputs PUBLIC FILE_SET CXX_MODULES FILES
     content/output_path.cppm
     content/links/content_urls.cppm
     content/metadata/frontmatter.cppm
     content/metadata/license.cppm
     site/config/config_error.cppm
-    site/config/font_family.cppm
     site/config/navigation.cppm
     site/config/site_config.cppm
 )
@@ -48,7 +51,7 @@ target_sources(formlight_inputs PRIVATE FILE_SET internal_modules TYPE CXX_MODUL
     site/config/palette_toml.cppm
     site/config/theme_reader.cppm
 )
-target_link_libraries(formlight_inputs PUBLIC formlight_source_text formlight_palettes PRIVATE tomlplusplus)
+target_link_libraries(formlight_inputs PUBLIC formlight_source_text formlight_palettes formlight_theme_options PRIVATE tomlplusplus)
 if(WIN32)
     target_link_libraries(formlight_inputs PRIVATE ws2_32)
 endif()

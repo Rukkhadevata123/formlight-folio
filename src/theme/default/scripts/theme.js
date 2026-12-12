@@ -244,11 +244,13 @@
         scrollChromeScheduled = true;
         requestAnimationFrame(updateScrollChrome);
     }
-    addEventListener('scroll', scheduleScrollChrome, { passive: true });
-    addEventListener('resize', scheduleScrollChrome);
-    // Images and disclosure panels can change the scroll range without a scroll or window resize.
-    new ResizeObserver(scheduleScrollChrome).observe(document.body);
-    updateScrollChrome();
+    if (progressBar || backToTop) {
+        addEventListener('scroll', scheduleScrollChrome, { passive: true });
+        addEventListener('resize', scheduleScrollChrome);
+        // Images and disclosure panels can change the scroll range without a scroll or window resize.
+        new ResizeObserver(scheduleScrollChrome).observe(document.body);
+        updateScrollChrome();
+    }
 
     function revealSidebarArticle(container) {
         const current = container?.querySelector('.sidebar-starred a[aria-current="page"], .sidebar-category a[aria-current="page"]');
@@ -285,11 +287,13 @@
             if (event.target.closest('a')) menu.open = false;
         });
     }
-    document.addEventListener('click', event => {
+    function closeOutsideMenus(event) {
         for (const menu of menus) {
             if (menu.open && !menu.contains(event.target)) menu.open = false;
         }
-    });
+    }
+    document.addEventListener('click', closeOutsideMenus);
+    document.addEventListener('focusin', closeOutsideMenus);
 
     // Only overflowing content needs an extra keyboard stop.
     const scrollRegions = [...document.querySelectorAll('.article-body pre, .article-body table')];
