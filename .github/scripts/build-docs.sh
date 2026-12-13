@@ -7,6 +7,8 @@ if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ 
     exit 1
 fi
 base="${SITE_URL:?}"
+# Pages may report HTTP for a custom domain served over HTTPS.
+base="${base/#http:/https:}"
 base="${base%/}/"
 work=$(mktemp -d "${RUNNER_TEMP:-/tmp}/folio-docs.XXXXXXXX")
 site="$work/site"
@@ -48,6 +50,7 @@ grep -Fq '>使用指南</h2>' index.html
 grep -Fq 'assets/themes/beacon/styles/beacon.' index.html
 grep -Fq 'href="./theme_reference.generated.html"' guides/theme.html
 grep -Fq '默认主题的样式变量' search-index.json
+grep -Fq "property=\"og:url\" content=\"${base}\"" index.html
 grep -Fq "rel=\"canonical\" href=\"${base}$guide\"" "$guide"
 grep -Fq "href=\"${path}index.html\"" 404.html
 grep -Fq "<link>${base}</link>" feed.xml
