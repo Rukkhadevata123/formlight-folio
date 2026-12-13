@@ -101,14 +101,5 @@ void check_layout(const fs::path& root)
 
 int main()
 {
-    try
-    {
-        check_typography(site_test::TemporarySite{}.path);
-        check_layout(site_test::TemporarySite{}.path);
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+    return site_test::run_site_tests({check_typography, check_layout});
 }

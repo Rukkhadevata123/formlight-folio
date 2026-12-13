@@ -56,14 +56,5 @@ void check_static_root(const fs::path& root)
 
 int main()
 {
-    try
-    {
-        check_static_targets(site_test::TemporarySite{}.path);
-        check_static_root(site_test::TemporarySite{}.path);
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+    return site_test::run_site_tests({check_static_targets, check_static_root});
 }

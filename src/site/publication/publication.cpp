@@ -2,6 +2,7 @@ module formlight.folio.publication;
 import :transaction;
 import formlight.folio.output_manifest;
 import formlight.folio.publication_io;
+import formlight.folio.file_io;
 import std;
 
 namespace formlight::folio
@@ -9,11 +10,6 @@ namespace formlight::folio
 namespace
 {
 namespace fs = std::filesystem;
-
-fs::path native_path(std::string_view utf8)
-{
-    return fs::path(std::u8string(utf8.begin(), utf8.end()));
-}
 
 void write_output(const fs::path& target, std::string_view bytes)
 {

@@ -94,14 +94,5 @@ void check_browsing(const fs::path& root)
 
 int main()
 {
-    try
-    {
-        const TemporarySite site;
-        check_browsing(site.path);
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+    return site_test::run_site_tests({check_browsing});
 }

@@ -1,3 +1,30 @@
+/* Apply the selected state after each component's hover rules. */
+.site-navigation a[aria-current="page"],
+.sidebar-navigation a[aria-current="page"],
+.browse-links a[aria-current="page"],
+[data-toc] a[aria-current="location"],
+.seed-option[aria-checked="true"] {
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+    font-weight: 600;
+}
+
+.pagination a, .archive-index a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    border: 1px solid var(--md-outline-variant);
+    border-radius: var(--shape-full);
+    background: var(--md-surface-lowest);
+    color: var(--md-on-surface);
+    text-decoration: none;
+}
+.pagination a:hover, .archive-index a:hover, .archive-index a:focus-visible {
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+    border-color: transparent;
+}
+
 .toc {
     padding: .85rem 1.1rem;
     border: 1px solid var(--md-outline-variant);

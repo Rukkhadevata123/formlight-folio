@@ -26,23 +26,10 @@
     margin: 1.25rem 0 2rem;
 }
 .archive-index a {
-    display: inline-flex;
-    align-items: center;
     gap: .55rem;
-    min-height: 40px;
     padding: .35rem .95rem;
-    border: 1px solid var(--md-outline-variant);
-    border-radius: var(--shape-full);
-    text-decoration: none;
-    background: var(--md-surface-lowest);
-    color: var(--md-on-surface);
     box-shadow: var(--elev-1);
     font-size: .88rem;
-}
-.archive-index a:hover, .archive-index a:focus-visible {
-    background: var(--md-secondary-container);
-    color: var(--md-on-secondary-container);
-    border-color: transparent;
 }
 .archive-index .count {
     min-width: 1.4rem;
@@ -70,10 +57,6 @@
 .archive-group {
     margin-top: var(--layout-gap, 1.5rem);
     padding: var(--panel-inset, 1.5rem 1.75rem);
-    background: var(--md-surface-lowest);
-    border: 1px solid color-mix(in srgb, var(--md-outline-variant) 58%, transparent);
-    border-radius: var(--shape-lg);
-    box-shadow: var(--elev-1);
 }
 .archive-group > h2 {
     display: flex;

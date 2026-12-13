@@ -309,6 +309,9 @@ std::expected<Schema, Diagnostic> read_schema(Source source, const toml::table& 
             return std::unexpected(std::move(name.error()));
         if (is_manual_group(name->key))
             return std::unexpected(Diagnostic{name->position, name->key, "already handled by the manual theme reader"});
+        // The nested type for this group would have the same name as its enclosing struct.
+        if (name->cpp_name == "theme")
+            return std::unexpected(Diagnostic{name->position, name->key, "group type conflicts with ThemeOptions"});
         const auto* members = node.as_table();
         if (!members || members->empty())
             return std::unexpected(Diagnostic{name->position, name->key, "expected a nonempty group of [group.field] tables"});

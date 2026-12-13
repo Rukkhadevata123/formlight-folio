@@ -2,43 +2,23 @@ module formlight.folio.site_files;
 import formlight.folio.asset_files;
 import formlight.folio.content_urls;
 import formlight.folio.output_path;
+import formlight.folio.file_io;
 import std;
 
 namespace formlight::folio
 {
 namespace fs = std::filesystem;
 
-std::string utf8_path(const fs::path& path)
-{
-    const auto bytes = path.generic_u8string();
-    return {bytes.begin(), bytes.end()};
-}
-
 std::expected<std::string, std::string> read_file_bytes(const fs::path& path)
 {
-    std::string bytes;
-    std::ifstream input(path, std::ios::binary);
-    if (!input)
-        return std::unexpected(std::format("Could not open '{}'", utf8_path(path)));
-
-    std::array<char, 8192> buffer{};
-    do
-    {
-        input.read(buffer.data(), buffer.size());
-        bytes.append(buffer.data(), static_cast<std::size_t>(input.gcount()));
-    } while (input);
-    if (input.bad() || !input.eof())
-        return std::unexpected(std::format("Could not read '{}'", utf8_path(path)));
-    return bytes;
+    return read_binary_file(path).transform_error([&](FileReadError error) {
+        const auto action = error == FileReadError::open ? "open" : "read";
+        return std::format("Could not {} '{}'", action, utf8_path(path));
+    });
 }
 
 namespace
 {
-fs::path native_path(std::string_view utf8)
-{
-    return fs::path(std::u8string(utf8.begin(), utf8.end()));
-}
-
 std::expected<void, std::string> collect_static_files(const fs::path& directory, StaticFilePaths& files,
                                                       const ThemePack* pack = nullptr)
 {

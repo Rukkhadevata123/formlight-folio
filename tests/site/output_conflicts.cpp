@@ -112,16 +112,5 @@ void check_conflicts(const fs::path& root)
 
 int main()
 {
-    try
-    {
-        const site_test::TemporarySite site;
-        check_conflicts(site.path);
-        check_not_found_conflicts(site_test::TemporarySite{}.path);
-        check_asset_conflicts(site_test::TemporarySite{}.path);
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+    return site_test::run_site_tests({check_conflicts, check_not_found_conflicts, check_asset_conflicts});
 }

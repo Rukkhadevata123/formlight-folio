@@ -139,15 +139,5 @@ void check_occupied_addition(const fs::path& root)
 
 int main()
 {
-    try
-    {
-        check_renamed_article(site_test::TemporarySite{}.path);
-        check_case_only_change(site_test::TemporarySite{}.path);
-        check_occupied_addition(site_test::TemporarySite{}.path);
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+    return site_test::run_site_tests({check_renamed_article, check_case_only_change, check_occupied_addition});
 }

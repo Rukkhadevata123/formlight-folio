@@ -14,11 +14,12 @@ tags = ["C++23", "CMake", "维护", "发版"]
 
 核心代码使用 **C++23 命名模块** 和 **`import std;`**。`.cppm` 声明模块接口，较长的实现放在同模块的 `.cpp` 文件中。需要第三方头文件时，在 `module;` 开始的全局模块片段中引入。
 
-开发分支的核心源码按职责划分为 9 个静态库与 1 个 CLI 可执行目标。下图省略静态库名的 `formlight_` 前缀，箭头从依赖库指向使用方。两个编译器只在构建时运行。
+开发分支的核心源码按职责划分为 10 个静态库与 1 个 CLI 可执行目标。下图省略静态库名的 `formlight_` 前缀，箭头从依赖库指向使用方。两个编译器只在构建时运行。
 
 ```mermaid
 flowchart TB
     HTML["html"]
+    IO["file_io"]
     TEXT["source_text"]
     INPUTS["inputs"]
     MD["markdown"]
@@ -30,6 +31,10 @@ flowchart TB
 
     HTML --> THEME
     HTML --> MD
+    IO --> CONFIG
+    IO --> MD
+    IO --> SITE
+    IO --> CLI
     TEXT --> DATA
     TEXT --> INPUTS
     DATA --> THEME
@@ -45,6 +50,7 @@ flowchart TB
 | 构建目标 | 职责 |
 | --- | --- |
 | `formlight_html` | 用 `HtmlWriter` 和 `HtmlFragment` 输出 HTML |
+| `formlight_file_io` | 读取文件字节，在 UTF-8 和系统路径之间转换。调用方负责文件类型检查和报错 |
 | `formlight_source_text` | 处理文本和源位置 |
 | `formlight_inputs` | 读取 Frontmatter，提供 URL 和 TOML 基础操作 |
 | `formlight_markdown` | 调用 MD4C，处理标题、路由和坏链诊断 |
@@ -136,8 +142,14 @@ ctest --preset release-win -L '^theme$' --parallel 4 --output-on-failure --no-te
 
 - **主题配置编译器** `tools/theme_schema_compiler/` 读取 `src/theme/default/schema.toml`，生成选项类型、站点配置读取器、CSS 输出函数及内置样式默认值。选项类型和 CSS 输出函数编入 `formlight_theme_options`，配置读取器编入 `formlight_config`，默认值随主样式内嵌。站点作者修改 `theme.toml` 后重新建站即可。
 - **配色表** `src/theme/palettes.cpp` 维护内置配色的顺序、显示名、颜色和色块。构建时生成内置配色样式，建站时根据同一份表和用户配置生成菜单与首屏可恢复的 ID。运行 `theme_palettes`、`theme_stylesheets` 和 `render_post` 可检查配置、样式与渲染结果。
-- **模板编译器（`tools/template_compiler/`）**：作为构建期宿主工具先于 `formlight_theme` 编译。CMake 通过 `cmake/GenerateTemplate.cmake` 调用它把 `src/theme/default/*.html.tmpl` 转译成 `*.generated.cpp`（用 `copy_if_different` 避免无意义重编），生成的函数以模块实现单元直接编入 `formlight_theme`，支持强类型字段检查、`#line` 源码映射与默认 HTML 转义。最终发行包不需要携带 `template_compiler`。
+- **模板编译器** `tools/template_compiler/` 把 `src/theme/default/templates/` 下的 `.html.tmpl` 转译成 `*.generated.cpp`，直接编入 `formlight_theme`。`#line` 将字段错误映射回原模板。普通插值默认转义 HTML。`cmake/GenerateTemplate.cmake` 用 `copy_if_different` 保留内容未变的生成文件。
 - **主题资产内嵌（`cmake/EmbedThemeAssets.cmake`）**：在构建期把 `src/theme/default/styles/`、`scripts/` 和 `vendor/` 资源计算指纹并打包为 `theme_assets.generated.cpp`，静态编入 `folio` 可执行文件。
+
+### 修改内置模板
+
+`shared/` 放置外层布局、顶栏和搜索，`home/` 放置首页布局和组件，`article/` 放置文章、侧栏和目录，`browse/` 放置归档、标签页及复用的文章卡片。模板的文件名决定生成文件名和局部模板的 `@include` 名称，在各目录间保持唯一。
+
+在 `src/theme/CMakeLists.txt` 中用 `add_theme_partial(home/home_hero HomePage)` 这样的声明登记局部模板。移动模板时保留文件名，更新登记路径，运行 `render_post` 和对应页面测试。模板编译器的负向用例单独使用 `tests/template_compiler/fixtures/` 下的输入。
 
 ### 修改内置主题字段
 

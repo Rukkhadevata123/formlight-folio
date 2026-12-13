@@ -150,15 +150,5 @@ name = 'Project'
 
 int main()
 {
-    try
-    {
-        const TemporarySite site;
-        check_listing(site.path);
-        check_presets(TemporarySite{}.path);
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+    return site_test::run_site_tests({check_listing, check_presets});
 }

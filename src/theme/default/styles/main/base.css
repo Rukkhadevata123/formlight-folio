@@ -37,7 +37,7 @@ main {
 [hidden] {
     display: none !important;
 }
-.sr-only {
+.sr-only, .pagination-status:not([data-error]) {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -19,11 +19,8 @@
 }
 [data-toc] a[aria-current="location"] {
     opacity: 1;
-    color: var(--md-on-secondary-container);
-    background: var(--md-secondary-container);
-    font-weight: 600;
 }
-.mobile-toc {
+.mobile-sidebar, .mobile-toc {
     display: none;
 }
 

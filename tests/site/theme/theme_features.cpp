@@ -59,13 +59,5 @@ void check_features(const fs::path& root)
 
 int main()
 {
-    try
-    {
-        check_features(TemporarySite{}.path);
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+    return site_test::run_site_tests({check_features});
 }

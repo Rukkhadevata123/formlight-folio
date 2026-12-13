@@ -4,6 +4,7 @@ module;
 module formlight.folio.output_manifest;
 import formlight.folio.output_path;
 import formlight.folio.publication_io;
+import formlight.folio.file_io;
 import std;
 
 namespace formlight::folio
@@ -30,9 +31,9 @@ bool valid_manifest_path(std::string_view name)
     return true;
 }
 
-fs::filesystem_error manifest_error(const fs::path& manifest, std::string detail)
+fs::filesystem_error manifest_error(const fs::path& manifest, const std::string& detail)
 {
-    return fs::filesystem_error(std::move(detail), manifest, std::make_error_code(std::errc::invalid_argument));
+    return fs::filesystem_error(detail, manifest, std::make_error_code(std::errc::invalid_argument));
 }
 
 }
@@ -43,7 +44,7 @@ fs::path output_manifest_path(const fs::path& site, const fs::path& output)
         throw std::invalid_argument("Expected an output directory");
     const auto absolute = fs::absolute(output);
     auto destination = fs::weakly_canonical(absolute);
-    for (const auto* name : {"content", "static"})
+    for (const auto* name : {"content", "static", "themes"})
     {
         const auto input = fs::weakly_canonical(fs::absolute(site / name));
         const auto same_component = [](const fs::path& a, const fs::path& b) { return compare_output_paths(a, b) == 0; };
@@ -118,8 +119,7 @@ std::optional<OutputManifest> read_output_manifest(const fs::path& manifest)
             throw manifest_error(manifest, std::format("Expected a path string at entry {}", i + 1));
         if (!valid_manifest_path(*name))
             throw manifest_error(manifest, std::format("Invalid output path at entry {}: {}", i + 1, json[i].dump()));
-        fs::path path(std::u8string(name->begin(), name->end()));
-        if (!files.insert(path.make_preferred()).second)
+        if (!files.insert(native_path(*name)).second)
             throw manifest_error(manifest, std::format("Duplicate output path at entry {}: {}", i + 1, *name));
     }
     for (const auto& file : files)
@@ -198,7 +198,7 @@ std::optional<PendingPublication> read_pending_publication(const fs::path& path)
             id->find_first_not_of("0123456789abcdef.-") != std::string::npos)
             throw manifest_error(path, "Invalid pending output entry");
         const auto first = std::string_view(name).substr(0, name.find('/'));
-        if (compare_output_paths(fs::path(std::u8string(first.begin(), first.end())), pending.staging) == 0)
+        if (compare_output_paths(native_path(first), pending.staging) == 0)
             throw manifest_error(path, "Pending output overlaps its staging directory");
         pending.additions.emplace(name, *id);
     }

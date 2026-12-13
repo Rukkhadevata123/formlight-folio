@@ -1,20 +1,12 @@
 module formlight.folio.publication;
 import :transaction;
 import formlight.folio.output_manifest;
+import formlight.folio.file_io;
 import std;
 
 namespace formlight::folio
 {
 namespace fs = std::filesystem;
-
-namespace
-{
-std::string output_name(const fs::path& relative)
-{
-    const auto utf8 = relative.generic_u8string();
-    return {utf8.begin(), utf8.end()};
-}
-} // namespace
 
 fs::file_status output_path_status(const fs::path& output, const fs::path& relative)
 {
@@ -26,7 +18,7 @@ fs::file_status output_path_status(const fs::path& output, const fs::path& relat
         if (status.type() == fs::file_type::not_found)
             return status;
         if (!fs::is_directory(status))
-            throw fs::filesystem_error(std::format("Cannot use '{}': expected a directory without links", output_name(relative)),
+            throw fs::filesystem_error(std::format("Cannot use '{}': expected a directory without links", utf8_path(relative)),
                                        parent, std::make_error_code(std::errc::not_a_directory));
     }
 
@@ -41,7 +33,7 @@ void check_previous_paths(const fs::path& output, const OutputManifest& previous
     {
         const auto status = output_path_status(output, relative);
         if (status.type() != fs::file_type::not_found && !fs::is_regular_file(status))
-            throw fs::filesystem_error(std::format("Expected a regular file at previous output '{}'", output_name(relative)),
+            throw fs::filesystem_error(std::format("Expected a regular file at previous output '{}'", utf8_path(relative)),
                                        output / relative, std::make_error_code(std::errc::invalid_argument));
     }
 }
@@ -68,8 +60,7 @@ PublicationPreflight inspect_publication(const SiteOutput& site, const fs::path&
     PublicationPlan plan;
     for (const auto name : manifest_entries(site, manifest))
     {
-        fs::path path(std::u8string(name.begin(), name.end()));
-        path.make_preferred();
+        const auto path = native_path(name);
         if (previous)
         {
             const auto owned = previous->find(path);
@@ -100,7 +91,7 @@ PublicationPreflight inspect_publication(const SiteOutput& site, const fs::path&
     if (previous)
     {
         for (const auto& path : *previous)
-            plan.stale.push_back(output_name(path));
+            plan.stale.push_back(utf8_path(path));
         std::ranges::sort(plan.stale);
     }
     return {manifest, previous.has_value(), std::move(plan)};

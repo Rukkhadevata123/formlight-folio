@@ -1,6 +1,9 @@
 add_library(formlight_html STATIC render/html_writer.cpp)
 target_sources(formlight_html PUBLIC FILE_SET CXX_MODULES FILES render/html_writer.cppm)
 
+add_library(formlight_file_io STATIC content/file_io.cpp)
+target_sources(formlight_file_io PUBLIC FILE_SET CXX_MODULES FILES content/file_io.cppm)
+
 # Keep source locations usable by build tools without depending on the site configuration reader.
 add_library(formlight_source_text STATIC content/source_text.cpp)
 target_sources(formlight_source_text PUBLIC FILE_SET CXX_MODULES FILES content/source_text.cppm)
@@ -61,7 +64,8 @@ target_sources(formlight_config PRIVATE FILE_SET internal_modules TYPE CXX_MODUL
     site/config/theme/palette_toml.cppm
     site/config/theme/theme_reader.cppm
 )
-target_link_libraries(formlight_config PUBLIC formlight_inputs formlight_palettes formlight_theme_options PRIVATE tomlplusplus)
+target_link_libraries(formlight_config PUBLIC formlight_inputs formlight_palettes formlight_theme_options
+    PRIVATE formlight_file_io tomlplusplus)
 
 add_library(formlight_markdown STATIC
     content/html_entities.cpp
@@ -86,7 +90,7 @@ target_sources(formlight_markdown PRIVATE FILE_SET internal_modules TYPE CXX_MOD
     content/html_entities.cppm
     content/markdown/markdown_parser.cppm
 )
-target_link_libraries(formlight_markdown PUBLIC formlight_inputs formlight_html PRIVATE md4c)
+target_link_libraries(formlight_markdown PUBLIC formlight_inputs formlight_html PRIVATE formlight_file_io md4c)
 
 add_subdirectory(theme)
 add_library(formlight_site STATIC
@@ -122,6 +126,7 @@ target_sources(formlight_site PRIVATE FILE_SET internal_modules TYPE CXX_MODULES
     site/publication/output_manifest.cppm
     site/publication/publication_io.cppm
 )
-target_link_libraries(formlight_site PUBLIC formlight_config formlight_markdown PRIVATE formlight_theme nlohmann_json hash_library)
+target_link_libraries(formlight_site PUBLIC formlight_config formlight_markdown
+    PRIVATE formlight_file_io formlight_theme nlohmann_json hash_library)
 
 add_subdirectory(cli)

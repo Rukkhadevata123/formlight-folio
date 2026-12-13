@@ -115,11 +115,6 @@
     color: var(--md-on-surface);
     background: color-mix(in srgb, var(--md-on-surface) 6%, transparent);
 }
-.site-navigation a[aria-current="page"] {
-    color: var(--md-on-secondary-container);
-    background: var(--md-secondary-container);
-    font-weight: 600;
-}
 .header-actions {
     justify-self: end;
     display: flex;
@@ -224,11 +219,6 @@
 .seed-option:hover {
     background: var(--md-surface-container);
 }
-.seed-option[aria-checked="true"] {
-    background: var(--md-secondary-container);
-    color: var(--md-on-secondary-container);
-    font-weight: 600;
-}
 .swatch {
     width: 20px;
     height: 20px;
@@ -246,6 +236,6 @@
     opacity: 1;
 }
 
-.mobile-navigation, .mobile-sidebar {
+.mobile-navigation {
     display: none;
 }

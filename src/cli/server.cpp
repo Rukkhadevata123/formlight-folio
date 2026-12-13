@@ -5,6 +5,7 @@ module;
 
 module formlight.folio.commands;
 import formlight.folio.content_urls;
+import formlight.folio.file_io;
 import std;
 
 namespace formlight::folio
@@ -19,12 +20,6 @@ void interrupt(int)
 {
     // Socket shutdown and joining workers are not signal-safe.
     interrupted.test_and_set();
-}
-
-std::string utf8_path(const fs::path& path)
-{
-    const auto bytes = path.generic_u8string();
-    return {bytes.begin(), bytes.end()};
 }
 
 bool serve_page(httplib::Response& res, const DevPages& pages, std::string_view path)

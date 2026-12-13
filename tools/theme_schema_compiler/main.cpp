@@ -1,3 +1,4 @@
+import formlight.folio.file_io;
 import std;
 import formlight.folio.theme_schema;
 import formlight.folio.palettes;
@@ -11,19 +12,11 @@ std::string read_source(const fs::path& file)
     std::error_code ec;
     if (!fs::is_regular_file(file, ec))
         throw std::runtime_error("expected a regular schema file");
-    std::ifstream input(file, std::ios::binary);
-    if (!input)
-        throw std::runtime_error("cannot open schema");
-    std::string source;
-    std::array<char, 8192> buffer{};
-    do
-    {
-        input.read(buffer.data(), buffer.size());
-        source.append(buffer.data(), static_cast<std::size_t>(input.gcount()));
-    } while (input);
-    if (input.bad() || !input.eof())
-        throw std::runtime_error("cannot read schema");
-    return source;
+    auto source = formlight::folio::read_binary_file(file);
+    if (!source)
+        throw std::runtime_error(source.error() == formlight::folio::FileReadError::open
+                                     ? "cannot open schema" : "cannot read schema");
+    return std::move(*source);
 }
 
 void write_outputs(const fs::path& directory, const formlight::folio::schema::Schema& schema)

@@ -4,6 +4,7 @@ module;
 module formlight.folio.config_file;
 import formlight.folio.config_error;
 import formlight.folio.source_text;
+import formlight.folio.file_io;
 import std;
 
 namespace formlight::folio
@@ -27,18 +28,14 @@ std::expected<ConfigFile, SiteConfigError> read_config_file(const std::filesyste
         return std::unexpected(SiteConfigError{path, 1, 1, pack ? "expected a regular theme.toml without links"
                                                                 : "expected a regular configuration file"});
 
-    std::ifstream file(path, std::ios::binary);
-    if (!file)
-        return std::unexpected(SiteConfigError{path, 1, 1, "could not open configuration file"});
-    std::array<char, 8192> buffer{};
-    do
+    auto bytes = read_binary_file(path);
+    if (!bytes)
     {
-        file.read(buffer.data(), buffer.size());
-        config.source.append(buffer.data(), static_cast<std::size_t>(file.gcount()));
-    } while (file);
-    if (file.bad() || !file.eof())
-        return std::unexpected(SiteConfigError{path, 1, 1, "could not read configuration file"});
-
+        const auto message = bytes.error() == FileReadError::open
+            ? "could not open configuration file" : "could not read configuration file";
+        return std::unexpected(SiteConfigError{path, 1, 1, message});
+    }
+    config.source = std::move(*bytes);
     if (config.source.starts_with("\xef\xbb\xbf"))
         config.source.erase(0, 3);
     try

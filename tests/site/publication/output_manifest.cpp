@@ -137,15 +137,5 @@ void check_previous_manifest(const fs::path& root)
 
 int main()
 {
-    try
-    {
-        check_inventory(site_test::TemporarySite{}.path);
-        check_commit_failure(site_test::TemporarySite{}.path);
-        check_previous_manifest(site_test::TemporarySite{}.path);
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+    return site_test::run_site_tests({check_inventory, check_commit_failure, check_previous_manifest});
 }

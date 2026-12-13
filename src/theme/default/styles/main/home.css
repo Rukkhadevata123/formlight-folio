@@ -179,10 +179,7 @@
     color: var(--md-on-surface);
 }
 .browse-links a[aria-current="page"] {
-    background: var(--md-secondary-container);
-    color: var(--md-on-secondary-container);
     border-color: transparent;
-    font-weight: 600;
 }
 
 .home-grid {

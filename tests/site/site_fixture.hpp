@@ -26,6 +26,25 @@ struct TemporarySite
     }
 };
 
+// Each scenario owns a fresh site. Tests with shared state or subprocesses manage their own lifetime.
+inline int run_site_tests(std::initializer_list<void (*)(const fs::path&)> scenarios)
+{
+    try
+    {
+        for (const auto scenario : scenarios)
+        {
+            const TemporarySite site;
+            scenario(site.path);
+        }
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+    return 0;
+}
+
 inline void require(bool condition, std::string_view message)
 {
     if (!condition)

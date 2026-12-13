@@ -87,11 +87,6 @@
     color: var(--md-on-surface);
     background: var(--md-surface-container);
 }
-.sidebar-navigation a[aria-current="page"] {
-    color: var(--md-on-secondary-container);
-    background: var(--md-secondary-container);
-    font-weight: 600;
-}
 .sidebar-starred {
     margin-bottom: .75rem;
     padding-bottom: .75rem;
@@ -176,7 +171,6 @@
 .article-surface {
     min-width: 0;
     padding: var(--article-padding, 1.25rem 2.5rem 2.5rem);
-    border-radius: var(--shape-lg);
 }
 .article-tools {
     display: flex;

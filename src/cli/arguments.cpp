@@ -1,5 +1,6 @@
 module formlight.folio.commands;
 import formlight.folio.site_config;
+import formlight.folio.file_io;
 import std;
 
 namespace formlight::folio
@@ -24,14 +25,13 @@ std::string url_argument(std::string_view value)
 
 std::string config_message(const SiteConfigError& error)
 {
-    const auto path = error.source_path.generic_u8string();
-    return std::format("{}({},{}): {}", std::string(path.begin(), path.end()), error.line, error.column, error.message);
+    return std::format("{}({},{}): {}", utf8_path(error.source_path), error.line, error.column, error.message);
 }
 
 std::filesystem::path directory_argument(std::string_view value)
 {
     if (value.starts_with('-') || value.find_first_not_of(" \t\r\n") == value.npos)
         throw std::invalid_argument("expected a directory name");
-    return std::filesystem::path(std::u8string(value.begin(), value.end()));
+    return native_path(value);
 }
 }

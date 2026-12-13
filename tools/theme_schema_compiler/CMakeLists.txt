@@ -3,5 +3,5 @@ target_sources(formlight_theme_schema PUBLIC FILE_SET CXX_MODULES FILES schema.c
 target_link_libraries(formlight_theme_schema PUBLIC formlight_source_text PRIVATE tomlplusplus nlohmann_json)
 
 add_executable(theme_schema_compiler main.cpp)
-target_link_libraries(theme_schema_compiler PRIVATE formlight_theme_schema formlight_palettes)
+target_link_libraries(theme_schema_compiler PRIVATE formlight_theme_schema formlight_palettes formlight_file_io)
 set_target_properties(theme_schema_compiler PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")

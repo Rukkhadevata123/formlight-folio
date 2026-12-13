@@ -59,9 +59,10 @@
 | 片段 | 职责 |
 | --- | --- |
 | `tokens.css.in`、`base.css`、`header.css` | 字体、颜色、通用布局和元素、阅读进度、导航与配色菜单 |
-| `home.css`、`cards.css`、`home-sidebar.css` | 首页头图与网格、文章卡片、个人资料和侧栏 |
+| `home.css`、`cards.css`、`home-sidebar.css` | 首页头图与网格、卡片和归档分组的共同外观、个人资料和侧栏 |
 | `article-layout.css`、`prose.css`、`article-navigation.css` | 文章布局与侧栏、正文排版、目录和前后篇导航 |
-| `pagination.css`、`not-found.css`、`archives.css`、`shared.css` | 分页、404、归档、文内目录、脚注、草稿标识、返回顶部和页脚等规则 |
+| `pagination.css`、`not-found.css`、`archives.css` | 分页、404 和归档页面布局 |
+| `shared.css` | 导航与配色的选中态、分页和归档按钮、文内目录、脚注、草稿标识、返回顶部与页脚 |
 | `responsive.css`、`presets.css`、`motion.css` | 依次应用断点样式、布局预设和动效偏好 |
 
 构建时，`MergeThemeStyles.cmake` 用空行分隔片段，统一为 LF，将[配置 Schema](../schema.toml) 生成的 `theme_defaults.css.inc` 填入 `:root`，并引入由[内置配色表](../../palettes.cpp)生成的 `theme_palettes.css.inc`。`main/dark.css.inc` 填入系统和手动深色两个选择器。显式浅色优先于系统深色，无脚本时采用站点配置的明暗模式。

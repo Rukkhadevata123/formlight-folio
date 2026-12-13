@@ -1,6 +1,7 @@
 module formlight.folio.article_routes;
 import formlight.folio.frontmatter;
 import formlight.folio.output_path;
+import formlight.folio.file_io;
 import std;
 
 namespace formlight::folio
@@ -17,9 +18,7 @@ using OutputOwners = std::map<std::filesystem::path, OutputOwner, OutputPathLess
 
 std::expected<void, std::string> claim_output(OutputOwners& owners, OutputOwner claim)
 {
-    std::filesystem::path file(std::u8string(claim.output.begin(), claim.output.end()));
-    file.make_preferred();
-    const auto [owner, inserted] = owners.try_emplace(std::move(file), std::move(claim));
+    const auto [owner, inserted] = owners.try_emplace(native_path(claim.output), std::move(claim));
     if (!inserted)
         return std::unexpected(std::format("Output path '{}' from '{}' conflicts with '{}' from '{}'",
                                            claim.output, claim.source, owner->second.output, owner->second.source));

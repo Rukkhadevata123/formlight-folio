@@ -198,16 +198,10 @@ void check_publication_lock(const fs::path& root)
 
 int main()
 {
-    try
-    {
-        republish(site_test::TemporarySite{}.path);
-        republish_assets(site_test::TemporarySite{}.path);
-        check_failed_manifest_commit(site_test::TemporarySite{}.path);
-        check_publication_lock(site_test::TemporarySite{}.path);
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+    return site_test::run_site_tests({
+        republish,
+        republish_assets,
+        check_failed_manifest_commit,
+        check_publication_lock
+    });
 }

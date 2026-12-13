@@ -181,15 +181,5 @@ void check_republication(const fs::path& site)
 
 int main()
 {
-    try
-    {
-        check_republication(site_test::TemporarySite{}.path);
-        check_asset_snapshot(site_test::TemporarySite{}.path);
-        check_missing_assets(site_test::TemporarySite{}.path);
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+    return site_test::run_site_tests({check_republication, check_asset_snapshot, check_missing_assets});
 }

@@ -96,7 +96,7 @@ description = "内容区最大宽度"
 
 例如 `css_variable = "--font-body"` 对应主样式中的 `--font-body-fallback`。生成器使用 `std::optional<FontFamily>` 持有可选首选字体。[FontFamily](../../src/site/config/theme/font_family.cpp) 验证输入并在输出时转义 CSS 字符串的引号与反斜杠。字体文件路径留在站点样式表中，参见[阅读布局示例](../../examples/styles/README.md#reading)。
 
-分组、字段和枚举项的名称均匹配 `[A-Za-z][A-Za-z0-9_-]*`。TOML 保留原名，C++ 名称转换为小写并把连字符替换为下划线。枚举项额外加 `value_` 前缀，因此 `"static"` 对应 `value_static`。转换结果不能含双下划线、使用 C++ 关键字或与同一作用域内的其他名称冲突。工具也保留 `module` 和 `import`。
+分组、字段和枚举项的名称均匹配 `[A-Za-z][A-Za-z0-9_-]*`。TOML 保留原名，C++ 名称转换为小写并把连字符替换为下划线。枚举项额外加 `value_` 前缀，因此 `"static"` 对应 `value_static`。转换结果不能含双下划线、使用 C++ 关键字或与同一作用域内的其他名称冲突。工具也保留 `module` 和 `import`。分组名不能是 `theme` 或其大小写变体，因为生成的嵌套类型会与外层 `ThemeOptions` 同名。
 
 ## 定位错误
 

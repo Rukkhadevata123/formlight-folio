@@ -156,6 +156,8 @@ void structure()
 void names()
 {
     error_at("[hero.title]\ntype='boolean'\ndefault=true", 1, 2, "hero", "manual theme reader");
+    for (const auto* group : {"theme", "Theme", "THEME"})
+        error_at(std::format("[{}.enabled]\ntype='boolean'\ndefault=true", group), 1, 2, group, "ThemeOptions");
     const auto fonts = valid("[text.face]\ntype='font'\ndefault=''\ncss_variable='--font-body'");
     const auto generated = generate(fonts);
     require(dump(valid(dump(fonts))) == dump(fonts) &&

@@ -79,6 +79,8 @@ void check_destinations(const fs::path& root)
             "publishing to a nonempty directory should preserve existing files");
     require(!publish_site(root, root / "static" / "nested") && !fs::exists(root / "static"),
             "publishing must not create files in the static source tree");
+    require(!publish_site(root, root / "themes" / "sea" / "static") && !fs::exists(root / "themes"),
+            "publishing must not create files in the theme pack source tree");
 
     fs::create_directory(root / "static");
     write_file(root / "static" / "about.html", "conflict");
@@ -106,15 +108,5 @@ void check_failed_write(const fs::path& root)
 
 int main()
 {
-    try
-    {
-        check_publication(site_test::TemporarySite{}.path);
-        check_destinations(site_test::TemporarySite{}.path);
-        check_failed_write(site_test::TemporarySite{}.path);
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+    return site_test::run_site_tests({check_publication, check_destinations, check_failed_write});
 }

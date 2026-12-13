@@ -2,6 +2,7 @@ module formlight.folio.publication;
 import :transaction;
 import formlight.folio.output_manifest;
 import formlight.folio.publication_io;
+import formlight.folio.file_io;
 import std;
 
 namespace formlight::folio
@@ -53,7 +54,7 @@ public:
 private:
     void install(const std::string& name, InstallMode mode)
     {
-        InstalledChange change{fs::path(std::u8string(name.begin(), name.end())), std::nullopt};
+        InstalledChange change{native_path(name), std::nullopt};
         const auto& relative = change.relative;
         const auto target = output_ / relative;
         const auto status = output_path_status(output_, relative);
@@ -76,7 +77,7 @@ private:
 
     void retire(const std::string& name)
     {
-        InstalledChange change{fs::path(std::u8string(name.begin(), name.end())), InstallMode::create};
+        InstalledChange change{native_path(name), InstallMode::create};
         const auto status = output_path_status(output_, change.relative);
         if (status.type() == fs::file_type::not_found)
             return;

@@ -7,7 +7,6 @@ import std;
 
 namespace formlight::folio
 {
-export std::string utf8_path(const std::filesystem::path& path);
 export std::expected<std::string, std::string> read_file_bytes(const std::filesystem::path& path);
 export std::string_view find_static_file(const StaticFilePaths& files, std::string_view filename);
 

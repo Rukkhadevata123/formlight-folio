@@ -3,6 +3,7 @@ import :transaction;
 import formlight.folio.output_manifest;
 import formlight.folio.output_path;
 import formlight.folio.publication_io;
+import formlight.folio.file_io;
 import std;
 
 namespace formlight::folio
@@ -10,13 +11,6 @@ namespace formlight::folio
 namespace
 {
 namespace fs = std::filesystem;
-
-fs::path native_path(std::string_view name)
-{
-    fs::path path(std::u8string(name.begin(), name.end()));
-    path.make_preferred();
-    return path;
-}
 
 fs::path owner_marker(const fs::path& staging)
 {
