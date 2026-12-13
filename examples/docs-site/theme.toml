@@ -1,0 +1,35 @@
+footer = "Formlight Folio · MIT License"
+sidebar = [
+    { text = "主题配置与编辑器提示", link = "guides/theme.md" },
+    { text = "theme.toml 字段速查", link = "guides/theme_reference.generated.md" },
+    { text = "关于文档站", link = "about.md" },
+    { text = "下载稳定版", link = "https://github.com/Rukkhadevata123/formlight-folio/releases/latest" },
+]
+
+[brand]
+text = "Formlight Folio"
+image = "images/folio-round.svg"
+
+[hero]
+title = "Formlight Folio"
+description = """用 Markdown 写作，保存即预览。
+一条命令，生成静态博客或文档。"""
+button = { text = "快速入门", link = "getting-started.md" }
+
+[feed]
+title = "使用指南"
+
+[profile]
+name = "Formlight Folio"
+avatar = "images/folio-round.svg"
+description = "C++23 · Windows · Linux"
+bio = """一个原生程序，内置主题和全文搜索。
+无需安装其他工具即可离线建站。"""
+links = [
+    { text = "下载稳定版", link = "https://github.com/Rukkhadevata123/formlight-folio/releases/latest" },
+    { text = "安装指南", link = "getting-started.md#下载与校验发行包" },
+    { text = "GitHub", link = "https://github.com/Rukkhadevata123/formlight-folio" },
+]
+
+[features]
+related_articles = false

@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 380" width="920" height="380">
+  <title>海岬灯塔</title>
+  <style>
+    :root {
+      --sky: #74c7fa; --air: #b7e7ff; --horizon: #fff0cf; --cloud: #fffcf3;
+      --far: #9ac3da; --mid: #6499c6; --land: #416fa6;
+      --sea: #77d7ef; --deep: #237bc0; --glint: #e3fbff; --gold: #fff7d6;
+      --stone: #315487; --plane: #5576a1; --edge: #809fc1; --shade: #193a65;
+      --grass: #62bbaa; --pine: #20697a; --tree: #164766; --path: #ffe1a6;
+      --wall: #fff9e7; --cool: #bfd6ee; --red: #f15e45; --tile: #bf3d3a;
+      --iron: #1f4068; --window: #295175; --lamp: #ffda7e; --sail: #fffef1;
+    }
+    .night { display: none }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --sky: #091941; --air: #24498b; --horizon: #a68fc2; --cloud: #6f86c4;
+        --far: #625f9c; --mid: #3d508e; --land: #263978;
+        --sea: #4166ac; --deep: #112955; --glint: #a7cffe; --gold: #fef0c7;
+        --stone: #172954; --plane: #273d6b; --edge: #435f8a; --shade: #0b1839;
+        --grass: #356780; --pine: #1a3b5a; --tree: #0c2042; --path: #b6abd1;
+        --wall: #b8c9ea; --cool: #566da5; --red: #af484b; --tile: #702f46;
+        --iron: #101b3a; --window: #ffcf80; --lamp: #fff7cd; --sail: #b2cdf8;
+      }
+      .night { display: inline }
+      .day { display: none }
+    }
+  </style>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="var(--sky)"/>
+      <stop offset=".55" stop-color="var(--air)"/>
+      <stop offset="1" stop-color="var(--horizon)"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="var(--sea)"/>
+      <stop offset="1" stop-color="var(--deep)"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fffbd3"/>
+      <stop offset=".21" stop-color="#ffce71" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#ffaf40" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#fff5d4" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffdb83" stop-opacity=".62"/>
+    </linearGradient>
+    <path id="star" d="M0-6Q0 0 4 0Q0 0 0 6Q0 0-4 0Q0 0 0-6" fill="var(--gold)"/>
+    <path id="pine" d="M0-56 9-31 5-33 13-16 8-18 17 0H-17L-8-18-13-16-5-33-9-31Z"/>
+    <path id="gull" d="M-15-4Q-6-7 0 0Q5-8 15-8Q5-5 0 5Q-6-3-15-4"/>
+  </defs>
+
+  <path fill="url(#sky)" d="M0 0H920V238H0Z"/>
+  <g class="day" fill="var(--gold)" transform="translate(391 134)">
+    <circle r="87" opacity=".09"/><circle r="67" opacity=".17"/><circle r="49"/>
+  </g>
+  <g class="night" fill="var(--gold)" transform="translate(402 87) scale(.82)">
+    <circle r="85" opacity=".055"/><circle r="65" opacity=".08"/>
+    <path d="M13-42A43 43 0 1 0 43 11A39 39 0 0 1 13-42"/>
+  </g>
+  <g class="night" fill="#fef7dc">
+    <use href="#star" x="515" y="63"/><use href="#star" x="316" y="91"/>
+    <use href="#star" x="790" y="46"/><use href="#star" x="714" y="135"/>
+    <path d="M100 81h1m129-34h1m69-24h1m80 16h1m54 41h1m45 34h1m-30-87h1m143 33h1m109-26h1m40 62h1m111-19h1m-298 63h1m-289-24h1m252 58h1m153-56h1m169-76h1" stroke="currentColor" color="#fff4da" stroke-linecap="round" stroke-width="2.4"/>
+  </g>
+  <g fill="var(--cloud)">
+    <path opacity=".78" d="M75 100 150 95Q160 81 181 85C198 49 246 51 261 85Q284 78 300 95L346 100Z"/>
+    <path opacity=".69" d="M701 126 747 121Q758 105 778 110C804 69 848 79 860 101Q888 94 898 113L920 114V126Z"/>
+    <path opacity=".62" d="M206 157 332 152 476 157ZM378 167 477 163 576 167ZM743 146 828 142 892 146Z"/>
+  </g>
+  <g fill="var(--land)" class="day">
+    <use href="#gull" transform="translate(512 83) rotate(-9)"/>
+    <use href="#gull" transform="translate(548 101) scale(.64) rotate(15)"/>
+    <use href="#gull" transform="translate(479 111) scale(.5)"/>
+  </g>
+  <path fill="var(--far)" d="M0 184 111 159 183 197 256 184 312 213 361 201 425 223 526 185 559 193 615 166 723 217 831 171 920 195V246H0Z"/>
+  <path fill="var(--mid)" d="M0 188 99 204 148 183 224 215 274 211 345 232 372 237H0ZM392 236 456 219 476 220 558 202 659 212 756 185 920 219V239Z"/>
+  <path fill="var(--land)" d="M0 215 115 207 195 232 241 231 263 238H0ZM462 238 494 228 507 229 525 221 584 228 658 217V238Z"/>
+
+  <path fill="url(#water)" d="M0 238H920V380H0Z"/>
+  <path fill="var(--gold)" opacity=".83" d="M329 238H458L390 243ZM342 248 393 244 446 248 377 251ZM310 261 357 257 407 260ZM383 269 427 265 480 270ZM312 285 394 279 426 283ZM364 297 429 293 463 296ZM308 317 405 312 440 315ZM371 335 420 333 459 337ZM294 353 364 349 407 353Z"/>
+  <path fill="var(--glint)" opacity=".7" d="M40 249 208 247 295 250ZM425 252 555 249 580 252ZM96 273 192 269 234 272ZM242 297 322 294 366 296ZM446 312 534 309 569 312ZM137 339 234 333 325 336ZM392 363 478 357 536 361ZM190 368 273 362 351 366Z"/>
+  <g transform="translate(300 282)">
+    <path fill="var(--sail)" d="M-5-67-6-9H-38Q-15-36-5-67ZM0-50Q4-28 24-11L0-9Z"/>
+    <path fill="var(--red)" d="M-5-67-5-54-20-60Z"/>
+    <path fill="var(--iron)" d="M-39-6H29L17 2H-30Z"/>
+    <path fill="var(--glint)" d="M-77 2-18 1 75 3 0 5Z"/>
+    <path fill="var(--sail)" opacity=".4" d="M-32 9-4 7 21 9-15 11ZM-21 17-4 14 7 17Z"/>
+  </g>
+
+  <!-- Far headland and keeper's cottage. -->
+  <path fill="var(--pine)" d="M497 261 558 236 691 226 769 183 813 178 861 155 920 166V316Z"/>
+  <g fill="var(--pine)">
+    <use href="#pine" transform="translate(809 191) scale(.68)"/><use href="#pine" transform="translate(830 185) scale(.92)"/>
+    <use href="#pine" transform="translate(846 180) scale(.69)"/><use href="#pine" transform="translate(875 170) scale(1.23)"/>
+    <use href="#pine" transform="translate(899 172) scale(.87)"/>
+  </g>
+  <path fill="var(--grass)" d="M504 260 585 218 672 215 730 222 824 191 920 174V300Z"/>
+  <g transform="translate(705 215)">
+    <path fill="var(--cool)" d="M-31 0V-36L-10-55H39L58-31V0Z"/>
+    <path fill="var(--wall)" d="M-31 0V-34L-10-53 11-33V0Z"/>
+    <path fill="var(--tile)" d="M-37-32-12-58H40L64-32H9L-10-50-29-32Z"/>
+    <path fill="var(--red)" d="M-37-32-12-58H40L-8-54-30-32Z"/>
+    <path fill="var(--iron)" d="M22-52V-68H32V-44Z"/>
+    <path fill="var(--window)" d="M-15 0V-19H-5V0ZM20-24H28V-12H20ZM40-24H48V-12H40Z"/>
+  </g>
+
+  <!-- Lantern, gallery and tapered masonry. -->
+  <g transform="translate(631 82)">
+    <path class="night" fill="url(#beam)" d="M0-6-430 83V168L0 5Z"/>
+    <path fill="var(--wall)" d="M-24 23H24L39 144H-39Z"/>
+    <path fill="var(--red)" d="M-26 41H26L30 70H-30ZM-33 98H33L37 126H-37Z"/>
+    <path fill="var(--iron)" opacity=".28" d="M5 23H24L39 144H12Z"/>
+    <path fill="var(--window)" d="M-9 144V123a8 8 0 0 1 16 0V144ZM-5 80H3V92H-5ZM-5 48H3V60H-5Z"/>
+    <path fill="var(--shade)" d="M-36 16H36L25 29H-25ZM-20-15H20V17H-20Z"/>
+    <path fill="var(--lamp)" d="M-16-11H16V11H-16Z"/>
+    <path fill="var(--iron)" d="M-25-16-2-34V-44H2V-34L25-16V-12H-25Z"/>
+    <path fill="var(--red)" d="M-24-17 0-35 8-17Z"/>
+    <path stroke="var(--iron)" fill="none" stroke-width="2" d="M-6-13V12M6-13V12M-34 17V3H34V17M-24 4V17M24 4V17"/>
+    <path stroke="var(--iron)" stroke-width="5" d="M-37 17H37"/>
+    <circle class="night" fill="url(#light)" r="52"/>
+    <circle class="night" fill="#fffceb" r="7"/>
+  </g>
+
+  <!-- The path follows the cliff rim into the foreground. -->
+  <path fill="var(--grass)" d="M516 254Q590 207 654 220T784 215L920 198V314Z"/>
+  <path fill="var(--path)" d="M622 223Q665 233 609 240Q568 245 626 251L795 285 835 263 633 246Q601 243 626 240Q678 232 630 223Z"/>
+  <path fill="var(--stone)" d="M485 301 517 252 563 244 637 256 691 267 745 255 773 274 864 249 920 261V380H620L648 354 575 338 547 302Z"/>
+  <path fill="var(--plane)" d="M486 301 517 252 563 244 543 275 512 284ZM554 308 575 252 634 257 579 337ZM616 346 661 272 698 269 666 317Z"/>
+  <path fill="var(--edge)" d="M516 253 561 244 536 258 503 286ZM555 307 575 252 610 254 586 269ZM601 314 634 258 630 283Z"/>
+  <path fill="var(--shade)" d="M529 303 560 260 545 303 585 331 549 329ZM566 367 611 343 642 340 719 270 805 257 920 235V380H525Z"/>
+  <path fill="var(--glint)" opacity=".9" d="M435 302 491 298 516 302 550 300 561 306 507 304ZM456 331 542 327 589 336 532 331ZM424 374 537 366 582 369Z"/>
+  <g fill="var(--tree)">
+    <path d="M639 348Q678 285 738 291T824 245L920 193V380H592Z"/>
+    <use href="#pine" transform="translate(828 281) scale(1.25)"/><use href="#pine" transform="translate(870 271) scale(2.3)"/>
+    <use href="#pine" transform="translate(906 246) scale(1.45)"/><use href="#pine" transform="translate(786 300) scale(1.5)"/>
+  </g>
+  <path fill="var(--pine)" d="M581 380Q661 348 711 344T811 318Q859 285 920 291V380Z"/>
+  <path fill="var(--grass)" d="M668 380Q784 328 920 335V380Z"/>
+  <g fill="var(--gold)">
+    <circle cx="792" cy="360" r="3"/><circle cx="802" cy="370" r="2"/><circle cx="847" cy="348" r="3.5"/>
+    <circle cx="836" cy="357" r="2"/><circle cx="756" cy="373" r="2"/><circle cx="872" cy="365" r="4"/>
+  </g>
+</svg>

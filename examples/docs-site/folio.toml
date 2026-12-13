@@ -1,0 +1,26 @@
+navigation = [
+    { text = "快速入门", link = "getting-started.md" },
+    { text = "写作指南", link = "guides/writing-and-config.md" },
+    { text = "主题配置", link = "guides/theme.md" },
+    { text = "构建与部署", link = "guides/build-and-deploy.md" },
+    { text = "GitHub", link = "https://github.com/Rukkhadevata123/formlight-folio" },
+]
+
+[site]
+title = "Formlight Folio 文档"
+description = "用 Markdown 写博客和项目文档。了解如何安装 Formlight Folio、定制内置主题并发布静态站点。"
+language = "zh-CN"
+url = "https://yoimiyalove.top/formlight-folio/"
+
+[theme]
+name = "beacon"
+
+[author]
+name = "Formlight Folio"
+
+[build]
+strict_links = true
+
+[license]
+name = "MIT License"
+url = "https://github.com/Rukkhadevata123/formlight-folio/blob/main/LICENSE"

@@ -1,0 +1,10 @@
+# Formlight Folio 2.0.0
+[layout]
+preset = "docs"
+max_width = 1280
+
+# Inherit the site's title and description unless it provides its own hero.
+[hero]
+
+[assets]
+stylesheets = ["styles/beacon.css"]
