@@ -19,7 +19,9 @@
 
 在站点的 `theme.toml` 里直接写数字，单位由程序添加。例如在 `[layout]` 下写 `max_width = 1440`，生成的样式为 `--content-max: 1440px`。参见[由内置 Schema 生成的默认值、范围和 CSS 变量表](../../../../examples/reference/theme_reference.generated.md)。
 
-自定义字体、与默认值不同的数值、关闭跨页过渡的规则和 `[[palette]]` 声明的配色共用 `assets/theme.<指纹>.css`。它排在内置样式之后、站点样式之前。只选择其他内置配色或改变默认明暗模式无需额外样式表。移除所有覆盖后再次构建，旧的配置样式表会被清理。
+自定义字体、与默认值不同的数值、关闭跨页过渡的规则和 `[[palette]]` 声明的配色共用 `assets/theme.<指纹>.css`。只选择其他内置配色或改变默认明暗模式无需额外样式表。移除所有覆盖后再次构建，旧的配置样式表会被清理。
+
+页面先加载内置样式和配置生成的样式，再按声明顺序加载样式包和站点各自的 `assets.stylesheets`，最后加载站点的 `static/custom.css`。在[灯塔样式包](../../../../examples/themes/beacon/README.md)上调整圆角或字体时，可以直接把覆盖规则写到自己的 `custom.css`，保留包内文件，方便以后更新。选择器的优先级仍然有效。
 
 `typography.body_font`、`heading_font`、`code_font` 只填写单个字体族名。站点的首选字体会排在内置回退栈之前。自定义字体文件可在 `static/` 下通过 `@font-face` 引入。完整示例见[阅读布局指南](../../../../examples/styles/README.md#reading)。
 
@@ -30,7 +32,7 @@
 | 变量 | 默认值与用途 |
 | --- | --- |
 | `--font-body`、`--font-heading` | 正文采用系统无衬线字体栈，标题默认跟随正文 |
-| `--font-mono` | 代码、工具栏、快捷键、日期等共用。优先使用本机 Google Sans Code 或其 Nerd Font Mono 版本，随后依次尝试 Cascadia Code、JetBrains Mono、`ui-monospace`、Consolas、`monospace`。页面不下载这些字体 |
+| `--font-mono` | 代码、工具栏、快捷键和日期共用。默认顺序为 `"GoogleSansCode", "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace`。首项匹配本机 Google Sans Code 或 GoogleSansCode NFM，页面不下载这些字体 |
 | `--content-max`、`--gutter` | 内容宽度上限 1380px，左右各留 1.5rem。单栏文章另有阅读宽度限制 |
 | `--line-height` | 根元素默认 1.8 倍，文章正文默认 1.88 倍。设置 `typography.line_height` 后两者同步。单独调整正文可使用 `[data-folio="prose"]` |
 | `--shape-xs`、`--shape-sm`、`--shape-md`、`--shape-lg`、`--shape-xl`、`--shape-full` | 圆角依次为 8、12、16、24、28、9999px |

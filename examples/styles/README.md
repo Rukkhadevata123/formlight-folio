@@ -165,7 +165,7 @@ body_font = "阅读宋体"
 
 ## 添加樱花粉和海蓝
 
-在开发版的新站中，把 [palettes.toml](palettes.toml) 的内容复制到 `theme.toml`。已有站点可将下列配置放在顶层字段之后。若已定义 `[appearance]`，将字段合并到原表。
+新站可以把 [palettes.toml](palettes.toml) 的内容复制到 `theme.toml`。已有站点可将下列配置放在顶层字段之后。若已定义 `[appearance]`，将字段合并到原表。
 
 ```toml
 [appearance]

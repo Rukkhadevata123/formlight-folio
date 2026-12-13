@@ -1,6 +1,6 @@
 # 内置主题的配置 Schema
 
-[默认 Schema](../../src/theme/default/schema.toml) 由主题开发者维护。构建 `folio` 时，`theme_schema_compiler` 校验字段并生成 C++23 代码和内置 CSS 默认值。建站时，`folio` 读取站点的 `theme.toml`，直接调用编译好的函数。站点作者只需填写[配置值](../../src/theme/default/styles/README.md)，不需要安装编译器。
+[默认 Schema](../../src/theme/default/schema.toml) 由主题开发者维护。构建 `folio` 时，`theme_schema_compiler` 校验字段并生成 C++23 代码和内置 CSS 默认值。建站时，`folio` 读取站点的 `theme.toml`，直接调用编译好的函数。站点作者可以查阅[主题配置与编辑器提示](../../examples/reference/README.md)和[默认主题的样式变量](../../src/theme/default/styles/README.md)，无需安装编译器。
 
 ## 检查改动
 

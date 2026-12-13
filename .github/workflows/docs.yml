@@ -5,6 +5,14 @@ on:
     branches: [main]
     paths: &docs_paths
       - 'docs/**'
+      - 'examples/docs-site/**'
+      - 'examples/reference/**'
+      - 'examples/styles/README.md'
+      - 'examples/themes/beacon/**'
+      - 'examples/themes/mist/README.md'
+      - 'examples/themes/mist/preview.png'
+      - 'src/theme/default/styles/README.md'
+      - 'tools/theme_schema_compiler/README.md'
       - '.github/workflows/docs.yml'
       - '.github/scripts/build-docs.sh'
   pull_request:
@@ -17,7 +25,7 @@ on:
         type: string
 
 env:
-  FOLIO_DEFAULT_VERSION: '1.0.1'
+  FOLIO_DEFAULT_VERSION: '2.0.0'
 
 permissions:
   contents: read

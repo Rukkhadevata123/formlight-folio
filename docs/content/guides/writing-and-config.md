@@ -16,7 +16,8 @@ Formlight Folio 统一采用 **TOML** 编写配置文件和文章头（Frontmatt
 ```text
 my-site/
 ├── folio.toml                  # 站点配置（标题、URL、分页、导航、许可、构建与端口）
-├── theme.toml                  # 主题配置（品牌、首页 Hero、作者资料卡、文章侧栏快捷链接、页脚）
+├── theme.toml                  # 主题配置（布局、组件、配色、字体和资源）
+├── themes/                     # 可选的本地样式包，在 folio.toml 中选择
 ├── content/
 │   ├── about.md                # 普通页（article = false）
 │   └── notes/
@@ -59,6 +60,7 @@ Markdown 文件开头第一行是 `+++` 时，直到下一个独立行 `+++` 之
 | `article` | 布尔值 | `true` | `true` 为文章（进入首页、归档、RSS、上下篇与相关推荐）；`false` 为普通页（如“关于”） |
 | `draft` | 布尔值 | `false` | `true` 时在 `folio build` 中排除，在 `folio dev` 中显示并附带草稿徽章 |
 | `star` | 布尔值 | `false` | `true` 时在首页侧栏与文章页侧栏的“精选文章”中展示，文章卡片附带精选样式 |
+| `style` | 字符串 | 省略时无 `data-style` | 例如 `style = "journal"` 给当前页的 `<article>` 添加 `data-style="journal"`，可用 CSS 单独设置这篇文章的外观 |
 | `description` | 字符串 | 无（分享描述回退到 `site.description`） | 显示在标题下方摘要区，同时用于 `<meta name="description">`、Open Graph 与 RSS |
 | `share_image` | 字符串 | 无（回退 `site.share_image`） | Open Graph 分享图，支持站点相对路径或绝对 HTTP(S) URL（不含凭据和 `#` 片段） |
 | `license` | Table | 文章继承站点 `[license]`；普通页不显示 | `{ enabled = false }` 关闭；`{ name = "...", url = "https://..." }` 覆盖（`url` 可选） |
@@ -116,6 +118,8 @@ article = false
 | `[license].url` | 绝对 HTTP(S) URL | 无 | 可选，许可协议链接（允许 `#` 片段，不含凭据） |
 | `[build].strict_links` | 布尔值 | `false` | 设为 `true` 时，`folio build` 默认启用严格坏链检查 |
 | `[server].port` | 整数（`1..65535`） | `8080` | `folio dev` 与 `folio preview` 的默认监听端口 |
+| `[theme].name` | 字符串 | 不选用样式包 | 填写 `themes/` 下的目录名，例如 `"beacon"` |
+| `[theme].allow_scripts` | 布尔值 | `false` | 只对可信的样式包开启脚本 |
 | `navigation` | Table 数组 | `[]` | 顶栏导航项，每项必填 `text` 与 `link`（支持相对 `.md`/`.html` 路径或绝对 HTTP(S) URL） |
 
 ### `folio.toml` 最小有效示例
@@ -165,7 +169,9 @@ text = "我的笔记"
 
 程序会检查未知字段。如果保存后页面没有刷新，先查看终端里标出的文件、行和列。修正后再次保存即可。
 
-### `theme.toml` 字段归属与默认值
+### 品牌、横幅和资料卡
+
+下表列出常用内容字段。布局、配色、字体和组件的默认值见[字段速查表](https://github.com/Rukkhadevata123/formlight-folio/blob/main/examples/reference/theme_reference.generated.md)。
 
 | 所属表 / 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -176,6 +182,8 @@ text = "我的笔记"
 | `[hero].description` | 字符串 | 回退 `site.description` | Hero 副标题 |
 | `[hero].image` | 字符串 | 无 | Hero 徽标/配图 |
 | `[hero].full_screen` | 布尔值 | `false` | `true` 时使用全屏 Hero，否则为紧凑 Hero |
+| `[hero].button` | Table | 向下阅读 | 例如 `{ text = "快速入门", link = "notes/hello.md" }` |
+| `[feed].title` | 非空字符串 | 最新文章 | 自定义首页列表标题，例如「使用指南」 |
 | `[hero.background].mode` | `"none"` / `"image"` / `"bing"` | `"none"` | `none` 使用内置主题色调背景；`image` 使用自定义背景图；`bing` 使用必应每日背景模式 |
 | `[hero.background].image` | 字符串 | 无 | `mode = "image"` 时**必填**；`mode = "bing"` 时可作为备选图 |
 | `[profile].name` | 非空字符串 | 定义 `[profile]` 时**必填** | 首页侧栏作者资料卡名称 |
@@ -230,7 +238,7 @@ links = [
 
 1. **`static/custom.css`**：
    - 构建时自动计算内容 SHA-256，生成带指纹文件名（如 `custom.a1b2c3d4e5f60718.css`）并保留 `custom.css` 别名；
-   - 自动追加在所有内置样式表之后加载，适合覆盖 CSS 变量或微调排版而不破坏内置明暗主题。
+   - 加载顺序为内置样式、主题配置生成的样式、样式包和站点各自的 `assets.stylesheets`，最后是站点的 `static/custom.css`。选择器优先级仍然生效。
 2. **`static/favicon.svg`**：
    - 存在时自动在每个页面的 `<head>` 中注入 `<link rel="icon" type="image/svg+xml" href="...">`，且按页面层级自动计算相对路径（`404.html` 按部署根路径输出）。
 

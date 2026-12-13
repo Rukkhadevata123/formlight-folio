@@ -1,15 +1,67 @@
-"""Assemble a standalone documentation site without changing the deployed inputs."""
+"""Assemble the same documentation site for local previews and GitHub Pages."""
 
 from argparse import ArgumentParser
 from pathlib import Path
+import re
 import shutil
+from urllib.parse import quote
+
+
+ROOT = Path(__file__).resolve().parents[2]
+REPOSITORY = "https://github.com/Rukkhadevata123/formlight-folio"
+
+# Only these Markdown files join the guides as searchable, non-article pages.
+PAGES = {
+    "examples/reference/README.md": ("theme.md", "配置主题与编辑器提示"),
+    "examples/reference/theme_reference.generated.md": ("theme_reference.generated.md", "theme.toml 配置参考"),
+    "examples/styles/README.md": ("styles.md", "用 CSS 定制内置主题"),
+    "src/theme/default/styles/README.md": ("css-variables.md", "默认主题的样式变量"),
+    "examples/themes/beacon/README.md": ("beacon.md", "灯塔样式包"),
+    "examples/themes/mist/README.md": ("mist.md", "青岚样式包"),
+    "examples/docs-site/README.md": ("docs-site.md", "构建官方文档站"),
+    "tools/theme_schema_compiler/README.md": ("theme-compiler.md", "内置主题的配置 Schema"),
+}
+FILES = {
+    "examples/reference/theme.schema.json": "theme.schema.json",
+    "examples/reference/theme_example.generated.toml": "theme_example.generated.toml",
+    "examples/themes/beacon/static/images/coast.svg": "coast.svg",
+    "examples/themes/mist/preview.png": "mist.png",
+}
+
+
+def guide_text(source: Path) -> str:
+    # The selected READMEs use inline links. Leave fenced samples exactly as written.
+    def link(match: re.Match) -> str:
+        path, _, fragment = match[1].partition("#")
+        if not path or ":" in path:
+            return match[0]
+        target = (source.parent / path).resolve(strict=True)
+        key = target.relative_to(ROOT).as_posix()
+        if key in PAGES:
+            url = PAGES[key][0]
+        elif key in FILES:
+            url = FILES[key]
+        elif key == "examples/docs-site/about.md":
+            url = "../about.md"
+        else:
+            kind = "tree" if target.is_dir() else "blob"
+            url = f"{REPOSITORY}/{kind}/main/{quote(key)}"
+        return f"]({url}{'#' + fragment if fragment else ''})"
+
+    lines = source.read_text(encoding="utf-8").splitlines(keepends=True)
+    fenced = False
+    for i, line in enumerate(lines):
+        if line.startswith("```"):
+            fenced = not fenced
+        elif not fenced:
+            lines[i] = re.sub(r"\]\(([^)\s]+)\)", link, line)
+    return "".join(lines)
 
 
 def prepare(site: Path) -> None:
-    here = Path(__file__).resolve().parent
-    examples = here.parent
-    docs = examples.parent / "docs"
-    reference = examples / "reference"
+    examples = ROOT / "examples"
+    here = examples / "docs-site"
+    docs = ROOT / "docs"
     site = site.resolve()
     if any(source in site.parents for source in (docs, examples)):
         raise ValueError("Choose a new output folder outside docs/ and examples/")
@@ -21,20 +73,16 @@ def prepare(site: Path) -> None:
     shutil.copytree(docs / "static", site / "static")
     shutil.copytree(examples / "themes/beacon", site / "themes/beacon")
 
-    # Reference pages remain searchable without joining the chronological guide list.
     guides = site / "content/guides"
-    for source, page, title in (
-        ("README.md", "theme.md", "配置主题与编辑器提示"),
-        ("theme_reference.generated.md", "theme_reference.generated.md", "theme.toml 配置参考"),
-    ):
+    for source, (page, title) in PAGES.items():
         with (guides / page).open("x", encoding="utf-8", newline="\n") as output:
             output.write(f'+++\ntitle = "{title}"\narticle = false\n+++\n\n')
-            output.write((reference / source).read_text(encoding="utf-8"))
+            output.write(guide_text(ROOT / source))
 
     downloads = site / "static/guides"
     downloads.mkdir(exist_ok=True)
-    for name in ("theme.schema.json", "theme_example.generated.toml"):
-        shutil.copyfile(reference / name, downloads / name)
+    for source, name in FILES.items():
+        shutil.copyfile(ROOT / source, downloads / name)
 
 
 if __name__ == "__main__":

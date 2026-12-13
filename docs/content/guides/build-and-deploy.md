@@ -29,7 +29,7 @@ folio dev [--site DIR] [--port PORT]
 ```
 
 - **隔离产物**：开发预览写入 `.folio/dev/` 与 `.folio/.dev.folio-manifest.json`，不会覆盖或弄脏正式发布的 `public/`。
-- **文件监听与去抖动**：后台每 200ms 检查 `folio.toml`、`theme.toml`、`content/` 和 `static/` 的变更；检测到变化后，下一次扫描结果稳定时再执行串行重建，避免编辑器多次写盘引发抖动。
+- `dev` 每 200 ms 检查 `folio.toml`、`theme.toml`、`content/`、`static/` 和当前选中的样式包。检测到变化后，下一次扫描结果稳定时再重建。
 - **实时热刷新**：`dev` 将生成的 HTML 写入开发目录，在 HTTP 响应中向 `</body>` 前注入热重载脚本，并通过 `GET /__folio/events`（SSE）推送构建版本号。只有重建与发布全部成功后才会推进版本号，构建失败时浏览器继续停留在当前页面。多标签页预览时利用浏览器 Web Locks 与 BroadcastChannel 共享单条 SSE 连接，不会占满 HTTP/1.1 连接池。
 
 ## 正式构建：`folio build`
@@ -102,9 +102,9 @@ footer = "我的技术笔记"
 
 使用 GitHub 官方 Pages Actions 部署项目仓库文档或站点时，**不需要硬编码子路径**，直接从 `actions/configure-pages` 读取实际的 `base_url` 传给 `folio build --url` 即可。无论你的 GitHub 账号使用默认 `*.github.io/<repo>/` 还是配置了账号级自定义域名（例如 `https://yoimiyalove.top/formlight-folio/`），`base_url` 都会自动匹配真实线上地址。
 
-本项目的[完整 Pages workflow](https://github.com/Rukkhadevata123/formlight-folio/blob/main/.github/workflows/docs.yml) 可以作为模板。它从正式发行页下载并校验 Linux 包，再将 `docs/content/`、`docs/static/` 和两个 TOML 配置复制到临时站点目录，用同一个可执行文件执行严格构建。上传的目录是临时站点的 `public/`。
+本项目的 [Pages 工作流](https://github.com/Rukkhadevata123/formlight-folio/blob/main/.github/workflows/docs.yml)下载并校验正式发布的 Linux 包，再调用[文档站准备脚本](https://github.com/Rukkhadevata123/formlight-folio/blob/main/examples/docs-site/prepare.py)把指南、参考页、灯塔样式包和下载文件组装到临时目录。随后运行 `folio build --strict-links`，上传该站点的 `public/`。如果你的站点目录已经包含全部输入，可以直接在站点根目录运行构建命令。
 
 - 首次发布，在**项目仓库**的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
 - PR 和手动选择的开发分支用项目子路径进行构建验证；推送文档到 `main` 或手动选择 `main` 运行 **Deploy Docs** 时，工作流读取 Pages 的实际地址并部署。
-- 操作本项目时，从仓库根目录可执行 `folio build --site docs --url https://example.org/formlight-folio/ --strict-links`，然后执行 `folio preview --site docs --url https://example.org/formlight-folio/`，在浏览器打开 `http://127.0.0.1:8080/formlight-folio/`。这里的 `folio` 指已加入 PATH 的发行程序。
+- 要复现完整文档站，在仓库根目录运行 `python3 -B examples/docs-site/prepare.py artifacts/docs-preview`，再执行 `folio build --site artifacts/docs-preview --strict-links` 和 `folio preview --site artifacts/docs-preview`。打开 `http://127.0.0.1:8080/formlight-folio/`。准备脚本要求输出目录尚不存在。
 - 首次上线后打开工作流的 `github-pages` 环境给出的地址，检查首页、嵌套指南、深层 404 的返回首页链接、RSS 和站点地图。

@@ -140,6 +140,21 @@ printf '\n欢迎使用 Formlight Folio。\n' >> content/hello.md
 
 保存后观察首页文章卡片。移除这条规则再保存，就会恢复默认圆角。要更换站名、加上横幅或作者资料，参见[写文章与配置主题](guides/writing-and-config.md)。
 
+想给整个站点换布局，可以在 `theme.toml` 中加入以下配置。保存后回到首页，点击「快速入门」就能打开新站自带的第一篇文章。
+
+```toml
+[layout]
+preset = "docs"
+
+[hero]
+button = { text = "快速入门", link = "hello.md" }
+
+[feed]
+title = "使用指南"
+```
+
+[主题配置指南](https://github.com/Rukkhadevata123/formlight-folio/tree/main/examples/reference)提供字段速查表、示例文件和离线编辑器提示。
+
 ## 命令行参考
 
 运行 `folio --help` 可查看全部子命令和选项：

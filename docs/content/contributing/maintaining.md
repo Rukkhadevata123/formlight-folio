@@ -14,7 +14,7 @@ tags = ["C++23", "CMake", "维护", "发版"]
 
 核心代码使用 **C++23 命名模块** 和 **`import std;`**。`.cppm` 声明模块接口，较长的实现放在同模块的 `.cpp` 文件中。需要第三方头文件时，在 `module;` 开始的全局模块片段中引入。
 
-开发分支的核心源码按职责划分为 10 个静态库与 1 个 CLI 可执行目标。下图省略静态库名的 `formlight_` 前缀，箭头从依赖库指向使用方。两个编译器只在构建时运行。
+核心源码按职责划分为 10 个静态库与 1 个 CLI 可执行目标。下图省略静态库名的 `formlight_` 前缀，箭头从依赖库指向使用方。两个编译器只在构建时运行。
 
 ```mermaid
 flowchart TB
@@ -94,7 +94,7 @@ ctest --preset release-win --parallel 4 --output-on-failure
 
 ### Linux 本地构建与测试
 
-开发分支使用 Clang 23。请准备相同版本的 `clang-tools-23`，以及提供 `libstdc++.modules.json` 和标准库模块源码的 libstdc++ 开发包。可以用 `clang++-23 -print-file-name=libstdc++.modules.json` 核对文件位置。切换编译器时请使用新的构建目录。
+Linux 预设使用 Clang 23。请准备相同版本的 `clang-tools-23`，以及提供 `libstdc++.modules.json` 和标准库模块源码的 libstdc++ 开发包。可以用 `clang++-23 -print-file-name=libstdc++.modules.json` 核对文件位置。切换编译器时请使用新的构建目录。
 
 ```bash
 cmake --preset release-linux -DBUILD_TESTING=ON
@@ -187,10 +187,12 @@ cpack --config build/release-win/CPackConfig.cmake -B dist
 
 GitHub Actions 的 Linux 作业统一使用 `ubuntu-26.04`。发行包还会在隔离的 `ubuntu:24.04` 容器中验证兼容性。日常推送和拉取请求中，仅修改根目录 README、文档内容或文档构建流程时会跳过原生 CI。`examples/` 是测试输入，仍会触发双平台构建。同一拉取请求的新一轮 CI 会取消上一轮仍在执行的 CI。手动运行和发布调用始终执行完整验证。
 
-文档站由 `.github/workflows/docs.yml` 单独部署。`.github/scripts/build-docs.sh` 下载指定版本的公开发行包，核验 SHA-256 和程序版本，在临时目录构建并检查站点。可以在 Linux 仓库根目录重放这一步，例如检查带部署子路径的链接。
+文档站由 [Deploy Docs](https://github.com/Rukkhadevata123/formlight-folio/blob/main/.github/workflows/docs.yml) 单独部署。`.github/scripts/build-docs.sh` 下载指定版本的公开发行包，核验 SHA-256 和程序版本，再运行 `examples/docs-site/prepare.py` 组装站点。脚本从 `docs/` 读取正文和资源，从 `examples/` 读取配置、灯塔样式包与主题参考，还会收录 `src/theme/default/styles/README.md` 和 `tools/theme_schema_compiler/README.md`。参考页参与搜索，首页和订阅保留五篇指南。
+
+在 Linux 仓库根目录运行下列命令，可以复验子路径部署、首页入口、灯塔资源和配置文件下载。
 
 ```bash
-FOLIO_VERSION=1.0.1 SITE_URL=https://example.org/blog/ bash .github/scripts/build-docs.sh
+FOLIO_VERSION=2.0.0 SITE_URL=https://example.org/blog/ bash .github/scripts/build-docs.sh
 ```
 
 ## 通过 GitHub Actions 发布新版本（`Publish Release`）
