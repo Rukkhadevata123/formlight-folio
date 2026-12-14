@@ -45,8 +45,10 @@
     min-width: 0;
     max-height: calc(100svh - var(--rail-top) - 1rem - var(--rail-clearance, 0px));
     padding: 0 .55rem .6rem;
-    overflow: auto;
     font-size: .83rem;
+}
+.site-sidebar, .page-toc nav {
+    overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--md-outline-variant) transparent;
     overscroll-behavior: contain;
@@ -68,10 +70,6 @@
     overflow: hidden;
 }
 .page-toc nav {
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--md-outline-variant) transparent;
     padding-block: .25rem;
 }
 

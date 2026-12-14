@@ -2,9 +2,6 @@
     html:not(.motion-off) {
         scroll-behavior: smooth;
     }
-    @view-transition {
-        navigation: auto;
-    }
     /* The new header must stay sharp during the content crossfade. */
     :where(html:not(.motion-off)) .site-header {
         view-transition-name: folio-header;

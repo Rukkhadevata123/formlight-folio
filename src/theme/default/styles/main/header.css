@@ -37,7 +37,7 @@
 }
 .header-inner {
     pointer-events: auto;
-    min-height: 56px;
+    min-height: var(--header-min-size);
     padding: 8px 9px;
     border-radius: var(--shape-lg);
     background: color-mix(in srgb, var(--md-surface-lowest) 92%, transparent);
@@ -117,7 +117,6 @@
     justify-self: end;
     display: flex;
     align-items: center;
-    flex-shrink: 0;
     gap: .4rem;
 }
 /* Let deferred controls reserve their own width. Collapse any that never initialized. */

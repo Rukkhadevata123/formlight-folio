@@ -10,23 +10,31 @@
         margin-bottom: 1rem;
         font-size: .88rem;
     }
-    .mobile-sidebar > summary {
-        display: inline-flex;
+    :is(.mobile-sidebar, .mobile-navigation) > summary {
         align-items: center;
-        min-height: 40px;
-        padding: 0 1rem;
         border-radius: var(--shape-sm);
         background: var(--md-surface-container);
         font-weight: 600;
     }
-    .mobile-sidebar nav {
-        max-height: 58svh;
+    :is(.mobile-sidebar, .mobile-navigation)[open] > summary {
+        color: var(--md-primary);
+        background: var(--md-primary-container);
+    }
+    :is(.mobile-sidebar, .mobile-toc, .mobile-navigation) nav {
         overflow: auto;
         overscroll-behavior: contain;
-        margin-top: .6rem;
-        padding: .75rem;
         border: 2px solid var(--panel-edge);
         border-radius: var(--shape-md);
+    }
+    .mobile-sidebar > summary {
+        display: inline-flex;
+        min-height: 40px;
+        padding: 0 1rem;
+    }
+    .mobile-sidebar nav {
+        max-height: 58svh;
+        margin-top: .6rem;
+        padding: .75rem;
         background: var(--side-surface);
     }
 }
@@ -125,12 +133,8 @@
     }
     .mobile-toc nav, .mobile-navigation nav {
         position: absolute;
-        overflow: auto;
-        overscroll-behavior: contain;
         padding: .5rem;
         background: var(--md-surface-lowest);
-        border: 2px solid var(--panel-edge);
-        border-radius: var(--shape-md);
         box-shadow: var(--elev-2);
     }
     .mobile-toc nav {
@@ -194,18 +198,10 @@
     }
     .mobile-navigation > summary {
         display: flex;
-        align-items: center;
         min-height: var(--ctrl-h);
         padding-inline: 8px;
-        border-radius: var(--shape-sm);
-        background: var(--md-surface-container);
         font-size: .78rem;
-        font-weight: 600;
         color: var(--md-on-surface-variant);
-    }
-    .mobile-navigation[open] > summary {
-        color: var(--md-primary);
-        background: var(--md-primary-container);
     }
     .mobile-navigation nav {
         inset: calc(100% + .4rem) 0 auto;

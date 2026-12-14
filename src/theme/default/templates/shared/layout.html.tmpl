@@ -8,6 +8,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if (post.head.view_transitions)
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+    @endif
     <title>@(post.title)</title>
     @if (post.head.noindex)
     <meta name="robots" content="noindex">

@@ -32,7 +32,8 @@
     /* Defaults from the built-in theme schema */
 @theme_defaults@
     /* Flow reserves the header box. Sticky offsets also account for the inset. */
-    --header-size: 56px;
+    --header-min-size: 56px;
+    --header-size: var(--header-min-size);
     --header-inset: 12px;
     --header-height: calc(var(--header-size) + var(--header-inset));
     --layout-gap: 1.5rem;

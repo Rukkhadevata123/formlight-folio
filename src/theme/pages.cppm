@@ -76,6 +76,7 @@ export struct PageHead
     SiteHeader header{};
     std::string_view layout_classes;
     LayoutPreset preset = LayoutPreset::value_blog;
+    bool view_transitions = true;
     bool reading_progress = true;
     bool back_to_top = true;
 };

@@ -24,11 +24,9 @@ PageStyle::PageStyle(const ThemeOptions& options)
 {
     using Layout = ThemeOptions::LayoutOptions;
     const auto& layout = options.layout;
-    const bool minimal = layout.preset.value == Layout::Preset::value_minimal;
-    const bool docs = layout.preset.value == Layout::Preset::value_docs;
-    sidebar = (!minimal || layout.sidebar.specified) && layout.sidebar.value != Layout::Sidebar::value_hidden;
+    sidebar = layout.sidebar.value != Layout::Sidebar::value_hidden;
     profile_in_intro = layout.profile_position.value == Layout::Profile_position::value_intro;
-    toc = (!minimal || layout.toc.specified) && layout.toc.value != Layout::Toc::value_hidden;
+    toc = layout.toc.value != Layout::Toc::value_hidden;
     animation = options.animation.enabled.value && options.animation.duration.value > 0;
 
     const auto add = [&](std::string_view name) {
@@ -36,18 +34,28 @@ PageStyle::PageStyle(const ThemeOptions& options)
             classes += ' ';
         classes += name;
     };
-    if (docs)
-        add("layout-docs");
-    if (minimal)
-        add("layout-minimal");
+    // Presets fill gaps only after the pack and site have both supplied their overrides.
     using Frame = ThemeOptions::AppearanceOptions::Frame;
+    using List = Layout::Article_list;
     auto frame = options.appearance.frame.value;
-    if (!options.appearance.frame.specified)
+    auto list = layout.article_list.value;
+    switch (layout.preset.value)
     {
-        if (docs)
+    case Layout::Preset::value_blog: break;
+    case Layout::Preset::value_docs:
+        add("layout-docs");
+        if (!options.appearance.frame.specified)
             frame = Frame::value_outlined;
-        if (minimal)
+        if (!layout.article_list.specified)
+            list = List::value_cards;
+        break;
+    case Layout::Preset::value_minimal:
+        add("layout-minimal");
+        if (!options.appearance.frame.specified)
             frame = Frame::value_flat;
+        sidebar = sidebar && layout.sidebar.specified;
+        toc = toc && layout.toc.specified;
+        break;
     }
     switch (frame)
     {
@@ -62,8 +70,6 @@ PageStyle::PageStyle(const ThemeOptions& options)
     // The home sidebar defaults to the right, unlike the article sidebar.
     if (layout.sidebar.specified && layout.sidebar.value == Layout::Sidebar::value_left)
         add("home-sidebar-left");
-    using List = Layout::Article_list;
-    const auto list = docs && !layout.article_list.specified ? List::value_cards : layout.article_list.value;
     switch (list)
     {
     case List::value_list: break;
@@ -124,6 +130,7 @@ PageHead PageContext::base_head(std::string_view path, std::string_view deployme
     PageHead head{.language = site.language, .site_title = site.title, .header = {.appearance = appearance.view()}};
     head.layout_classes = style.classes;
     head.preset = site.theme.options.layout.preset.value;
+    head.view_transitions = style.animation;
     head.reading_progress = site.theme.options.features.reading_progress.value;
     head.back_to_top = site.theme.options.features.back_to_top.value;
     if (!search_index_path.empty())

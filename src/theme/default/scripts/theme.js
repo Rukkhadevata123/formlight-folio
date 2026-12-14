@@ -78,12 +78,6 @@
 
     const root = document.documentElement;
     const header = document.querySelector('.site-header');
-    const pinnedHeader = header && !root.classList.contains('header-static');
-    if (pinnedHeader) {
-        new ResizeObserver(([entry]) => {
-            root.style.setProperty('--header-size', entry.borderBoxSize[0].blockSize + 'px');
-        }).observe(header, { box: 'border-box' });
-    }
 
     // Three-State Color Mode Toggle: system (follow OS) <-> light <-> dark
     const toggle = document.querySelector('[data-theme-toggle]');
@@ -215,9 +209,7 @@
             window.scrollTo({ top: 0, behavior: 'auto' });
         });
     }
-    let scrollChromeScheduled = false;
     function updateScrollChrome() {
-        scrollChromeScheduled = false;
         if (progressBar) {
             const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
             const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100)) : 0;
@@ -228,18 +220,6 @@
             backToTop.classList.toggle('is-visible', visible);
             backToTop.toggleAttribute('inert', !visible);
         }
-    }
-    function scheduleScrollChrome() {
-        if (scrollChromeScheduled) return;
-        scrollChromeScheduled = true;
-        requestAnimationFrame(updateScrollChrome);
-    }
-    if (progressBar || backToTop) {
-        addEventListener('scroll', scheduleScrollChrome, { passive: true });
-        addEventListener('resize', scheduleScrollChrome);
-        // Images and disclosure panels can change the scroll range without a scroll or window resize.
-        new ResizeObserver(scheduleScrollChrome).observe(document.body);
-        updateScrollChrome();
     }
 
     function revealSidebarArticle(container) {
@@ -258,6 +238,7 @@
         revealSidebarArticle(desktopSidebar);
     });
 
+    const mobileToc = document.querySelector('.mobile-toc');
     const menus = [...document.querySelectorAll('.mobile-navigation, .mobile-sidebar, .mobile-toc')];
     for (const menu of menus) {
         menu.addEventListener('keydown', event => {
@@ -268,13 +249,20 @@
         });
         menu.addEventListener('toggle', () => {
             if (!menu.open) return;
-            if (menu.matches('.mobile-sidebar')) revealSidebarArticle(menu.querySelector('nav'));
             for (const other of menus) {
                 if (other !== menu) other.open = false;
             }
+            const nav = menu.querySelector('nav');
+            if (menu.matches('.mobile-sidebar')) revealSidebarArticle(nav);
+            if (menu === mobileToc) {
+                // The summary may still be near the bottom of a long introduction.
+                if (nav.getBoundingClientRect().bottom > innerHeight)
+                    menu.scrollIntoView({ block: 'start', behavior: 'instant' });
+                revealCurrentLink(nav);
+            }
         });
         menu.addEventListener('click', event => {
-            if (!menu.matches('.mobile-toc') && event.target.closest('a')) menu.open = false;
+            if (menu !== mobileToc && event.target.closest('a')) menu.open = false;
         });
     }
     function closeOutsideMenus(event) {
@@ -286,10 +274,8 @@
     document.addEventListener('focusin', closeOutsideMenus);
 
     // Only overflowing content needs an extra keyboard stop.
-    const scrollRegions = [...document.querySelectorAll('.article-body pre, .article-body table')];
-    const managedRegions = scrollRegions.filter(region => !region.hasAttribute('tabindex'));
-    const regionObserver = new ResizeObserver(() => {
-        for (const region of managedRegions) {
+    const regionObserver = new ResizeObserver(entries => {
+        for (const { target: region } of entries) {
             if (region.scrollWidth > region.clientWidth + 1) {
                 region.tabIndex = 0;
             } else {
@@ -297,14 +283,12 @@
             }
         }
     });
-    for (const region of managedRegions) regionObserver.observe(region);
+    for (const region of document.querySelectorAll('.article-body :is(pre, table):not([tabindex])'))
+        regionObserver.observe(region);
 
     const articleBody = document.querySelector('.article-body');
     const tocLinks = [...document.querySelectorAll('[data-toc] a')];
-    if (!articleBody || !tocLinks.length) return;
-
     const grid = document.querySelector('.article-grid');
-    const mobileToc = document.querySelector('.mobile-toc');
     const currentLabel = mobileToc?.querySelector('.toc-current');
     const desktopToc = document.querySelector('.page-toc nav');
     const linksByHeading = new Map();
@@ -315,11 +299,10 @@
     }
 
     // Raw author HTML can include additional headings with IDs outside the generated TOC.
-    const headings = [...articleBody.querySelectorAll(':is(h2, h3, h4, h5, h6)[id]')]
-        .filter(heading => linksByHeading.has(heading.id));
-    if (!headings.length) return;
+    const headings = articleBody && tocLinks.length
+        ? [...articleBody.querySelectorAll(':is(h2, h3, h4, h5, h6)[id]')].filter(h => linksByHeading.has(h.id))
+        : [];
 
-    let scheduled = false;
     let currentHeading;
     function revealCurrentLink(container) {
         if (!container || !container.clientHeight) return;
@@ -335,8 +318,7 @@
         }
     }
 
-    function updateCurrentHeading() {
-        scheduled = false;
+    function updateCurrentHeading(reveal = false) {
         // Native fragment scrolling and the current section must use the same threshold.
         const offset = parseFloat(getComputedStyle(headings[0]).scrollMarginTop);
 
@@ -344,46 +326,56 @@
         // A short final section may never reach the top of the viewport.
         const bodyBounds = articleBody.getBoundingClientRect();
         if (bodyBounds.top < offset && bodyBounds.bottom <= innerHeight - 24) current = headings.at(-1);
-        if (current === currentHeading) return;
-        currentHeading = current;
-
-        for (const link of tocLinks) link.removeAttribute('aria-current');
-        const currentLinks = linksByHeading.get(current.id) || [];
-        for (const link of currentLinks) link.setAttribute('aria-current', 'location');
-        if (currentLabel) currentLabel.textContent = currentLinks[0]?.textContent || '';
+        if (current !== currentHeading) {
+            for (const link of linksByHeading.get(currentHeading?.id) || []) link.removeAttribute('aria-current');
+            currentHeading = current;
+            const currentLinks = linksByHeading.get(current.id);
+            for (const link of currentLinks) link.setAttribute('aria-current', 'location');
+            if (currentLabel) currentLabel.textContent = currentLinks[0].textContent;
+        } else if (!reveal) return;
         // Leave the directory under the reader's control while they interact with it.
         if (!desktopToc?.matches(':hover, :focus-within')) revealCurrentLink(desktopToc);
     }
 
-    function scheduleHeadingUpdate() {
+    let scheduled = false;
+    let tocResized = false;
+    function updateReading() {
+        scheduled = false;
+        if (headings.length) updateCurrentHeading(tocResized);
+        tocResized = false;
+        updateScrollChrome();
+    }
+    function scheduleReadingUpdate() {
         if (scheduled) return;
         scheduled = true;
-        requestAnimationFrame(updateCurrentHeading);
+        requestAnimationFrame(updateReading);
     }
 
-    addEventListener('scroll', scheduleHeadingUpdate, { passive: true });
-    addEventListener('resize', scheduleHeadingUpdate);
     const readingObserver = new ResizeObserver(entries => {
         for (const entry of entries) {
-            if (entry.target === mobileToc) {
+            if (entry.target === header) {
+                root.style.setProperty('--header-size', entry.borderBoxSize[0].blockSize + 'px');
+            } else if (entry.target === mobileToc) {
                 grid.style.setProperty('--toc-height', entry.borderBoxSize[0].blockSize + 'px');
+            } else if (entry.target === desktopToc) {
+                // A shorter or newly visible rail may hide the same active section.
+                tocResized = true;
             }
         }
-        scheduleHeadingUpdate();
+        scheduleReadingUpdate();
     });
-    if (header) readingObserver.observe(header);
-    readingObserver.observe(articleBody);
+    if (header && !root.classList.contains('header-static'))
+        readingObserver.observe(header, { box: 'border-box' });
+    if (!progressBar && !backToTop && !headings.length) return;
+    addEventListener('scroll', scheduleReadingUpdate, { passive: true });
+    addEventListener('resize', scheduleReadingUpdate);
+    // Images and disclosure panels can change the scroll range without a window resize.
+    if (progressBar) readingObserver.observe(document.body);
+    if (headings.length) readingObserver.observe(articleBody);
+    if (desktopToc) readingObserver.observe(desktopToc);
     if (mobileToc) readingObserver.observe(mobileToc, { box: 'border-box' });
-    updateCurrentHeading();
-
-    mobileToc?.addEventListener('toggle', () => {
-        if (!mobileToc.open) return;
-        const nav = mobileToc.querySelector('nav');
-        // The summary may still be near the bottom of a long introduction.
-        if (nav.getBoundingClientRect().bottom > innerHeight)
-            mobileToc.scrollIntoView({ block: 'start', behavior: 'instant' });
-        revealCurrentLink(nav);
-    });
+    updateReading();
+    if (!headings.length) return;
 
     for (const link of tocLinks) {
         link.addEventListener('click', event => {

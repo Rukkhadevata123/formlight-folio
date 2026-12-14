@@ -54,11 +54,9 @@ if(NOT home MATCHES "custom[.][0-9a-f]+[.]css" OR NOT home MATCHES "data-folio=\
 endif()
 
 set(journal "${root}/journal")
-run("${root}" 0 new journal)
-foreach(path IN ITEMS folio.toml theme.toml content/hello.md content/walk.md)
-    file(COPY_FILE "${examples}/journal/${path}" "${journal}/${path}")
+foreach(input IN ITEMS folio.toml theme.toml content static)
+    file(COPY "${examples}/journal/${input}" DESTINATION "${journal}")
 endforeach()
-file(COPY "${examples}/journal/static/styles" DESTINATION "${journal}/static")
 run("${journal}" 0 build --strict-links)
 file(READ "${journal}/public/page/2.html" second)
 file(READ "${journal}/public/hello.html" styled)
@@ -69,33 +67,32 @@ if(NOT second MATCHES "[.][.]/styles/site[.][0-9a-f]+[.]css" OR
     message(FATAL_ERROR "Unexpected journal example stylesheet links or article style")
 endif()
 
-set(colors "${root}/colors")
-run("${root}" 0 new colors)
-file(COPY_FILE "${examples}/palettes.toml" "${colors}/theme.toml")
-run("${colors}" 0 build --strict-links)
-file(READ "${colors}/public/hello.html" article)
+# Reuse the starter inputs, but never inherit a previous example's published files.
+function(render_example example)
+    set(dest "${root}/${example}")
+    file(COPY "${root}/empty/folio.toml" "${root}/empty/content" "${root}/empty/static" DESTINATION "${dest}")
+    file(COPY_FILE "${examples}/${example}.toml" "${dest}/theme.toml")
+    run("${dest}" 0 build --strict-links)
+endfunction()
+
+render_example(palettes)
+file(READ "${root}/palettes/public/hello.html" article)
 if(NOT article MATCHES "data-seed=\"sakura\"" OR NOT article MATCHES "data-seed-option=\"ocean\"" OR
    NOT article MATCHES "assets/theme[.][0-9a-f]+[.]css")
     message(FATAL_ERROR "Missing default, custom palette option or generated stylesheet")
 endif()
 
-set(reading "${root}/reading")
-run("${root}" 0 new reading)
-file(COPY_FILE "${examples}/reading.toml" "${reading}/theme.toml")
-run("${reading}" 0 build --strict-links)
-file(READ "${reading}/public/index.html" home)
-file(GLOB styles "${reading}/public/assets/theme.*.css")
+render_example(reading)
+file(READ "${root}/reading/public/index.html" home)
+file(GLOB styles "${root}/reading/public/assets/theme.*.css")
 file(READ "${styles}" css)
 if(NOT home MATCHES "feed-grid" OR NOT home MATCHES "header-fixed" OR
    NOT css MATCHES [[--font-body: "Noto Serif SC"]] OR NOT css MATCHES "--duration: 250ms")
     message(FATAL_ERROR "Missing layout or typography in the reading example")
 endif()
 
-set(guides "${root}/guides")
-run("${root}" 0 new guides)
-file(COPY_FILE "${examples}/guides.toml" "${guides}/theme.toml")
-run("${guides}" 0 build --strict-links)
-file(READ "${guides}/public/index.html" home)
+render_example(guides)
+file(READ "${root}/guides/public/index.html" home)
 if(NOT home MATCHES "guide-index" OR NOT home MATCHES "feed-cards" OR
    NOT home MATCHES [[data-folio="profile"]] OR NOT home MATCHES "home-intro" OR
    NOT home MATCHES [[href="[.]/hello[.]html">快速入门]] OR NOT home MATCHES "使用指南</h2>")

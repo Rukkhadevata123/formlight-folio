@@ -1,4 +1,4 @@
-#include "../site_fixture.hpp"
+#include "../theme/theme_fixture.hpp"
 import formlight.folio.publication;
 
 namespace
@@ -153,14 +153,15 @@ void check_sidebar_categories(const fs::path&)
 
 void check_presets(const fs::path& root)
 {
-    fs::create_directory(root / "content");
-    write_file(root / "folio.toml", "[site]\npage_size = 1\nurl = 'https://example.org/book/'");
-    write_file(root / "content/getting-started.md", "+++\nurl = 'guide/start here.html'\nstar = true\n+++\n# Start\n\n## One\n\n## Two");
-    write_file(root / "content/second.md", "# Two");
-    write_file(root / "theme.toml", "[feed]\ntitle = 'A & B'");
-    const auto plain = build_site_output(root);
-    require(plain && plain->pages.html_by_path.at("index.html").contains("A &amp; B</h2>") &&
-            !plain->pages.html_by_path.at("index.html").contains("hero-cta"), "feed title should be independent of hero");
+    write_config(root, "[site]\npage_size = 1\nurl = 'https://example.org/book/'");
+    const ArticleSource sources[]{
+        {"getting-started.md", "+++\nurl = 'guide/start here.html'\nstar = true\n+++\n# Start\n\n## One\n\n## Two"},
+        {"second.md", "# Two"}
+    };
+    const auto render = [&](std::string_view theme) { return render_theme(root, theme, sources).html_by_path; };
+    const auto plain = render("[feed]\ntitle = 'A & B'");
+    const auto& home = plain.at("index.html");
+    require(home.contains("A &amp; B</h2>") && !home.contains("hero-cta"), "feed title should be independent of hero");
 
     for (std::string_view preset : {"blog", "docs", "minimal"})
     {
@@ -174,20 +175,15 @@ name = 'Project'
 avatar = 'site mark.svg'
 links = [{text='Start', link='getting-started.md?a=1&b=2#two'}]
 )";
-        write_file(root / "theme.toml", theme);
-        const auto site = build_site_output(root);
-        require(site.has_value(), "could not render home preset");
-        const auto& pages = site->pages.html_by_path;
-        write_file(root / "theme.toml", "layout.profile_position = 'intro'\n" + theme);
-        const auto intro = build_site_output(root);
-        require(intro.has_value(), "could not move the profile to the intro");
-        const auto& moved = intro->pages.html_by_path;
+        const auto pages = render(theme);
+        const auto moved = render("layout.profile_position = 'intro'\n" + theme);
         constexpr std::string_view profile = R"(data-folio="profile")";
-        for (std::string_view path : {"index.html", "page/2.html"})
+        for (const std::string path : {"index.html", "page/2.html"})
         {
-            const auto& html = pages.at(std::string(path));
-            const auto prefix = path == "index.html" ? "./" : "../";
-            const auto canonical = path == "index.html" ? "" : path;
+            const auto& html = pages.at(path);
+            const bool first = path == "index.html";
+            const auto prefix = first ? "./" : "../";
+            const std::string_view canonical = first ? "" : std::string_view(path);
             require(html.contains(std::format(R"(class="hero-cta" href="{}guide/start%20here.html?a=1&amp;b=2#one">快速入门 &lt;&amp;&gt;</a>)", prefix)),
                     "hero button did not follow the output route");
             require(html.contains(R"(id="rf-articles-title">使用指南 &lt;&amp;&gt;</h2>)") &&
@@ -204,7 +200,7 @@ links = [{text='Start', link='getting-started.md?a=1&b=2#two'}]
                     (preset == "minimal" || html.find("home-sidebar") < html.find(profile)),
                     "the default profile must follow sidebar visibility and position");
 
-            const auto& page = moved.at(std::string(path));
+            const auto& page = moved.at(path);
             const auto at = page.find(profile);
             require(page.find("hero-cta") < at && at < page.find(R"(id="rf-articles")") && at == page.rfind(profile),
                     "expected one profile between the hero and feed");

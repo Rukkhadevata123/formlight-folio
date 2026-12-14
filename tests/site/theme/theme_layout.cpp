@@ -104,7 +104,7 @@ void check_layout(const fs::path& root)
                                "article_list='compact'\ndensity='compact'\n[animation]\nenabled=false");
     for (const auto& [path, html] : hidden.html_by_path)
     {
-        require(html.contains("feed-compact header-static density-compact motion-off") &&
+        require(html.contains("feed-compact header-static density-compact motion-off") && !html.contains("@view-transition") &&
                 !html.contains("data-folio=\"sidebar\"") && !html.contains("data-folio=\"toc\""),
                 "layout missing or hidden controls rendered on " + path);
     }
@@ -122,6 +122,7 @@ void check_layout(const fs::path& root)
     const auto left = render("[layout]\nsidebar='left'\ntoc='hidden'\narticle_list='grid'\n"
                              "density='comfortable'\nheader='fixed'\n[animation]\nduration=0");
     require(left.html_by_path.at("index.html").contains("home-sidebar-left feed-grid header-fixed density-comfortable motion-off") &&
+            !left.html_by_path.at("index.html").contains("@view-transition") &&
             left.html_by_path.at("guide.html").contains("mobile-sidebar") &&
             !left.html_by_path.at("guide.html").contains("mobile-toc"), "wrong left sidebar or zero duration");
     const auto toc = render("[layout]\nsidebar='hidden'\ntoc='right'");
