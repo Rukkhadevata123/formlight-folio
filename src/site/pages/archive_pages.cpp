@@ -15,6 +15,11 @@ constexpr std::string_view year_path = "archives.html";
 constexpr std::string_view category_path = "categories.html";
 constexpr std::string_view tag_path = "tags.html";
 
+std::string category_href(std::string_view from, const ArchiveGroup& group)
+{
+    return relative_href(from, category_path) + "#" + group.id;
+}
+
 std::string group_id(std::string_view prefix, std::string_view name)
 {
     std::string id(prefix);
@@ -59,7 +64,7 @@ HomeSidebar Archives::home_sidebar(std::string_view from) const
         sidebar.starred.push_back({entry->page->title, relative_href(from, entry->page->output_path)});
 
     for (const auto& [name, group] : categories)
-        sidebar.categories.push_back({name, std::to_string(group.articles.size())});
+        sidebar.categories.push_back({name, std::to_string(group.articles.size()), category_href(from, group)});
     if (!uncategorized.empty())
         sidebar.categories.push_back({"未分类", std::to_string(uncategorized.size())});
     return sidebar;
@@ -71,7 +76,7 @@ ArticleTerms Archives::links(const ArticleFrontmatter& page, std::string_view fr
     if (!page.article)
         return terms;
     for (const auto& name : page.categories)
-        terms.categories.push_back({name, relative_href(from, category_path) + "#" + categories.at(name).id});
+        terms.categories.push_back({name, category_href(from, categories.at(name))});
     for (const auto& name : page.tags)
         terms.tags.push_back({name, relative_href(from, tags.at(name).detail_path)});
     return terms;
@@ -106,6 +111,7 @@ ArchiveSection make_section(std::string_view name, std::string id, ArticleList a
     for (const auto* entry : articles)
     {
         const auto& article = *entry->page;
+        section.has_dates = section.has_dates || article.date.has_value();
         section.entries.push_back({relative_href(from, article.output_path),
                                    article.date ? std::format("{:%F}", *article.date) : "",
                                    article.title, article.draft});

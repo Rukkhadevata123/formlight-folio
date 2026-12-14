@@ -99,6 +99,58 @@ links = [{ text = 'Read', link = 'latest.md?q=1#part' }]
     require(!fs::exists(output / "page/2.html") && !fs::exists(output / "page/3.html"), "stale pagination files survived");
 }
 
+std::string_view sidebar_categories(std::string_view html)
+{
+    const auto start = html.find(R"(<ul class="side-cat-chips">)");
+    const auto end = html.find("</ul>", start);
+    require(start != html.npos && end != html.npos, "missing home category list");
+    return html.substr(start, end - start);
+}
+
+void check_sidebar_categories(const fs::path&)
+{
+    const ArticleSource sources[]{
+        {"a.md", "# No category"},
+        {"b.md", "+++\ncategory = ['开发', 'A & B', '未分类']\n+++"},
+        {"c.md", "+++\ncategory = ['开发', '开发']\n+++"},
+        {"d.md", "+++\ndraft = true\ncategory = ['开发', '隐']\n+++"}
+    };
+    SiteConfig site;
+    site.page_size = 1;
+    constexpr auto uncategorized = R"(<span class="side-cat-static">未分类 <span class="count">1</span></span>)";
+    const auto plain = build_site_pages(std::span{sources}.first(1), {}, site);
+    require(plain && !plain->html_by_path.contains("categories.html"), "empty category index generated");
+    const auto& home = plain->html_by_path.at("index.html");
+    require(sidebar_categories(home).contains(uncategorized) && !home.contains("categories.html"),
+            "uncategorized articles must not link to a missing archive");
+
+    for (bool preview : {false, true})
+    {
+        const auto pages = build_site_pages(sources, {.include_drafts = preview}, site);
+        require(pages && pages->diagnostics.empty(), "could not build category links");
+        const auto& archive = pages->html_by_path.at("categories.html");
+        for (const auto& [path, prefix] : {std::pair{"index.html", "./"}, {"page/2.html", "../"}})
+        {
+            const auto list = sidebar_categories(pages->html_by_path.at(path));
+            const auto check = [&](std::string_view id, std::string_view label, int count) {
+                const auto link = std::format(R"(<a href="{}categories.html#{}">{} <span class="count">{}</span></a>)",
+                                              prefix, id, label, count);
+                require(list.contains(link), std::format("missing sidebar link on {}: {}", path, link));
+                require(archive.contains(std::format(R"(id="{}">{} <span class="count">{} 篇</span>)", id, label, count)),
+                        "sidebar count or anchor differs from category heading");
+            };
+            check("category-4120262042", "A &amp; B", 1);
+            check("category-e5bc80e58f91", "开发", preview ? 3 : 2);
+            check("category-e69caae58886e7b1bb", "未分类", 1);
+            require(list.contains(uncategorized), "an explicit category captured the uncategorized count");
+            if (preview)
+                check("category-e99a90", "隐", 1);
+            else
+                require(!list.contains("隐"), "draft-only category leaked into the public sidebar");
+        }
+    }
+}
+
 void check_presets(const fs::path& root)
 {
     fs::create_directory(root / "content");
@@ -174,5 +226,5 @@ links = [{text='Start', link='getting-started.md?a=1&b=2#two'}]
 
 int main()
 {
-    return site_test::run_site_tests({check_listing, check_presets});
+    return site_test::run_site_tests({check_listing, check_presets, check_sidebar_categories});
 }

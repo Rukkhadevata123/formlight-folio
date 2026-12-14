@@ -24,7 +24,12 @@
         <ul class="side-cat-chips">
             @for (const auto& group : post.categories)
             <li>
+                @if (!group.href.empty())
+                <a href="@(group.href)">@(group.name) <span class="count">@(group.count)</span></a>
+                @endif
+                @if (group.href.empty())
                 <span class="side-cat-static">@(group.name) <span class="count">@(group.count)</span></span>
+                @endif
             </li>
             @endfor
         </ul>

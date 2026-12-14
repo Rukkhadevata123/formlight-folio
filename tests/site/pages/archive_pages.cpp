@@ -52,13 +52,16 @@ void check_browsing(const fs::path& root)
                               "id=\"year-0007\">0007 年", "1 篇", "0007-12-31", "./early.html",
                               "id=\"undated\">未注明日期", "1 篇", "./two.html"});
     require(!years.contains("year-2026") && !years.contains("year-2030"), "draft or ordinary page entered year archive");
+    require(!years.contains("archive-date"), "the undated year group repeated its heading on each row");
     const auto& categories = pages.at("categories.html");
     contains_in_order(categories, {"分类索引", ">A &amp; B ", ">开发 ", "id=\"category-e5bc80e58f91\"",
-                                   "2 篇", "./posts/deep/one.html", "未注明日期", "./two.html"});
+                                   "2 篇", R"(<time datetime="2025-10-02">2025-10-02</time>)",
+                                   "./posts/deep/one.html", "未注明日期", "./two.html"});
     require(!categories.contains(">隐 "), "draft or ordinary page leaked into the category index");
     const auto& tags = pages.at("tags.html");
     contains_in_order(tags, {"./archives.html", home_tag, ">C++ ", ">c++ ", ">😀 ", ">\uE000 ", "id=\"tag-432b2b\"", "2 篇",
-                             "./posts/deep/one.html", "./two.html"});
+                             R"(<time datetime="2025-10-02">2025-10-02</time>)",
+                             "./posts/deep/one.html", "未注明日期", "./two.html"});
     require(!tags.contains(">Other "), "ordinary page leaked into the tag index");
     const auto& detail = pages.at(std::string(cpp_tag));
     for (const auto* index : {&years, &categories, &tags})
@@ -90,9 +93,29 @@ void check_browsing(const fs::path& root)
     require(!conflict && std::get<std::string>(conflict.error()).contains("static/tags/") &&
             !fs::exists(output / cpp_tag), "generated detail overwrote a static file");
 }
+
+void check_undated(const fs::path&)
+{
+    const ArticleSource sources[]{
+        {"a.md", "+++\ncategory=['手册']\ntags=['C++']\n+++"},
+        {"b.md", "+++\ncategory=['手册']\ntags=['C++']\ndraft=true\n+++"}
+    };
+    const auto pages = build_site_pages(sources, {.include_drafts = true});
+    require(pages.has_value(), "could not render undated archive groups");
+    for (const auto* path : {"archives.html", "categories.html", "tags.html"})
+    {
+        const std::string_view html = pages->html_by_path.at(path);
+        const auto start = html.find(R"(<ul class="archive-entries">)");
+        require(start != html.npos, std::format("missing entries on {}", path));
+        const auto entries = html.substr(start);
+        require(!entries.contains("<time") && !entries.contains("未注明日期") && !entries.contains("archive-date"),
+                std::format("unexpected date column on {}", path));
+        contains_in_order(entries, {"./a.html", "./b.html", "草稿"});
+    }
+}
 }
 
 int main()
 {
-    return site_test::run_site_tests({check_browsing});
+    return site_test::run_site_tests({check_browsing, check_undated});
 }

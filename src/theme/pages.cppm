@@ -182,6 +182,7 @@ export struct SidebarCategory
 {
     std::string_view name;
     std::string count;
+    std::string href{};
 };
 
 export struct HomeSidebar
@@ -218,6 +219,7 @@ export struct ArchiveSection
     std::string name, id;
     std::string href, detail_href, count;
     std::string_view heading_suffix{};
+    bool has_dates{};
     std::vector<ArchiveEntry> entries;
 };
 

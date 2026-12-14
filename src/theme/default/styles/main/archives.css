@@ -60,11 +60,21 @@
 }
 .archive-group > h2 {
     display: flex;
+    width: fit-content;
     gap: .65rem;
     align-items: center;
     margin: 0 0 1rem;
     font-size: 1.2rem;
     flex-wrap: wrap;
+    scroll-margin-top: calc(var(--rail-top) + var(--panel-inset, 1.5rem) + 2px);
+}
+.archive-group > h2:target {
+    color: var(--md-primary);
+}
+.archive-group > h2:focus-visible {
+    border-radius: var(--shape-xs);
+    outline: 2px solid var(--md-primary);
+    outline-offset: .35rem;
 }
 .archive-group > h2 > a {
     color: var(--md-on-surface);
@@ -88,11 +98,16 @@
 .archive-entries li {
     position: relative;
     display: grid;
-    grid-template-columns: 6.2rem minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: .5rem 1rem;
     align-items: center;
     padding: var(--entry-padding, .68rem .85rem);
     border-radius: var(--shape-sm);
+}
+@media (width >= 480px) {
+    .archive-entries:has(time) li {
+        grid-template-columns: 6.2rem minmax(0, 1fr) auto;
+    }
 }
 .archive-entries li:hover, .archive-entries li:focus-within {
     background: var(--md-surface-container);

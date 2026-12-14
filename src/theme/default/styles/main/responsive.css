@@ -208,7 +208,7 @@
     }
 }
 
-@media (max-width: 479px) {
+@media (width < 480px) {
     .custom-size .header-inner {
         gap: .5rem;
     }
@@ -222,7 +222,6 @@
         padding-inline: .7rem;
     }
     .archive-entries li {
-        grid-template-columns: minmax(0, 1fr) auto;
         gap: .25rem .5rem;
     }
     .archive-entries :is(time, .archive-date) {
