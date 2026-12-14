@@ -148,6 +148,8 @@
                             if (revision !== themeRevision) break;
                             // Mermaid's strict renderer sanitizes its SVG; the source stays in the code block.
                             diagram.viewport.innerHTML = svg;
+                            const width = diagram.viewport.querySelector('svg')?.viewBox.baseVal.width;
+                            diagram.viewport.style.setProperty('--diagram-width', width ? width + 'px' : '');
                             diagram.viewport.style.backgroundColor = options.themeVariables.background;
                             diagram.viewport.hidden = false;
                             diagram.status.hidden = true;

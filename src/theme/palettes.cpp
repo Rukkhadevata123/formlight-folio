@@ -9,8 +9,8 @@ std::span<const Palette> builtin_palettes()
     static const Palette palettes[]{
         {"atri", "晴空蓝", 256, 0.165, 350, 0x5472E4},
         {"yoimiya", "绯霞红", 26, 0.175, 72, 0xE05D3E},
-        {"forest", "森林松绿", 158, 0.125, 230, 0x2E8B67},
-        {"gentoo", "紫罗兰", 292, 0.155, 185, 0x8E5CE6},
+        {"forest", "松林绿", 158, 0.125, 230, 0x2E8B67},
+        {"gentoo", "鸢尾紫", 292, 0.155, 185, 0x8E5CE6},
     };
     return palettes;
 }

@@ -27,12 +27,19 @@
     color-scheme: light;
     --font-body-fallback: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
     --font-heading-fallback: var(--font-body);
-    --font-mono-fallback: "GoogleSansCode", "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --font-mono-fallback: "GoogleSansCode", "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, "Microsoft YaHei UI", monospace;
 
     /* Defaults from the built-in theme schema */
 @theme_defaults@
-    /* Shared layout and motion */
-    --header-height: 76px;
+    /* Flow reserves the header box. Sticky offsets also account for the inset. */
+    --header-size: 56px;
+    --header-inset: 12px;
+    --header-height: calc(var(--header-size) + var(--header-inset));
+    --layout-gap: 1.5rem;
+    --page-gap: max(var(--layout-gap), var(--header-inset) + .5rem);
+    --rail-top: calc(var(--header-size) + var(--page-gap));
+    --back-to-top-size: 52px;
+    --back-to-top-inset: 1.5rem;
     --gutter: 1.5rem;
     --ctrl-h: 38px;
     --ease-md: cubic-bezier(0.2, 0, 0, 1);
@@ -71,6 +78,11 @@
     --elev-1: 0 1px 2px oklch(0.2 0.03 var(--seed-h) / 0.06), 0 2px 8px oklch(0.2 0.03 var(--seed-h) / 0.05);
     --elev-2: 0 2px 6px oklch(0.2 0.03 var(--seed-h) / 0.07), 0 10px 26px oklch(0.2 0.03 var(--seed-h) / 0.08);
     --elev-3: 0 10px 32px oklch(0.15 0.03 var(--seed-h) / 0.16), 0 2px 8px oklch(0.15 0.03 var(--seed-h) / 0.08);
+
+    /* Resolve these on the root so palette and dark-mode overrides participate. */
+    --panel-edge: color-mix(in oklab, var(--md-outline-variant), var(--md-primary) 23%);
+    --inner-edge: color-mix(in oklab, var(--md-outline-variant), var(--md-surface-lowest) 25%);
+    --side-surface: color-mix(in oklab, var(--md-surface), var(--md-surface-lowest) 64%);
 
     /* Code blocks */
     --code-background: oklch(0.19 0.022 var(--seed-h));

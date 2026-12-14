@@ -68,26 +68,11 @@
     .reading-list > .browse-links {
         margin-top: 1.5rem;
     }
-    .layout-minimal .article-surface,
-    .layout-minimal:not(.feed-cards, .feed-grid, .feed-compact) .post-card {
-        background: transparent;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
-        padding-inline: 0;
-        transform: none;
-    }
-    .layout-minimal:not(.feed-cards, .feed-grid, .feed-compact) .post-card {
-        border-top: 1px solid var(--md-outline-variant);
-    }
 }
 
 @media screen and (width <= 820px) {
     :root.layout-docs {
         --ctrl-h: 34px;
-    }
-    :root.layout-docs.header-fixed:has(.mobile-navigation) {
-        --header-height: 72px;
     }
     .layout-docs .header-inner {
         position: relative;
@@ -123,7 +108,7 @@
         padding-inline: 8px;
         font-size: .78rem;
         background: var(--md-surface-container);
-        border-radius: var(--shape-full);
+        border-radius: var(--shape-sm);
     }
     .layout-docs .mobile-navigation nav {
         position: absolute;
@@ -131,7 +116,7 @@
         max-height: 60svh;
         overflow: auto;
         background: var(--md-surface-lowest);
-        border: 1px solid var(--md-outline-variant);
+        border: 2px solid var(--panel-edge);
         border-radius: var(--shape-md);
         box-shadow: var(--elev-2);
     }

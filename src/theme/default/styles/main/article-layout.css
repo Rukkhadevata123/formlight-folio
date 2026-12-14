@@ -1,12 +1,9 @@
-/* =========================================================
-   Article Page — Aligned to --content-max & Unified Baseline!
-   ========================================================= */
 .article-grid {
-    --reading-offset: calc(var(--header-height) + 1.25rem);
+    --reading-offset: calc(var(--header-height) + var(--toc-height, 0px) + 1.25rem);
     display: grid;
     /* Empty fallbacks remove a missing track and its gap at any breakpoint. */
     grid-template-columns: var(--sidebar-track,) minmax(0, 1fr) var(--toc-track,);
-    gap: var(--layout-gap, 1.5rem);
+    gap: calc(.75 * var(--layout-gap));
     align-items: start;
 }
 .reverse-rails .article-grid {
@@ -25,10 +22,10 @@
 }
 @media (width >= 1120px) {
     .article-grid:not(.without-sidebar) {
-        --sidebar-track: clamp(168px, 50% - 240px, 280px);
+        --sidebar-track: clamp(168px, 50% - 240px, 244px);
     }
     .article-grid:not(.without-toc) {
-        --toc-track: clamp(150px, 50% - 260px, 236px);
+        --toc-track: clamp(150px, 50% - 260px, 224px);
     }
 }
 .article-grid.without-sidebar {
@@ -37,39 +34,45 @@
 .article-grid.without-sidebar.without-toc {
     max-width: calc(min(860px, var(--content-max)) + var(--gutter) * 2);
 }
+/* Reserve the button's footprint before it fades in, only on the right. */
+.article-page:has(+ .back-to-top:not([hidden])) {
+    --button-clearance: calc(var(--back-to-top-inset) + var(--back-to-top-size));
+}
+:root:not(.reverse-rails) .page-toc, .reverse-rails .site-sidebar {
+    --rail-clearance: var(--button-clearance, 0px);
+}
 .site-sidebar, .page-toc {
     min-width: 0;
-    max-height: calc(100svh - var(--header-height) - 2.5rem);
+    max-height: calc(100svh - var(--rail-top) - 1rem - var(--rail-clearance, 0px));
+    padding: 0 .55rem .6rem;
     overflow: auto;
     font-size: .83rem;
     scrollbar-width: thin;
     scrollbar-color: var(--md-outline-variant) transparent;
     overscroll-behavior: contain;
 }
-.site-sidebar {
-    padding: 1.25rem .75rem;
-}
 .site-sidebar h2, .page-toc h2 {
     display: flex;
     align-items: center;
-    height: 36px;
-    font-size: .8rem;
+    min-height: 2.9rem;
+    font-size: .89rem;
     font-weight: 700;
-    letter-spacing: .04em;
-    color: var(--md-on-surface-variant);
-    margin: 0 0 .4rem .6rem;
+    letter-spacing: .02em;
+    margin: 0 -.55rem .55rem;
+    padding-inline: 1.05rem;
+    border-bottom: 1px solid var(--inner-edge);
 }
 .page-toc {
-    overflow: visible;
-    padding-top: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 .page-toc nav {
-    max-height: calc(100svh - var(--header-height) - 6rem);
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--md-outline-variant) transparent;
-    padding-block: 2px;
+    padding-block: .25rem;
 }
 
 .sidebar-navigation {
@@ -167,7 +170,6 @@
     font-weight: 600;
 }
 
-/* Elevated Unified Article Sheet (Never transparent on desktop!) */
 .article-surface {
     min-width: 0;
     padding: var(--article-padding, 1.25rem 2.5rem 2.5rem);
@@ -187,7 +189,7 @@
     gap: .38rem;
     height: 36px;
     padding: 0 .9rem;
-    border-radius: var(--shape-full);
+    border-radius: var(--shape-sm);
     background: var(--md-surface-container);
     color: var(--md-on-surface-variant);
     font-size: .82rem;
@@ -207,9 +209,9 @@
     margin: .35rem 0;
 }
 .article-header {
-    padding-bottom: 1.5rem;
-    border-bottom: 1px solid var(--md-outline-variant);
-    margin-bottom: 1.8rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--inner-edge);
+    margin-bottom: 1.45rem;
 }
 .article-header h1 {
     margin: 0 0 .85rem;

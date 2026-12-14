@@ -80,9 +80,9 @@
     const header = document.querySelector('.site-header');
     const pinnedHeader = header && !root.classList.contains('header-static');
     if (pinnedHeader) {
-        new ResizeObserver(() => {
-            root.style.setProperty('--header-height', (header.offsetHeight + 16) + 'px');
-        }).observe(header);
+        new ResizeObserver(([entry]) => {
+            root.style.setProperty('--header-size', entry.borderBoxSize[0].blockSize + 'px');
+        }).observe(header, { box: 'border-box' });
     }
 
     // Three-State Color Mode Toggle: system (follow OS) <-> light <-> dark
@@ -315,7 +315,6 @@
 
     const grid = document.querySelector('.article-grid');
     const mobileToc = document.querySelector('.mobile-toc');
-    const summary = mobileToc?.querySelector('summary');
     const currentLabel = mobileToc?.querySelector('.toc-current');
     const desktopToc = document.querySelector('.page-toc nav');
     const linksByHeading = new Map();
@@ -348,9 +347,8 @@
 
     function updateCurrentHeading() {
         scheduled = false;
-        const mobileHeight = summary?.getBoundingClientRect().height || 0;
-        const offset = (pinnedHeader ? header.offsetHeight + 16 : 0) + mobileHeight + 20;
-        grid.style.setProperty('--reading-offset', offset + 'px');
+        // Native fragment scrolling and the current section must use the same threshold.
+        const offset = parseFloat(getComputedStyle(headings[0]).scrollMarginTop);
 
         let current = headings.findLast(heading => heading.getBoundingClientRect().top <= offset + 2) || headings[0];
         // A short final section may never reach the top of the viewport.
@@ -375,10 +373,17 @@
 
     addEventListener('scroll', scheduleHeadingUpdate, { passive: true });
     addEventListener('resize', scheduleHeadingUpdate);
-    const readingObserver = new ResizeObserver(scheduleHeadingUpdate);
+    const readingObserver = new ResizeObserver(entries => {
+        for (const entry of entries) {
+            if (entry.target === mobileToc) {
+                grid.style.setProperty('--toc-height', entry.borderBoxSize[0].blockSize + 'px');
+            }
+        }
+        scheduleHeadingUpdate();
+    });
     if (header) readingObserver.observe(header);
     readingObserver.observe(articleBody);
-    if (summary) readingObserver.observe(summary);
+    if (mobileToc) readingObserver.observe(mobileToc, { box: 'border-box' });
     updateCurrentHeading();
 
     mobileToc?.addEventListener('toggle', () => {
@@ -388,7 +393,7 @@
         if (event.key !== 'Escape' || !mobileToc.open) return;
         event.preventDefault();
         mobileToc.open = false;
-        summary.focus({ preventScroll: true });
+        mobileToc.querySelector('summary').focus({ preventScroll: true });
     });
     document.addEventListener('click', event => {
         if (mobileToc?.open && !mobileToc.contains(event.target)) mobileToc.open = false;

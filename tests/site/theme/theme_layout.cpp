@@ -48,6 +48,29 @@ duration = 2000
     error_at(root, "[shape]\nextra_large = 101", 2, 15, "at most 100", "theme.toml");
 }
 
+void check_frames(const fs::path& root)
+{
+    const ArticleSource sources[]{{"guide.md", "+++\ntags=['note']\n+++\n# Title\n\n## Section"}};
+    const auto check = [&](std::string_view config, std::string_view expected) {
+        const auto pages = render_theme(root, config, sources);
+        require(!pages.theme_stylesheet, "frame selection should reuse the built-in stylesheet");
+        for (const auto& [path, html] : pages.html_by_path)
+        {
+            const auto end = html.find('>', html.find("<html "));
+            const auto tag = std::string_view(html).substr(0, end);
+            require(tag.contains(expected) && tag.find("frame-") == tag.rfind("frame-"),
+                    std::format("expected {} on {}", expected, path));
+        }
+    };
+    check("", "frame-raised");
+    check("layout.preset='docs'", "frame-outlined");
+    check("layout.preset='minimal'", "frame-flat");
+    check("layout.preset='docs'\nappearance.frame='raised'", "frame-raised");
+    check("layout.preset='minimal'\nappearance.frame='outlined'", "frame-outlined");
+    check("appearance.frame='flat'\nlayout.article_list='cards'", "frame-flat");
+    error_at(root, "[appearance]\nframe = 'glass'", 2, 9, "appearance.frame", "theme.toml");
+}
+
 void check_layout(const fs::path& root)
 {
     const ArticleSource sources[]{
@@ -101,5 +124,5 @@ void check_layout(const fs::path& root)
 
 int main()
 {
-    return site_test::run_site_tests({check_typography, check_layout});
+    return site_test::run_site_tests({check_typography, check_layout, check_frames});
 }

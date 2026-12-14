@@ -23,7 +23,7 @@
     height: 42px;
     margin: 1rem 0 1.25rem;
     padding: 0 1.5rem;
-    border-radius: var(--shape-full);
+    border-radius: var(--shape-sm);
     background: var(--md-primary);
     color: var(--md-on-primary);
     font-weight: 600;

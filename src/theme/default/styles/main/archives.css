@@ -55,7 +55,7 @@
     border-radius: var(--shape-lg);
 }
 .archive-group {
-    margin-top: var(--layout-gap, 1.5rem);
+    margin-top: var(--layout-gap);
     padding: var(--panel-inset, 1.5rem 1.75rem);
 }
 .archive-group > h2 {

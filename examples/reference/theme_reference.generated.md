@@ -14,6 +14,7 @@
 | 字段 | 类型 | 基础值 | 取值 | 单位 | CSS 变量 | 用途 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `appearance.default_palette` | 字符串 | `"atri"` | 英文字母开头的 ID | — | — | 默认配色 ID |
+| `appearance.frame` | 枚举 | `"raised"` | flat / outlined / raised | — | — | 面板风格。省略时 blog 使用轻投影，docs 使用描边，minimal 使用平面分隔 |
 | `appearance.mode` | 枚举 | `"system"` | system / light / dark | — | — | 没有访客偏好时的明暗模式 |
 | `appearance.show_palette_picker` | 布尔值 | `true` | true / false | — | — | 允许访客选择并恢复主题色 |
 
@@ -44,11 +45,11 @@
 
 | 字段 | 类型 | 基础值 | 取值 | 单位 | CSS 变量 | 用途 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `shape.extra_large` | 整数 | `28` | 0–100 | px | `--shape-xl` | 首页横幅的圆角 |
-| `shape.extra_small` | 整数 | `8` | 0–100 | px | `--shape-xs` | 图片和图表的小圆角 |
-| `shape.large` | 整数 | `24` | 0–100 | px | `--shape-lg` | 文章卡片和归档面板的圆角 |
-| `shape.medium` | 整数 | `16` | 0–100 | px | `--shape-md` | 正文提示框等容器的圆角 |
-| `shape.small` | 整数 | `12` | 0–100 | px | `--shape-sm` | 导航项等小组件的圆角 |
+| `shape.extra_large` | 整数 | `20` | 0–100 | px | `--shape-xl` | 首页横幅的圆角 |
+| `shape.extra_small` | 整数 | `6` | 0–100 | px | `--shape-xs` | 图片和图表的小圆角 |
+| `shape.large` | 整数 | `16` | 0–100 | px | `--shape-lg` | 文章卡片和归档面板的圆角 |
+| `shape.medium` | 整数 | `12` | 0–100 | px | `--shape-md` | 正文提示框等容器的圆角 |
+| `shape.small` | 整数 | `8` | 0–100 | px | `--shape-sm` | 导航项等小组件的圆角 |
 
 ## [typography]
 

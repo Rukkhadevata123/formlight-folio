@@ -30,7 +30,7 @@ Add-Content -LiteralPath "$site/folio.toml" -Value "`n[theme]`nname = 'mist'"
 
 ## 覆盖、切换和更新
 
-站点自己的修改保存在根目录的 `theme.toml`。例如希望保留青岚的插画和配色，改用单列文章并恢复默认大圆角，可以写入以下内容。
+站点自己的修改保存在根目录的 `theme.toml`。例如希望保留青岚的插画和配色，改用单列文章并将卡片圆角放大到 24 像素，可以写入以下内容。
 
 ```toml
 [layout]

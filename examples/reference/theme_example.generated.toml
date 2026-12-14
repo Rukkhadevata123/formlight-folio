@@ -7,6 +7,7 @@ enabled = true
 
 [appearance]
 default_palette = "atri"
+frame = "raised"
 mode = "system"
 show_palette_picker = true
 
@@ -28,11 +29,11 @@ sidebar = "left"
 toc = "right"
 
 [shape]
-extra_large = 28
-extra_small = 8
-large = 24
-medium = 16
-small = 12
+extra_large = 20
+extra_small = 6
+large = 16
+medium = 12
+small = 8
 
 [typography]
 # body_font = "字体族名"

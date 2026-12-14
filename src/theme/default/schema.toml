@@ -23,6 +23,12 @@ type = "identifier"
 default = "atri"
 description = "默认配色 ID"
 
+[appearance.frame]
+type = "enum"
+values = ["flat", "outlined", "raised"]
+default = "raised"
+description = "面板风格。省略时 blog 使用轻投影，docs 使用描边，minimal 使用平面分隔"
+
 [appearance.show_palette_picker]
 type = "boolean"
 default = true
@@ -75,7 +81,7 @@ description = "列表和面板的间距"
 
 [shape.extra_small]
 type = "integer"
-default = 8
+default = 6
 min = 0
 max = 100
 css_variable = "--shape-xs"
@@ -84,7 +90,7 @@ description = "图片和图表的小圆角"
 
 [shape.small]
 type = "integer"
-default = 12
+default = 8
 min = 0
 max = 100
 css_variable = "--shape-sm"
@@ -93,7 +99,7 @@ description = "导航项等小组件的圆角"
 
 [shape.medium]
 type = "integer"
-default = 16
+default = 12
 min = 0
 max = 100
 css_variable = "--shape-md"
@@ -102,7 +108,7 @@ description = "正文提示框等容器的圆角"
 
 [shape.large]
 type = "integer"
-default = 24
+default = 16
 min = 0
 max = 100
 css_variable = "--shape-lg"
@@ -111,7 +117,7 @@ description = "文章卡片和归档面板的圆角"
 
 [shape.extra_large]
 type = "integer"
-default = 28
+default = 20
 min = 0
 max = 100
 css_variable = "--shape-xl"

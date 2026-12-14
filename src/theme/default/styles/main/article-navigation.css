@@ -1,11 +1,11 @@
-/* Right TOC — MD3 Pill Links */
+/* Desktop and mobile table of contents */
 [data-toc] a {
     display: block;
     font-size: .82rem;
     text-decoration: none;
     color: var(--md-on-surface-variant);
     padding: .4rem .85rem;
-    border-radius: var(--shape-full);
+    border-radius: var(--shape-sm);
     line-height: 1.45;
     opacity: .84;
 }
@@ -19,6 +19,12 @@
 }
 [data-toc] a[aria-current="location"] {
     opacity: 1;
+}
+.sidebar-navigation a[aria-current="page"], [data-toc] a[aria-current="location"] {
+    box-shadow: inset 3px 0 var(--md-primary);
+}
+:is(.sidebar-navigation, [data-toc]) :is(a, summary):focus-visible {
+    outline-offset: -2px;
 }
 .mobile-sidebar, .mobile-toc {
     display: none;

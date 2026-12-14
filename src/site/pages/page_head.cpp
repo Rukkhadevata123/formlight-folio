@@ -39,6 +39,22 @@ PageStyle::PageStyle(const ThemeOptions& options)
         add("layout-docs");
     if (minimal)
         add("layout-minimal");
+    using Frame = ThemeOptions::AppearanceOptions::Frame;
+    auto frame = options.appearance.frame.value;
+    if (!options.appearance.frame.specified)
+    {
+        if (docs)
+            frame = Frame::value_outlined;
+        if (minimal)
+            frame = Frame::value_flat;
+    }
+    switch (frame)
+    {
+    case Frame::value_flat: add("frame-flat"); break;
+    case Frame::value_outlined: add("frame-outlined"); break;
+    case Frame::value_raised: add("frame-raised"); break;
+    }
+
     // One explicit position moves the other article rail to the opposite side.
     if (layout.sidebar.value == Layout::Sidebar::value_right || layout.toc.value == Layout::Toc::value_left)
         add("reverse-rails");

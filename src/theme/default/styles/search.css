@@ -8,8 +8,8 @@
     overscroll-behavior: contain;
     color: var(--md-on-surface);
     background: var(--md-surface-lowest);
-    border: 1px solid var(--md-outline-variant);
-    border-radius: var(--shape-xl);
+    border: 2px solid var(--panel-edge);
+    border-radius: var(--shape-lg);
     box-shadow: var(--elev-3);
 }
 .search-dialog[open] {
@@ -38,7 +38,7 @@
 .search-close-btn {
     height: 30px;
     padding: 0 .7rem;
-    border-radius: var(--shape-full);
+    border-radius: var(--shape-sm);
     background: var(--md-surface-container);
     color: var(--md-on-surface-variant);
     font-family: var(--font-mono);
@@ -54,9 +54,9 @@
     align-items: center;
     gap: .6rem;
     padding: .35rem .35rem .35rem .95rem;
-    border-radius: var(--shape-full);
+    border-radius: var(--shape-md);
     background: var(--md-surface-container);
-    border: 1px solid var(--md-outline-variant);
+    border: 2px solid var(--md-outline-variant);
 }
 .search-input-row:focus-within {
     border-color: var(--md-primary);
@@ -80,7 +80,7 @@
     flex-shrink: 0;
     height: 36px;
     padding: 0 1.05rem;
-    border-radius: var(--shape-full);
+    border-radius: var(--shape-sm);
     background: var(--md-primary);
     color: var(--md-on-primary);
     font-size: .84rem;

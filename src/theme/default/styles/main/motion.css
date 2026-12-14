@@ -40,10 +40,9 @@
             animation: rf-fade-out var(--duration-close) ease-in forwards;
         }
         @media (hover: hover) and (pointer: fine) {
-            .post-card:hover {
+            .frame-raised .post-card:hover {
                 transform: translateY(-2px);
-                box-shadow: var(--elev-3);
-                border-color: color-mix(in srgb, var(--md-primary) 38%, transparent);
+                box-shadow: var(--elev-2);
             }
         }
     }

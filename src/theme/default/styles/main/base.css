@@ -28,11 +28,11 @@ main {
     margin: 0 auto;
 }
 .home-content, .article-grid, .archive-shell {
-    padding: var(--layout-gap, 1.5rem) var(--gutter) 4rem;
+    padding: var(--page-gap) var(--gutter) 4rem;
 }
 .home-sidebar, .site-sidebar, .page-toc {
     position: sticky;
-    top: calc(var(--header-height) + 1rem);
+    top: var(--rail-top);
 }
 [hidden] {
     display: none !important;
@@ -63,11 +63,11 @@ button {
     color: var(--md-on-surface);
     background: var(--md-surface-container);
     border: 1px solid transparent;
-    border-radius: var(--shape-full);
+    border-radius: var(--shape-sm);
     padding: .38rem .9rem;
 }
 a:focus-visible, button:focus-visible, summary:focus-visible {
-    outline: 2.5px solid var(--md-primary);
+    outline: 2px solid var(--md-primary);
     outline-offset: 2px;
 }
 img {

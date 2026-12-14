@@ -117,7 +117,7 @@ enabled = false
 
 `[typography]` 下的 `body_font`、`heading_font`、`code_font` 各接受一个字体族名，分别优先用于正文、标题和等宽文本。名称支持中文、空格、引号和反斜杠。程序会去掉首尾空白，再以 CSS 字符串形式转义。请省略不需要的字段。空名称、控制字符、逗号、分号、花括号、圆括号和尖括号会触发配置错误。
 
-如果字体未安装、文件加载失败或缺少某个字形，正文回退到内置系统字体，标题回退到正文。等宽文本依次回退到 `GoogleSansCode`、`Cascadia Code`、`JetBrains Mono`、`ui-monospace`、`Consolas`、`monospace`。字体名本身不会触发网络下载。
+如果字体未安装、文件加载失败或缺少某个字形，正文回退到内置系统字体，标题回退到正文。等宽文本依次回退到 `GoogleSansCode`、`Cascadia Code`、`JetBrains Mono`、`ui-monospace`、`Consolas`、`Microsoft YaHei UI`、`monospace`。在 Windows 上，微软雅黑可补齐等宽字体缺少的中文字形。字体名本身不会触发网络下载。
 
 自带字体时，将有权分发的字体放到 `static/fonts/reading.woff2`，在 `static/styles/fonts.css` 中声明字体。这里的相对路径从样式表所在目录起算。
 
@@ -155,9 +155,26 @@ body_font = "阅读宋体"
 
 文章页两栏都显示且只指定一栏位置时，另一栏自动放到对侧。若明确将两栏设在同一侧，构建会标出后写的值。隐藏一栏会同时省略它的桌面和移动端标记。屏宽小于 1120px 时侧栏折叠，小于 960px 时目录折叠，首页资料栏移至文章列表下方。
 
+### 面板与边框
+
+从 2.1.0 起，可在 `theme.toml` 的 `[appearance]` 中设置 `frame`。例如，保留博客的文章顺序和侧栏位置，给卡片与阅读页加上描边。
+
+```toml
+[appearance]
+frame = "outlined"
+```
+
+| `frame` | 外观 | 默认使用的布局 |
+| --- | --- | --- |
+| `flat` | 正文融入页面，列表用分隔线区分条目 | `minimal` |
+| `outlined` | 正文与卡片用 2px 描边，两侧导航的边框较淡 | `docs` |
+| `raised` | 面板有浅描边与短投影，连续列表减轻投影 | `blog` |
+
+省略 `frame` 时先继承样式包的设置。站点和包都省略时，按最终选定的布局取上表默认值。更换边框不影响配色、列数和目录位置。宽度小于 720px 时正文让出外框空间，代码、表格和图表仍有独立边界。
+
 ### 圆角和动效
 
-`[shape]` 支持 `extra_small`、`small`、`medium`、`large`、`extra_large`，依次默认为 8、12、16、24、28 像素。每项接受 0–100 的整数。胶囊按钮和圆形头像保留自身形状。
+`[shape]` 支持 `extra_small`、`small`、`medium`、`large`、`extra_large`，依次默认为 6、8、12、16、20 像素。每项接受 0–100 的整数。头像和配色圆点保留圆形。
 
 `[animation]` 默认开启内置动效，省略 `duration` 时沿用各组件原本的时长。显式填写 `duration` 可把过渡、弹窗和分页动画统一为 0–2000 毫秒的整数。`enabled = false` 或 `duration = 0` 都会关闭内置动效和平滑滚动。系统选择减少动态效果时始终优先。平滑滚动的具体时长由浏览器决定。
 
@@ -190,7 +207,7 @@ tertiary_hue = 280
 | `hue`、`tertiary_hue` | 主色相和第三色相，取 0 到 360 度的有限数，包含端点 |
 | `chroma` | 浅色主色和菜单色块使用的色度，取 0 到 0.4 的有限数，包含端点。深色主色沿用内置色度 |
 
-内置顺序为 `atri`（晴空蓝）、`yoimiya`（绯霞红）、`forest`（森林松绿）、`gentoo`（紫罗兰）。使用内置 ID 可以替换该项并保留其位置，新 ID 按声明顺序追加。
+内置顺序为 `atri`（晴空蓝）、`yoimiya`（绯霞红）、`forest`（松林绿）、`gentoo`（鸢尾紫）。使用内置 ID 可以替换该项并保留其位置，新 ID 按声明顺序追加。
 
 ### 首次访问和偏好恢复
 
@@ -266,7 +283,7 @@ style = "journal"
 | `--font-body`、`--font-heading` | 正文字体栈优先苹方、冬青黑体和微软雅黑 UI，标题默认跟随正文 |
 | `--font-mono` | 等宽字体栈，优先使用本机 GoogleSansCode，回退到 Cascadia Code 等字体 |
 | `--content-max`、`--gutter` | 内容最大宽度 `1380px`，两侧各留 `1.5rem`，可使用 CSS 长度 |
-| `--shape-xs`、`--shape-sm`、`--shape-md`、`--shape-lg`、`--shape-xl`、`--shape-full` | 圆角半径依次为 `8px`、`12px`、`16px`、`24px`、`28px`、`9999px` |
+| `--shape-xs`、`--shape-sm`、`--shape-md`、`--shape-lg`、`--shape-xl`、`--shape-full` | 圆角半径依次为 `6px`、`8px`、`12px`、`16px`、`20px`、`9999px` |
 | `--seed-h`、`--seed-c`、`--tert-h` | 默认配色 `atri` 的主色相、色度和第三色相分别为 `256`、`0.165`、`350`。色相以度计，色度无单位 |
 | `--md-primary`、`--md-tertiary`、`--md-on-surface` | 强调色、辅助强调色和正文颜色。随配色和明暗模式变化，默认公式见[浅色](../../src/theme/default/styles/main/tokens.css.in)和[深色](../../src/theme/default/styles/main/dark.css.inc) |
 

@@ -36,6 +36,7 @@ void check_selection(const fs::path& root)
 
 void check_merge(const fs::path& root)
 {
+    using Frame = ThemeOptions::AppearanceOptions::Frame;
     fs::create_directories(root / "themes/sea-2");
     write_config(root, selection);
     write_config(root, R"(
@@ -46,6 +47,7 @@ features.search = false
 typography.code_font = "Mono"
 shape.medium = 0
 appearance.default_palette = "coast"
+appearance.frame = "flat"
 brand = {text="Sea", image="mark.svg"}
 hero = {title="Welcome", full_screen=true, button={text="Read", link="a.md"}}
 profile = {name="Writer", bio="From pack", links=[{text="Home",link="/"}]}
@@ -61,7 +63,8 @@ footer = " "
 sidebar = []
 layout = {max_width=1380, article_list="list"}
 features.search = true
-shape.medium = 16
+shape.medium = 12
+appearance.frame = "raised"
 brand.image = "site.svg"
 hero = {full_screen=false, button={text="Go"}}
 profile = {bio="New", links=[]}
@@ -83,7 +86,8 @@ tertiary_hue=250
     const auto& theme = site->theme;
     const auto& options = theme.options;
     require(options.layout.max_width.specified && options.layout.max_width.value == 1380 &&
-            options.features.search.value && options.shape.medium.value == 16 && options.layout.article_list.specified &&
+            options.features.search.value && options.shape.medium.value == 12 && options.layout.article_list.specified &&
+            options.appearance.frame.specified && options.appearance.frame.value == Frame::value_raised &&
             theme_css(options) == ":root {\n    --font-mono: \"Mono\", var(--font-mono-fallback);\n}\n",
             "generated options lost inherited fields or explicit defaults");
     require(!theme.footer && theme.sidebar.empty() && theme.brand.text == "Sea" && theme.brand.image == "site.svg" &&
@@ -96,7 +100,8 @@ tertiary_hue=250
     require(!build_site_pages({}, {}, *site), "a memory-only build silently omitted pack assets");
     write_config(root, "appearance.default_palette = 'sky'", "theme.toml");
     const auto inherited = load_site_config(root);
-    require(inherited && inherited->theme.brand.image == "assets/themes/sea-2/mark.svg" &&
+    require(inherited && inherited->theme.options.appearance.frame.value == Frame::value_flat &&
+            inherited->theme.brand.image == "assets/themes/sea-2/mark.svg" &&
             inherited->theme.palettes.size() == 1 && inherited->theme.palettes.front().name == "Sky",
             "site did not inherit pack resources and palette");
 }

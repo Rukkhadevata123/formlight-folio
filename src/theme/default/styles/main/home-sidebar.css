@@ -33,7 +33,7 @@
     display: inline-block;
     margin: .35rem 0 .45rem;
     padding: .15rem .7rem;
-    border-radius: var(--shape-full);
+    border-radius: var(--shape-xs);
     background: var(--md-primary-container);
     color: var(--md-on-primary-container);
     font-family: var(--font-mono);
@@ -55,7 +55,7 @@
     display: inline-flex;
     align-items: center;
     padding: .32rem .75rem;
-    border-radius: var(--shape-full);
+    border-radius: var(--shape-sm);
     background: var(--md-surface-container);
     color: var(--md-on-surface-variant);
     font-size: .78rem;
@@ -121,7 +121,7 @@
     align-items: center;
     gap: .4rem;
     padding: .25rem .68rem;
-    border-radius: var(--shape-full);
+    border-radius: var(--shape-sm);
     background: var(--md-surface-container);
     color: var(--md-on-surface-variant);
     font-size: .78rem;

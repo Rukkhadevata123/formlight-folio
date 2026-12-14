@@ -1,10 +1,9 @@
 .code-block {
     margin-block: 1.5rem;
-    border: 1px solid var(--code-border);
+    border: 2px solid color-mix(in oklab, var(--panel-edge), var(--code-border) 55%);
     border-radius: var(--shape-md);
     background: var(--code-background);
     color: var(--code-foreground);
-    box-shadow: var(--elev-1);
     overflow: hidden;
 }
 
@@ -15,7 +14,7 @@
     justify-content: space-between;
     gap: .35rem .75rem;
     padding: .5rem 1rem;
-    background: var(--code-toolbar);
+    background: color-mix(in oklab, var(--code-toolbar), var(--code-foreground) 4%);
     border-bottom: 1px solid var(--code-border);
     font-family: var(--font-mono);
     font-size: .76rem;
@@ -23,7 +22,7 @@
 }
 
 .code-language {
-    color: var(--code-muted);
+    color: var(--code-foreground);
     overflow-wrap: anywhere;
     min-width: 0;
 }
@@ -47,7 +46,7 @@
     color: var(--code-foreground);
     background: rgba(255, 255, 255, 0.08);
     border: 0;
-    border-radius: var(--shape-full);
+    border-radius: var(--shape-xs);
     padding: .24rem .72rem;
     cursor: pointer;
 }

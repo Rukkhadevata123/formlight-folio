@@ -14,7 +14,7 @@ void theme_options()
     static_assert(std::same_as<decltype(typography.line_height.value), double>);
     static_assert(std::is_scoped_enum_v<Sidebar>);
     static_assert(layout.max_width.value == 1380 && layout.sidebar.value == Sidebar::value_left);
-    static_assert(ThemeOptions::ShapeOptions{}.medium.value == 16);
+    static_assert(ThemeOptions::ShapeOptions{}.medium.value == 12);
     require(typography.line_height.value == 1.8 && typography.font_size.value == 16 &&
             !typography.body_font.value && !typography.heading_font.value && !typography.code_font.value,
             "unexpected typography defaults");
@@ -36,7 +36,7 @@ void theme_options()
 
     write_config(path, "sidebar = [{text='Home', link='/'}]\nbrand.text = 'Site'\n"
                        "layout.sidebar = 'right'\nfeatures.reading_progress = false\n"
-                       "[shape]\nmedium = 16\n[typography]\n", "theme.toml");
+                       "[shape]\nmedium = 12\n[typography]\n", "theme.toml");
     const auto partial = load_site_config(path);
     require(partial && partial->theme.sidebar.size() == 1 && partial->theme.brand.text == "Site",
             "manual and generated groups must coexist");

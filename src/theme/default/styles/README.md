@@ -32,10 +32,10 @@
 | 变量 | 默认值与用途 |
 | --- | --- |
 | `--font-body`、`--font-heading` | 正文采用系统无衬线字体栈，标题默认跟随正文 |
-| `--font-mono` | 代码、工具栏、快捷键和日期共用。默认顺序为 `"GoogleSansCode", "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace`。首项匹配本机 Google Sans Code 或 GoogleSansCode NFM，页面不下载这些字体 |
+| `--font-mono` | 代码、工具栏、快捷键和日期共用。默认顺序为 `"GoogleSansCode", "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, "Microsoft YaHei UI", monospace`。首项匹配本机 Google Sans Code 或 GoogleSansCode NFM，页面不下载这些字体 |
 | `--content-max`、`--gutter` | 内容宽度上限 1380px，左右各留 1.5rem。单栏文章另有阅读宽度限制 |
 | `--line-height` | 根元素默认 1.8 倍，文章正文默认 1.88 倍。设置 `typography.line_height` 后两者同步。单独调整正文可使用 `[data-folio="prose"]` |
-| `--shape-xs`、`--shape-sm`、`--shape-md`、`--shape-lg`、`--shape-xl`、`--shape-full` | 圆角依次为 8、12、16、24、28、9999px |
+| `--shape-xs`、`--shape-sm`、`--shape-md`、`--shape-lg`、`--shape-xl`、`--shape-full` | 圆角依次为 6、8、12、16、20、9999px |
 | `--seed-h`、`--seed-c`、`--tert-h` | OKLCH 主色相、主色度、第三色相。默认 `atri` 为 256、0.165、350，另有 `yoimiya`、`forest`、`gentoo` |
 | `--md-*`、`--elev-1` 至 `--elev-3` | 表面、文字、强调色、轮廓与阴影。系统深色和手动深色共用一组值 |
 
@@ -49,10 +49,21 @@
 | `--md-surface-lowest` | 卡片、图片弹窗、图表背景 |
 | `--md-on-surface` | 正文、图片弹窗、图表节点 |
 | `--md-on-surface-variant` | 图片说明、公式和图表状态、图表连线 |
-| `--md-outline-variant` | 图片、图表和表格边框 |
+| `--md-outline-variant` | 次级面板轮廓，也是计算主边框与内线的基础色 |
+| `--panel-edge` | 正文与卡片的主描边、图表与表格外框、弹窗边界 |
+| `--inner-edge` | 表格网格、阅读栏标题分隔线和轻投影面板的内描边 |
+| `--side-surface` | 阅读侧栏、目录和首页辅助面板的底色 |
 | `--md-primary` | 焦点轮廓、链接与图表节点边框 |
 | `--md-primary-container` | 行内代码、图表节点填充 |
-| `--elev-1` | 卡片与代码块阴影 |
+| `--elev-1` | 轻投影风格下主要面板的阴影 |
+
+`appearance.frame` 可选 `flat`、`outlined` 或 `raised`。详见[面板与边框](../../../../examples/styles/README.md#面板与边框)。面板和内线颜色从根元素的配色变量派生。若只想加深主描边，可以在 `static/custom.css` 里覆盖它。
+
+```css
+:root {
+    --panel-edge: color-mix(in oklab, var(--md-outline-variant), var(--md-primary) 35%);
+}
+```
 
 ## 主样式的构建顺序
 
@@ -76,7 +87,8 @@
 ## 内部实现与验证
 
 - `theme_stylesheets` 对照源文件检查发布字节、指纹、链接顺序和静态文件冲突。`theme_stylesheet_pipeline` 检查换行、同名片段、相对引用以及发布名冲突的诊断。
-- `--code-*` 是代码块局部配色，`--ctrl-h`、`--ease-md` 和 `--duration-*` 控制内部尺寸与动效。`theme.js` 测量固定或吸顶导航，静态导航不占用锚点偏移。移动目录高度计入 `--reading-offset`。`print.js` 在打印时测量 `--print-formula-width-em`。
+- `--code-*` 是代码块局部配色，`--ctrl-h`、`--ease-md` 和 `--duration-*` 控制内部尺寸与动效。`print.js` 在打印时测量 `--print-formula-width-em`。
+- `theme.js` 测量固定或吸顶导航的 `--header-size` 和移动目录的 `--toc-height`。正文顶部留白和两侧栏的吸顶位置共用 `--page-gap`，静态导航不占用锚点偏移。当前章节判定读取标题实际的 `scroll-margin-top`，与浏览器的锚点跳转保持一致。
 - `theme_layout` 验证字体转义、字号与动效范围、侧栏和目录的隐藏及冲突。`PageStyle` 在建站时集中计算显示开关和根元素样式类，站点 CSS 优先使用公开变量及 `data-folio` 属性。`motion.css` 和 `images.css` 只在系统允许且站点未禁用动效时启用过渡。
-- `mermaid.js.in` 从根元素的计算样式读取颜色，转换为 sRGB 后交给 Mermaid。修改配色时同时验证图表重绘、图片预览、数学公式和 `print.css`。打印时保持正文黑白可读，保留图表自身色彩。
+- `mermaid.js.in` 从根元素的计算样式读取颜色，转换为 sRGB 后交给 Mermaid。视口宽度达到 960px 时，图表会适当缩小以适应正文，最多缩至原宽的 62.5%。超宽图和窄屏上的图表可以在框内滚动。修改配色时同时验证图表重绘、图片预览、数学公式和 `print.css`。打印时保持正文黑白可读，保留图表自身色彩。
 - 调整调色板后运行 `theme_stylesheets` 和 `render_post`。检查四套配色下的系统浅深、手动浅深、恢复跟随和禁用脚本首次加载，并核对实际等宽字体与回退效果。

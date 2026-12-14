@@ -95,11 +95,11 @@ std::string expected_theme_css(const fs::path& sources)
     require(pos != css.npos, "missing schema defaults");
     css.replace(pos, defaults.size(), R"(    --duration: 180ms;
     --content-max: 1380px;
-    --shape-xl: 28px;
-    --shape-xs: 8px;
-    --shape-lg: 24px;
-    --shape-md: 16px;
-    --shape-sm: 12px;
+    --shape-xl: 20px;
+    --shape-xs: 6px;
+    --shape-lg: 16px;
+    --shape-md: 12px;
+    --shape-sm: 8px;
     --font-body: var(--font-body-fallback);
     --font-mono: var(--font-mono-fallback);
     --font-size: 16px;

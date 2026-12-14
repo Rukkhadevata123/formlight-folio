@@ -59,7 +59,7 @@ tertiary_hue = 90
         require(html.contains(R"(aria-checked="true" data-seed-option="sakura")") &&
                 html.find("aria-checked=\"true\"") == html.rfind("aria-checked=\"true\"") &&
                 html.contains("樱花粉 &lt;&amp;&quot; &lt;/script&gt;") && html.contains("青松") &&
-                !html.contains("森林松绿"), "selection, replacement or HTML escaping failed on " + path);
+                !html.contains("松林绿"), "selection, replacement or HTML escaping failed on " + path);
         std::size_t offset = 0;
         for (const auto id : {"atri", "yoimiya", "forest", "gentoo", "sakura", "sea-blue_2"})
         {

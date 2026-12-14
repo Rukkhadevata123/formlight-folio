@@ -43,7 +43,7 @@
         margin: 0;
         padding: 0;
     }
-    .article-surface, .card {
+    .article-surface, .card, .archive-group {
         background: white;
         box-shadow: none;
         border: 0;
@@ -102,6 +102,12 @@
         background: white;
         color: black;
         break-inside: auto;
+    }
+    .code-toolbar {
+        background: var(--md-surface-container);
+    }
+    .code-block, .mermaid-diagram, .article-body table {
+        border: 1px solid var(--md-outline-variant);
     }
     .code-block .hljs span {
         color: inherit;
