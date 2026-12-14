@@ -26,6 +26,8 @@
     margin: 1.25rem 0 2rem;
 }
 .archive-index a {
+    min-height: 40px;
+    border-width: 1px;
     gap: .55rem;
     padding: .35rem .95rem;
     box-shadow: var(--elev-1);

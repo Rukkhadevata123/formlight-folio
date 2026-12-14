@@ -37,6 +37,8 @@
     <script>
         try {
             const root = document.documentElement;
+            root.dataset.pendingControls = "";
+            document.addEventListener("DOMContentLoaded", () => delete root.dataset.pendingControls);
             const mode = localStorage.getItem("razorfolio-color-mode");
             if (mode === "light" || mode === "dark") root.dataset.theme = mode;
             if (mode === "system") delete root.dataset.theme;

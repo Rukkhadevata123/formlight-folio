@@ -111,7 +111,7 @@
             animation?.cancel();
             if (motion.matches && !document.documentElement.classList.contains('motion-off') && content.animate) {
                 const duration = parseFloat(getComputedStyle(content).getPropertyValue('--duration-page'));
-                if (duration > 0) animation = content.animate([{ opacity: .5 }, { opacity: 1 }], { duration });
+                if (duration > 0) animation = content.animate([{ opacity: .65 }, { opacity: 1 }], { duration, easing: 'ease-out' });
             }
             document.title = nextDocument.title;
             const canonical = nextDocument.querySelector('link[rel="canonical"]')?.getAttribute('href');
@@ -124,7 +124,8 @@
             if (fromHistory && Number.isFinite(savedScroll)) {
                 scrollTo({ top: savedScroll, behavior: 'instant' });
             } else {
-                articles.scrollIntoView({ behavior: fromHistory ? 'instant' : 'auto', block: 'start' });
+                // A new page can be much shorter. Avoid scrolling through its entire list.
+                articles.scrollIntoView({ behavior: 'instant', block: 'start' });
             }
         } catch {
             if (currentRequest !== requestId) return;

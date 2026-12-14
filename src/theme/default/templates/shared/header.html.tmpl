@@ -15,14 +15,14 @@
             @endif
             <div class="header-actions">
                 @if (!post.search_index_href.empty())
-                <button class="search-trigger" type="button" data-search-open aria-label="站内搜索" aria-haspopup="dialog" aria-controls="rf-search" hidden>
+                <button class="search-trigger" type="button" data-search-open aria-label="站内搜索" aria-haspopup="dialog" aria-controls="rf-search" inert>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                     <span class="search-trigger-text">搜索</span>
                     <kbd class="kbd" aria-hidden="true">Ctrl K</kbd>
                 </button>
                 @endif
                 @if (!post.appearance.choices.empty())
-                <div class="palette-wrap" data-seed-picker hidden>
+                <div class="palette-wrap" data-seed-picker inert>
                     <button class="icon-circle palette-trigger" type="button" data-seed-trigger aria-haspopup="menu" aria-controls="rf-palettes" aria-expanded="false" aria-label="切换主题色" title="切换主题色">
                         <span class="palette-indicator" aria-hidden="true"></span>
                     </button>
@@ -37,8 +37,12 @@
                     </div>
                 </div>
                 @endif
-                <button class="icon-circle theme-toggle" type="button" data-theme-toggle aria-label="切换配色" title="切换明暗模式" hidden>
-                    <svg data-theme-icon width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                <button class="icon-circle theme-toggle" type="button" data-theme-toggle aria-label="切换配色" title="切换明暗模式" inert>
+                    <svg data-theme-icon width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path class="mode-system" d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 21h8M12 17v4"/>
+                        <path class="mode-light" d="M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0ZM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+                        <path class="mode-dark" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    </svg>
                 </button>
             </div>
             @if (!post.navigation.links.empty())

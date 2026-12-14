@@ -10,7 +10,6 @@
 }
 .pagination a {
     justify-content: center;
-    padding: 0 1.1rem;
 }
 .pagination > span {
     color: var(--md-on-surface-variant);
@@ -22,6 +21,14 @@
 .pagination-status {
     color: var(--md-on-surface-variant);
     font-size: .84rem;
+}
+.pagination-status[data-error] {
+    margin: .75rem auto;
+    text-align: center;
+}
+.pagination-status a {
+    margin-inline-start: .35rem;
+    font-weight: 600;
 }
 .empty-state {
     padding: 2.5rem;

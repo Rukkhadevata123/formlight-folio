@@ -5,18 +5,32 @@
     @view-transition {
         navigation: auto;
     }
-    ::view-transition-old(root), ::view-transition-new(root) {
-        animation-duration: var(--duration-open);
+    /* The new header must stay sharp during the content crossfade. */
+    :where(html:not(.motion-off)) .site-header {
+        view-transition-name: folio-header;
+    }
+    ::view-transition-group(folio-header), ::view-transition-new(folio-header) {
+        animation: none;
+        mix-blend-mode: normal;
+    }
+    ::view-transition-old(folio-header) {
+        display: none;
+    }
+    ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) {
+        animation-duration: var(--duration-page);
+        animation-timing-function: var(--ease-md);
     }
     :where(html:not(.motion-off)) {
         body, .header-inner, .card, .code-block, .mobile-toc, .mobile-toc nav,
-        .search-dialog, .search-input-row input, .back-to-top {
+        .search-dialog, .back-to-top {
             transition-property: background-color, color, border-color, box-shadow, transform, opacity;
             transition-duration: var(--duration-theme);
             transition-timing-function: var(--ease-md);
         }
         .post-card, .tonal-btn, .browse-links a, .pagination a, .archive-index a,
-        .archive-entries li, .article-navigation a, [data-toc] a, .tag-chip, .icon-circle, .search-trigger {
+        .archive-entries li, .article-navigation a, [data-toc] a, .tag-chip, .icon-circle, .search-trigger,
+        .site-navigation a, .sidebar-navigation a, .side-cat-chips a, .profile nav a, .search-input-row,
+        .search-results li, .search-dialog button, .code-copy-controls button, .not-found-home {
             transition-property: background-color, color, border-color, transform, box-shadow;
             transition-duration: var(--duration-open);
             transition-timing-function: var(--ease-md);
@@ -29,9 +43,11 @@
         .palette-menu:not([hidden]), .search-dialog[open] {
             animation: rf-disclose var(--duration-open) var(--ease-md);
         }
-        .hero.has-background > .hero-background,
-        .search-dialog[open]::backdrop {
+        .hero.has-background > .hero-background {
             animation: rf-fade-in var(--duration-fade) var(--ease-md);
+        }
+        .search-dialog[open]::backdrop {
+            animation: rf-fade-in var(--duration-open) var(--ease-md);
         }
         .search-dialog[open].is-closing {
             animation: rf-search-close var(--duration-close) ease-in forwards;

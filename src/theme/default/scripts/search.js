@@ -80,15 +80,18 @@
         return matches.sort((left, right) => right.score - left.score || left.document.order - right.document.order);
     }
 
-    function excerpt(text, terms) {
+    function excerpt({ text, searchText }, terms) {
         if (!text) return '此页面暂无正文。';
-        const lowerText = text.toLowerCase();
-        const positions = terms.map(term => lowerText.indexOf(term)).filter(position => position >= 0);
+        const positions = terms.map(term => searchText.indexOf(term)).filter(position => position >= 0);
         const match = positions.length ? Math.min(...positions) : 0;
-        const characters = Array.from(text);
-        const start = Math.max(0, Array.from(text.slice(0, match)).length - 35);
-        const end = start + 160;
-        return (start ? '…' : '') + characters.slice(start, end).join('') + (end < characters.length ? '…' : '');
+        // Search offsets refer to normalized text. Keep original typography when the offsets agree.
+        const source = text.length === searchText.length ? text : text.normalize('NFKC');
+        // Limit work to a two-line preview, allowing two UTF-16 units per code point.
+        const context = 12;
+        const limit = 120;
+        const before = Array.from(source.slice(Math.max(0, match - 2 * context), match)).slice(-context).join('');
+        const after = Array.from(source.slice(match, match + 2 * limit)).slice(0, limit).join('');
+        return (match > before.length ? '…' : '') + before + after + (match + after.length < source.length ? '…' : '');
     }
 
     function showResults(matches, terms) {
@@ -109,11 +112,12 @@
             }
             const summary = document.createElement('p');
             summary.className = 'search-result-excerpt';
-            summary.textContent = excerpt(match.text, terms);
+            summary.textContent = excerpt(match, terms);
             item.append(summary);
             fragment.append(item);
         }
         results.replaceChildren(fragment);
+        results.scrollTop = 0;
         if (matches.length === 0) {
             status.textContent = '没有找到匹配的文章或页面，请换个关键词。';
         } else if (matches.length > resultLimit) {
@@ -131,11 +135,17 @@
             showResults(findMatches(documents, terms), terms);
         } catch {
             if (currentRequest !== requestId || !dialog.open) return;
+            results.replaceChildren();
             status.textContent = '搜索暂时无法加载，请稍后重试。';
             retry.hidden = false;
         } finally {
-            if (currentRequest === requestId) results.setAttribute('aria-busy', 'false');
+            if (currentRequest === requestId) setBusy(false);
         }
+    }
+
+    function setBusy(busy) {
+        results.setAttribute('aria-busy', String(busy));
+        results.inert = busy;
     }
 
     function queueSearch(delay = 120) {
@@ -143,10 +153,11 @@
         const currentRequest = ++requestId;
         clearTimeout(timer);
         retry.hidden = true;
-        results.replaceChildren();
         const query = normalize(input.value).trim();
-        results.setAttribute('aria-busy', query ? 'true' : 'false');
+        // Keep the dialog stable while typing, but never open stale results.
+        setBusy(!!query);
         if (!query) {
+            results.replaceChildren();
             status.textContent = '输入关键词开始搜索。';
             return;
         }
@@ -172,7 +183,7 @@
         closing = true;
         ++requestId;
         clearTimeout(timer);
-        results.setAttribute('aria-busy', 'false');
+        results.inert = true;
         if (reducedMotion.matches || document.documentElement.classList.contains('motion-off')) {
             finishClose();
             return;
@@ -191,7 +202,7 @@
         if (reducedMotion.matches) finishClose();
     });
 
-    opener.hidden = false;
+    opener.inert = false;
     const openSearch = () => {
         resetClosing();
         if (!dialog.open) dialog.showModal();
@@ -200,8 +211,9 @@
     };
     opener.addEventListener('click', openSearch);
     addEventListener('keydown', event => {
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.altKey) {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.altKey && !event.isComposing) {
             event.preventDefault();
+            if (event.repeat) return;
             if (dialog.open) requestClose();
             else openSearch();
         }
@@ -224,7 +236,7 @@
             requestClose();
         } else if (event.key === 'Tab') {
             const controls = [...dialog.querySelectorAll('button, input, a[href]')]
-                .filter(control => !control.hidden && !control.disabled);
+                .filter(control => !control.hidden && !control.disabled && !control.closest('[inert]'));
             const first = controls[0];
             const last = controls[controls.length - 1];
             if (event.shiftKey && document.activeElement === first) {
@@ -247,13 +259,14 @@
         ++requestId;
         clearTimeout(timer);
         composing = false;
-        results.setAttribute('aria-busy', 'false');
+        setBusy(false);
         opener.focus({ preventScroll: true });
     });
     input.addEventListener('compositionstart', () => {
         composing = true;
         ++requestId;
         clearTimeout(timer);
+        setBusy(true);
     });
     input.addEventListener('compositionend', () => {
         composing = false;
@@ -266,20 +279,29 @@
         event.preventDefault();
         if (!composing) queueSearch(0);
     });
-    retry.addEventListener('click', () => queueSearch(0));
+    retry.addEventListener('click', () => {
+        input.focus();
+        queueSearch(0);
+    });
+
+    function focusResult(item) {
+        item.querySelector('a').focus({ preventScroll: true });
+        item.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+
     input.addEventListener('keydown', event => {
-        if (event.key === 'ArrowDown' && !composing && results.firstElementChild) {
-            event.preventDefault();
-            results.querySelector('a').focus();
-        }
+        if (composing || event.isComposing || results.inert || !results.firstElementChild) return;
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        event.preventDefault();
+        focusResult(event.key === 'ArrowDown' ? results.firstElementChild : results.lastElementChild);
     });
     results.addEventListener('keydown', event => {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-        const links = [...results.querySelectorAll('a')];
-        const position = links.indexOf(document.activeElement);
-        if (position < 0) return;
+        const item = event.target.closest('li');
+        if (!item) return;
         event.preventDefault();
-        if (event.key === 'ArrowUp' && position === 0) input.focus();
-        else links[position + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+        const next = event.key === 'ArrowDown' ? item.nextElementSibling : item.previousElementSibling;
+        if (next) focusResult(next);
+        else input.focus();
     });
 })();

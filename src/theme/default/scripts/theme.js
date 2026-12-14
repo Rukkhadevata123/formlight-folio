@@ -87,7 +87,6 @@
 
     // Three-State Color Mode Toggle: system (follow OS) <-> light <-> dark
     const toggle = document.querySelector('[data-theme-toggle]');
-    const themeIcon = toggle?.querySelector('[data-theme-icon]');
     // The head already reconciled stored preferences with this site's defaults.
     let preference = root.dataset.theme || 'system';
     const systemTheme = matchMedia('(prefers-color-scheme: dark)');
@@ -110,15 +109,6 @@
         const tip = '当前：' + labels[preference] + '，点击切换至' + nextNames[nextMode];
         toggle.setAttribute('aria-label', tip);
         toggle.title = tip;
-        if (themeIcon) {
-            if (preference === 'system') {
-                themeIcon.innerHTML = '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>';
-            } else if (preference === 'light') {
-                themeIcon.innerHTML = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
-            } else {
-                themeIcon.innerHTML = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
-            }
-        }
     };
     const getNextMode = () => {
         if (preference === 'system') return systemTheme.matches ? 'light' : 'dark';
@@ -127,7 +117,7 @@
     };
     if (toggle) {
         applyColorMode();
-        toggle.hidden = false;
+        toggle.inert = false;
         systemTheme.addEventListener('change', () => {
             if (preference !== 'system') return;
             applyColorMode();
@@ -165,7 +155,7 @@
         };
 
         syncSeedOptions(root.dataset.seed);
-        seedPicker.hidden = false;
+        seedPicker.inert = false;
 
         seedTrigger.addEventListener('click', () => {
             if (!seedMenu.hidden) return closeMenu();
@@ -268,7 +258,7 @@
         revealSidebarArticle(desktopSidebar);
     });
 
-    const menus = [...document.querySelectorAll('.mobile-navigation, .mobile-sidebar')];
+    const menus = [...document.querySelectorAll('.mobile-navigation, .mobile-sidebar, .mobile-toc')];
     for (const menu of menus) {
         menu.addEventListener('keydown', event => {
             if (event.key !== 'Escape' || !menu.open) return;
@@ -279,12 +269,12 @@
         menu.addEventListener('toggle', () => {
             if (!menu.open) return;
             if (menu.matches('.mobile-sidebar')) revealSidebarArticle(menu.querySelector('nav'));
-            for (const other of document.querySelectorAll('.mobile-navigation, .mobile-sidebar, .mobile-toc')) {
+            for (const other of menus) {
                 if (other !== menu) other.open = false;
             }
         });
         menu.addEventListener('click', event => {
-            if (event.target.closest('a')) menu.open = false;
+            if (!menu.matches('.mobile-toc') && event.target.closest('a')) menu.open = false;
         });
     }
     function closeOutsideMenus(event) {
@@ -387,16 +377,12 @@
     updateCurrentHeading();
 
     mobileToc?.addEventListener('toggle', () => {
-        if (mobileToc.open) revealCurrentLink(mobileToc.querySelector('nav'));
-    });
-    mobileToc?.addEventListener('keydown', event => {
-        if (event.key !== 'Escape' || !mobileToc.open) return;
-        event.preventDefault();
-        mobileToc.open = false;
-        mobileToc.querySelector('summary').focus({ preventScroll: true });
-    });
-    document.addEventListener('click', event => {
-        if (mobileToc?.open && !mobileToc.contains(event.target)) mobileToc.open = false;
+        if (!mobileToc.open) return;
+        const nav = mobileToc.querySelector('nav');
+        // The summary may still be near the bottom of a long introduction.
+        if (nav.getBoundingClientRect().bottom > innerHeight)
+            mobileToc.scrollIntoView({ block: 'start', behavior: 'instant' });
+        revealCurrentLink(nav);
     });
 
     for (const link of tocLinks) {

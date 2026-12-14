@@ -1,7 +1,6 @@
 /* Apply the selected state after each component's hover rules. */
 .site-navigation a[aria-current="page"],
 .sidebar-navigation a[aria-current="page"],
-.browse-links a[aria-current="page"],
 [data-toc] a[aria-current="location"],
 .seed-option[aria-checked="true"] {
     background: var(--md-secondary-container);
@@ -9,20 +8,55 @@
     font-weight: 600;
 }
 
-.pagination a, .archive-index a {
+.browse-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    font-size: .84rem;
+}
+.browse-links a, .pagination a, .archive-index a {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
-    border: 1px solid var(--md-outline-variant);
+    border-color: var(--md-outline-variant);
+    border-style: solid;
     border-radius: var(--shape-sm);
     background: var(--md-surface-lowest);
     color: var(--md-on-surface);
     text-decoration: none;
 }
-.pagination a:hover, .archive-index a:hover, .archive-index a:focus-visible {
+.browse-links a, .pagination a {
+    min-height: 36px;
+    border-width: 2px;
+    padding: .25rem .8rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+:where(.frame-raised) :is(.browse-links, .pagination) a {
+    box-shadow: 0 2px 0 var(--inner-edge);
+}
+:where(.frame-flat) :is(.browse-links, .pagination) a {
+    border-color: transparent;
+    background: var(--md-surface-container);
+}
+:is(.browse-links, .pagination, .archive-index) a:is(:hover, :focus-visible) {
     background: var(--md-secondary-container);
     color: var(--md-on-secondary-container);
-    border-color: transparent;
+    border-color: var(--panel-edge);
+}
+.browse-links a[aria-current="page"] {
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    border-color: var(--md-primary);
+    box-shadow: none;
+}
+:is(.browse-links, .pagination, .archive-index) a:active {
+    box-shadow: inset 0 2px 0 var(--panel-edge);
+}
+.not-found-home:hover, .search-input-row button:hover {
+    background: color-mix(in oklab, var(--md-primary), var(--md-on-surface) 18%);
+}
+.archive-shell > nav:first-child a:is(:hover, :focus-visible), a.tonal-badge:is(:hover, :focus-visible) {
+    text-decoration: underline;
 }
 
 .toc {

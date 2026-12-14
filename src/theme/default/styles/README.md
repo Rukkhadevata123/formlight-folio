@@ -88,6 +88,7 @@
 
 - `theme_stylesheets` 对照源文件检查发布字节、指纹、链接顺序和静态文件冲突。`theme_stylesheet_pipeline` 检查换行、同名片段、相对引用以及发布名冲突的诊断。
 - `--code-*` 是代码块局部配色，`--ctrl-h`、`--ease-md` 和 `--duration-*` 控制内部尺寸与动效。`print.js` 在打印时测量 `--print-formula-width-em`。
+- 顶栏按实际启用的功能输出控件。加载时，`inert` 让尚未就绪的控件保留尺寸并跳过键盘焦点。`theme.js` 和 `search.js` 各自启用控件。禁用脚本时或 `DOMContentLoaded` 后仍未就绪的控件会隐藏。跨页过渡单独处理顶栏，防止新旧导航叠在一起。
 - `theme.js` 测量固定或吸顶导航的 `--header-size` 和移动目录的 `--toc-height`。正文顶部留白和两侧栏的吸顶位置共用 `--page-gap`，静态导航不占用锚点偏移。当前章节判定读取标题实际的 `scroll-margin-top`，与浏览器的锚点跳转保持一致。
 - `theme_layout` 验证字体转义、字号与动效范围、侧栏和目录的隐藏及冲突。`PageStyle` 在建站时集中计算显示开关和根元素样式类，站点 CSS 优先使用公开变量及 `data-folio` 属性。`motion.css` 和 `images.css` 只在系统允许且站点未禁用动效时启用过渡。
 - `layout.profile_position` 决定资料卡在首页介绍区还是列表旁的侧栏中渲染。两处共用 `[data-folio="profile"]`。调整网格时用 `home_pages` 核对首页和分页的元素顺序，并在 960px 断点两侧检查资料卡与下方列表。

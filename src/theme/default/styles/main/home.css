@@ -156,32 +156,6 @@
     color: var(--md-on-surface-variant);
 }
 
-.browse-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .45rem;
-    font-size: .84rem;
-}
-.browse-links a {
-    display: inline-flex;
-    align-items: center;
-    height: 34px;
-    padding: 0 .9rem;
-    border-radius: var(--shape-sm);
-    border: 1px solid var(--md-outline-variant);
-    background: var(--md-surface-lowest);
-    color: var(--md-on-surface-variant);
-    text-decoration: none;
-    font-weight: 500;
-}
-.browse-links a:hover {
-    background: var(--md-surface-container);
-    color: var(--md-on-surface);
-}
-.browse-links a[aria-current="page"] {
-    border-color: transparent;
-}
-
 .home-intro, .home-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 328px;

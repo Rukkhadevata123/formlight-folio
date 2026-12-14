@@ -13,8 +13,8 @@ void check(const SitePages& pages, std::string_view disabled)
     require(pages.search_index.has_value() == search, "unexpected search publication");
     for (const auto& [path, html] : pages.html_by_path)
     {
-        for (const auto* marker : {"data-search-open", "aria-label=\"站内搜索\"", "aria-controls=\"rf-search\"", "id=\"rf-search\"",
-                                   "data-index-url", "assets/search.", "Ctrl K"})
+        for (const auto* marker : {"data-search-open", "aria-label=\"站内搜索\"", "aria-controls=\"rf-search\" inert",
+                                   "id=\"rf-search\"", "data-index-url", "assets/search.", "Ctrl K"})
             require(html.contains(marker) == search, std::format("{}: unexpected search state for {}", path, marker));
         require(html.contains("data-reading-progress") == enabled("reading_progress") &&
                 html.contains("data-back-to-top") == enabled("back_to_top"), "incorrect scroll controls on " + path);
