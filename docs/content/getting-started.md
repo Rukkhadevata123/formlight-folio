@@ -1,6 +1,6 @@
 +++
 title = "快速入门与命令行参考"
-description = "下载 Formlight Folio 原生发行包，完成建站、热重载开发预览和严格构建。"
+description = "下载并校验发行包，创建第一个站点，预览文章并检查失效链接。"
 date = 2026-12-05
 category = ["入门"]
 tags = ["安装", "快速入门", "CLI"]

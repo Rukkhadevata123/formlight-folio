@@ -33,6 +33,11 @@ FILES = {
 
 
 def guide_text(source: Path) -> str:
+    def field_name(match: re.Match) -> str:
+        # Allow wrapping at separators without adding spaces to copied TOML keys.
+        key = match[1].replace(".", ".<wbr>").replace("_", "_<wbr>")
+        return f"| <code>{key}</code>"
+
     # The selected READMEs use inline links. Leave fenced samples exactly as written.
     def link(match: re.Match) -> str:
         path, _, fragment = match[1].partition("#")
@@ -58,6 +63,8 @@ def guide_text(source: Path) -> str:
             fenced = not fenced
         elif not fenced:
             lines[i] = re.sub(r"\]\(([^)\s]+)\)", link, line)
+            if source.name == "theme_reference.generated.md":
+                lines[i] = re.sub(r"^\| `([a-z_]+\.[a-z_]+)`", field_name, lines[i])
     return "".join(lines)
 
 

@@ -2,7 +2,7 @@ footer = "Formlight Folio · MIT License"
 sidebar = [
     { text = "主题配置与编辑器提示", link = "guides/theme.md" },
     { text = "theme.toml 字段速查", link = "guides/theme_reference.generated.md" },
-    { text = "自定义 CSS 与组件", link = "guides/styles.md" },
+    { text = "样式包与自定义 CSS", link = "guides/styles.md" },
     { text = "CSS 变量参考", link = "guides/css-variables.md" },
     { text = "关于文档站", link = "about.md" },
     { text = "下载稳定版", link = "https://github.com/Rukkhadevata123/formlight-folio/releases/latest" },
@@ -24,13 +24,13 @@ title = "使用指南"
 [profile]
 name = "Formlight Folio"
 avatar = "images/folio-round.svg"
-description = "C++23 · Windows · Linux"
-bio = """一个原生程序，内置主题和全文搜索。
-无需安装其他工具即可离线建站。"""
+description = "Windows x64 · Linux x64"
+bio = """内置主题、全文搜索和代码高亮。
+下载解压后即可离线建站。"""
 links = [
     { text = "下载稳定版", link = "https://github.com/Rukkhadevata123/formlight-folio/releases/latest" },
-    { text = "安装指南", link = "getting-started.md#下载与校验发行包" },
-    { text = "GitHub", link = "https://github.com/Rukkhadevata123/formlight-folio" },
+    { text = "安装与校验", link = "getting-started.md#下载与校验发行包" },
+    { text = "样式包预览", link = "guides/styles.md#选择样式包" },
 ]
 
 [features]

@@ -51,7 +51,10 @@
 | `--md-on-surface-variant` | 图片说明、公式和图表状态、图表连线 |
 | `--md-outline-variant` | 次级面板轮廓，也是计算主边框与内线的基础色 |
 | `--panel-edge` | 正文与卡片的主描边、图表与表格外框、弹窗边界 |
-| `--inner-edge` | 表格网格、阅读栏标题分隔线和轻投影面板的内描边 |
+| `--inner-edge` | 表格网格、阅读栏标题分隔线和辅助面板的内描边 |
+| `--control-surface` | 资料卡次按钮、侧栏分类、文章工具和前后篇导航的底色。浅色取 `--md-surface-container`，深色取 `--md-surface-high` |
+| `--surface-edge` | 深色下的归档与分页按钮、搜索结果边线和轻投影主面板的内描边。浅色下默认未设置，按钮沿用 `--md-outline-variant`，搜索结果与主面板沿用 `--inner-edge` |
+| `--control-highlight` | 归档索引链接上缘的 1px 内侧高光。浅色透明，深色为 4% 不透明度的白色 |
 | `--side-surface` | 阅读侧栏、目录和首页辅助面板的底色 |
 | `--md-primary` | 焦点轮廓、链接与图表节点边框 |
 | `--md-primary-container` | 行内代码、图表节点填充 |

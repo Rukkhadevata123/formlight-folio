@@ -6,7 +6,7 @@ article = false
 
 # 关于文档站
 
-本站用 Formlight Folio 2.0.0 构建。首页采用内置的 `docs` 布局，横幅和项目卡使用[灯塔样式包](guides/beacon.md)。切换顶栏的明暗模式，可以看到同一座灯塔的白天和夜晚。
+本站用 Formlight Folio 2.1.1 构建。首页采用内置的 `docs` 布局，横幅和下载卡使用[灯塔样式包](guides/beacon.md)。切换顶栏的明暗模式，可以看到同一座灯塔的白天和夜晚。
 
 ## 从本站的配置开始
 

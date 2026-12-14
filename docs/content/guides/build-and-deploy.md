@@ -1,6 +1,6 @@
 +++
 title = "构建、预览与部署"
-description = "理解 folio dev、folio build 与 folio preview 的职责差异，并掌握自定义域名和 GitHub Pages 子路径部署方法。"
+description = "在本地预览构建结果，配置自定义域名，或把站点发布到 GitHub Pages 子路径。"
 date = 2026-12-02
 category = ["使用指南"]
 tags = ["构建", "预览", "部署", "GitHub Pages"]

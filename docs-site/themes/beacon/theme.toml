@@ -1,7 +1,16 @@
-# Formlight Folio 2.0.0
+# Formlight Folio 2.1.1
 [layout]
 preset = "docs"
 max_width = 1280
+profile_position = "sidebar"
+
+[appearance]
+frame = "outlined"
+
+[shape]
+small = 7
+medium = 10
+large = 14
 
 # Inherit the site's title and description unless it provides its own hero.
 [hero]

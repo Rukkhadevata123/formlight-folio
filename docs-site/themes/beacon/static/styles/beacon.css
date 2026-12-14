@@ -1,12 +1,22 @@
-/* The built-in docs layout handles the card grid, rails and mobile navigation. */
+/* Beacon keeps the docs layout, card links and reading rails. */
 @media screen {
+    :root {
+        --beacon-red: light-dark(#dc492e, #ff9776);
+        --beacon-ink: color-mix(in srgb, var(--md-on-surface), var(--md-primary) 25%);
+    }
+    .header-inner {
+        border: 2px solid var(--md-outline-variant);
+    }
+    .brand, .section-heading h2, .article-header h1 {
+        color: var(--beacon-ink);
+    }
     [data-folio="hero"][data-background-mode="none"] {
-        min-height: clamp(17rem, 27vw, 22rem);
-        padding: clamp(2rem, 4vw, 3.75rem);
+        min-height: clamp(17rem, 26vw, 21rem);
+        padding: clamp(2rem, 3.6vw, 3.25rem);
         background: linear-gradient(110deg, var(--md-primary-container),
             color-mix(in srgb, var(--md-primary-container), var(--md-surface-lowest) 38%));
         border: 0;
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-primary) 11%, transparent);
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--md-primary) 16%, transparent);
     }
     [data-folio="hero"][data-background-mode="none"]::after {
         content: "";
@@ -18,7 +28,7 @@
         background: url("../images/coast.svg") 70% 42% / cover no-repeat;
         mask-image: linear-gradient(100deg, transparent 10%, black 36%);
     }
-    [data-folio="hero"][data-background-mode="none"] > div {
+    [data-folio="hero"][data-background-mode="none"] .hero-content {
         max-width: 49%;
     }
     [data-folio="hero"][data-background-mode="none"] h1 {
@@ -43,21 +53,109 @@
         border-width: 2px 2px 0 0;
         transform: rotate(45deg);
     }
-    [data-folio="card"]:is(:hover, :focus-within) {
-        border-color: var(--md-primary);
-        box-shadow: var(--elev-2);
+    /* Repeat the lighthouse bands at the start of a section. */
+    .section-heading h2 {
+        font-size: 1.3rem;
     }
+    .section-heading h2::before, [data-folio="prose"] h2::before {
+        content: "";
+        display: inline-block;
+        width: .28em;
+        height: .94em;
+        margin-right: .55em;
+        border-radius: .08em;
+        vertical-align: -.055em;
+        background: linear-gradient(var(--beacon-red) 32%, transparent 32% 46%, var(--md-primary) 46%);
+    }
+    .guide-index .article-list { counter-reset: guide; }
+    .guide-index [data-folio="card"] {
+        counter-increment: guide;
+        background: var(--md-surface-lowest);
+    }
+    .guide-index .post-card-top {
+        color: var(--md-primary);
+        margin-bottom: .65rem;
+        gap: .7rem;
+    }
+    .guide-index .post-card-top::before {
+        content: counter(guide, decimal-leading-zero);
+        font: 700 1rem/1 var(--font-mono);
+        padding-right: .7rem;
+        border-right: 2px solid var(--panel-edge);
+    }
+    .guide-index .post-card-top a {
+        padding: 0;
+        background: none;
+        color: inherit;
+        font-size: .82rem;
+    }
+    .guide-index .post-card-top::after {
+        content: "→";
+        margin-left: auto;
+        font: 500 1.2rem/1 var(--font-mono);
+    }
+    .guide-index .post-card-top :is(time, .tertiary) { display: none; }
+    .guide-index .article-description { text-wrap: pretty; }
+    [data-folio="card"]:is(:hover, :focus-within) { box-shadow: var(--elev-2); }
     [data-folio="card"] h3 a:focus-visible {
         outline-offset: 4px;
     }
-    [data-folio="feed"] [data-folio="card"] time {
-        display: none;
+    /* A compact download panel leaves the coast as the only illustration. */
+    .profile-banner { display: none; }
+    .profile-body {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        text-align: left;
+        column-gap: .8rem;
+        padding: 1.25rem;
+    }
+    .profile-body img {
+        grid-row: span 2;
+        width: 48px;
+        height: 48px;
+        margin: 0;
+        border: none;
+        box-shadow: none;
+    }
+    .profile-body h2 { color: var(--beacon-ink); }
+    .profile-desc {
+        padding: 0;
+        margin: 0;
+        background: none;
+        color: var(--md-on-surface-variant);
+    }
+    .profile-bio {
+        grid-column: 1 / -1;
+        margin: 1rem 0;
+        line-height: 1.75;
+    }
+    .profile nav {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: .55rem;
+    }
+    .profile nav a {
+        min-height: 38px;
+        justify-content: center;
+        font-size: .84rem;
+        font-weight: 600;
+    }
+    .profile nav a:first-child {
+        grid-column: 1 / -1;
+        min-height: 44px;
+        font-size: .93rem;
+    }
+    .profile nav a:first-child::before {
+        content: "↓";
+        font: bold 1.12rem/1 var(--font-mono);
+        margin-right: .55rem;
     }
     [data-folio="prose"] h2 {
-        padding-inline-start: .65em;
         padding-bottom: 0;
         border-bottom: 0;
-        border-inline-start: .18em solid var(--md-primary);
+        color: var(--beacon-ink);
     }
     [data-folio="prose"] img {
         border-radius: var(--shape-sm);
@@ -76,7 +174,7 @@
         img {
             display: block;
             margin: 0 0 .55rem;
-            border: 1px solid var(--md-outline-variant);
+            border: 2px solid var(--md-outline-variant);
         }
     }
     /* Let short labels and units give space to the explanatory column. */
@@ -84,11 +182,39 @@
         min-width: 4.5em;
         padding: .55rem .6rem;
     }
-    [data-folio="prose"] :is(th, td code) {
+    [data-folio="prose"] th {
         white-space: nowrap;
+    }
+    [data-folio="prose"] td code {
+        overflow-wrap: anywhere;
+        box-decoration-break: clone;
     }
     [data-folio="prose"] td:last-child {
         min-width: 10em;
+    }
+    /* Keep the field name in sight while scrolling the seven-column reference. */
+    [data-folio="prose"] table:has(th:nth-child(7)) {
+        width: 100%;
+        container-type: inline-size;
+        td:nth-child(3) { white-space: nowrap; }
+        td:nth-child(4) { min-width: 9em; }
+        td:nth-child(6) { min-width: 8em; }
+        td:last-child { min-width: min(15em, 56cqi); }
+        :is(td, th):first-child {
+            position: sticky;
+            left: 0;
+            --field-width: min(18em, 42cqi);
+            min-width: var(--field-width);
+            max-width: var(--field-width);
+            text-wrap: balance;
+            background: var(--md-surface-container);
+            box-shadow: 1px 0 var(--panel-edge), 6px 0 6px -6px var(--panel-edge);
+            code {
+                padding: 0;
+                background: none;
+                font-weight: 600;
+            }
+        }
     }
 }
 
@@ -119,7 +245,7 @@
     [data-folio="hero"][data-background-mode="none"] {
         padding: 1.65rem 1.3rem 42%;
     }
-    [data-folio="hero"][data-background-mode="none"] > div {
+    [data-folio="hero"][data-background-mode="none"] .hero-content {
         max-width: 100%;
         gap: 1rem;
     }
@@ -139,9 +265,13 @@
 }
 
 @media screen and (width < 380px) {
+    .section-heading { gap: .5rem; }
+    .section-heading h2 { font-size: 1.08rem; }
+    .section-heading .browse-links { gap: .3rem; font-size: .79rem; }
     [data-folio-page="home"] main header nav a {
-        padding-inline: .55rem;
+        padding-inline: .45rem;
     }
+    .profile-body { padding: 1rem; }
     [data-folio="hero"][data-background-mode="none"] {
         padding-inline: 1rem;
     }

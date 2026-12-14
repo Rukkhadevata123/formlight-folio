@@ -1,6 +1,6 @@
 # 构建官方文档站
 
-[官方文档站](https://yoimiyalove.top/formlight-folio/)使用 Formlight Folio 2.0.0 和灯塔样式包。要在本地预览，请下载[发行包](https://github.com/Rukkhadevata123/formlight-folio/releases/latest)，把 `folio` 所在目录加入 PATH，或在命令中写出本地程序的路径。在仓库根目录运行以下命令。Python 3.9 或更高版本负责收集文档源码，准备好的站点可直接交给 `folio`。
+[官方文档站](https://yoimiyalove.top/formlight-folio/)使用 Formlight Folio 2.1.1 和灯塔样式包。要在本地预览，请下载[发行包](https://github.com/Rukkhadevata123/formlight-folio/releases/latest)，把 `folio` 所在目录加入 PATH，或在命令中写出本地程序的路径。在仓库根目录运行以下命令。Python 3.9 或更高版本负责收集文档源码，准备好的站点可直接交给 `folio`。
 
 **Windows PowerShell**
 

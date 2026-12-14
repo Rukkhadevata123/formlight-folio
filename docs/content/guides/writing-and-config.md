@@ -1,6 +1,6 @@
 +++
 title = "写文章与配置主题"
-description = "通过一个完整小站掌握 content/、static/、+++ TOML Frontmatter、folio.toml、theme.toml，以及 custom.css 和 favicon.svg。"
+description = "从一篇 Markdown 文章开始，设置分类和标签，再换上自己的配色、图标和样式。"
 date = 2026-12-04
 category = ["使用指南"]
 tags = ["配置", "Frontmatter", "主题"]

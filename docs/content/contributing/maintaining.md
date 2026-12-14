@@ -1,6 +1,6 @@
 +++
 title = "给贡献者的维护说明"
-description = "面向源码贡献者与维护者，介绍 C++23 模块架构、双平台工具链与 CMake 预设、CTest、内置依赖、模板编译器、CPack 打包与 Publish Release 发版流程。"
+description = "从源码构建 Folio，了解 C++23 模块和模板编译器，运行测试并发布 Windows 与 Linux 发行包。"
 date = 2026-12-01
 category = ["开发与维护"]
 tags = ["C++23", "CMake", "维护", "发版"]
@@ -192,7 +192,7 @@ GitHub Actions 的 Linux 作业统一使用 `ubuntu-26.04`。发行包还会在�
 在 Linux 仓库根目录运行下列命令，可以复验子路径部署、首页入口、灯塔资源、两套样式包预览和配置文件下载。
 
 ```bash
-FOLIO_VERSION=2.0.0 SITE_URL=https://example.org/blog/ bash .github/scripts/build-docs.sh
+FOLIO_VERSION=2.1.1 SITE_URL=https://example.org/blog/ bash .github/scripts/build-docs.sh
 ```
 
 ## 通过 GitHub Actions 发布新版本（`Publish Release`）
