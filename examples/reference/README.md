@@ -65,7 +65,7 @@ stylesheets = ["styles/site.css", "styles/journal.css"]
 scripts = ["scripts/custom.js"]
 ```
 
-要试用青岚，把源码中的 `examples/themes/mist/` 复制到站点的 `themes/mist/`，在 **folio.toml** 中选择它。
+2.1.0 的[样式包示例](https://github.com/Rukkhadevata123/formlight-folio/tree/main/examples/themes)包括适合长文的青岚和适合手册的索引。试用青岚时，把 `examples/themes/mist/` 复制到站点的 `themes/mist/`，在 **folio.toml** 中选择它。试用索引时，把目录名和 `name` 一起改成 `index`。
 
 ```toml
 [theme]

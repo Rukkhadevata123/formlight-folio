@@ -102,9 +102,9 @@ footer = "我的技术笔记"
 
 使用 GitHub 官方 Pages Actions 部署项目仓库文档或站点时，**不需要硬编码子路径**，直接从 `actions/configure-pages` 读取实际的 `base_url` 传给 `folio build --url` 即可。无论你的 GitHub 账号使用默认 `*.github.io/<repo>/` 还是配置了账号级自定义域名（例如 `https://yoimiyalove.top/formlight-folio/`），`base_url` 都会自动匹配真实线上地址。
 
-本项目的 [Pages 工作流](https://github.com/Rukkhadevata123/formlight-folio/blob/main/.github/workflows/docs.yml)下载并校验正式发布的 Linux 包，再调用[文档站准备脚本](https://github.com/Rukkhadevata123/formlight-folio/blob/main/examples/docs-site/prepare.py)把指南、参考页、灯塔样式包和下载文件组装到临时目录。随后运行 `folio build --strict-links`，上传该站点的 `public/`。如果你的站点目录已经包含全部输入，可以直接在站点根目录运行构建命令。
+本项目的 [Pages 工作流](https://github.com/Rukkhadevata123/formlight-folio/blob/main/.github/workflows/docs.yml)下载并校验正式发布的 Linux 包，再调用[文档站准备脚本](https://github.com/Rukkhadevata123/formlight-folio/blob/main/docs-site/prepare.py)把指南、参考页、灯塔样式包和下载文件组装到临时目录。随后运行 `folio build --strict-links`，上传该站点的 `public/`。如果你的站点目录已经包含全部输入，可以直接在站点根目录运行构建命令。
 
 - 首次发布，在**项目仓库**的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
 - PR 和手动选择的开发分支用项目子路径进行构建验证；推送文档到 `main` 或手动选择 `main` 运行 **Deploy Docs** 时，工作流读取 Pages 的实际地址并部署。
-- 要复现完整文档站，在仓库根目录运行 `python3 -B examples/docs-site/prepare.py artifacts/docs-preview`，再执行 `folio build --site artifacts/docs-preview --strict-links` 和 `folio preview --site artifacts/docs-preview`。打开 `http://127.0.0.1:8080/formlight-folio/`。准备脚本要求输出目录尚不存在。
+- 要复现完整文档站，在仓库根目录运行 `python3 -B docs-site/prepare.py artifacts/docs-preview`，再执行 `folio build --site artifacts/docs-preview --strict-links` 和 `folio preview --site artifacts/docs-preview`。打开 `http://127.0.0.1:8080/formlight-folio/`。准备脚本要求输出目录尚不存在。
 - 首次上线后打开工作流的 `github-pages` 环境给出的地址，检查首页、嵌套指南、深层 404 的返回首页链接、RSS 和站点地图。

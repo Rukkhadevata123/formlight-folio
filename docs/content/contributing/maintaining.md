@@ -187,9 +187,9 @@ cpack --config build/release-win/CPackConfig.cmake -B dist
 
 GitHub Actions 的 Linux 作业统一使用 `ubuntu-26.04`。发行包还会在隔离的 `ubuntu:24.04` 容器中验证兼容性。日常推送和拉取请求中，仅修改根目录 README、文档内容或文档构建流程时会跳过原生 CI。`examples/` 是测试输入，仍会触发双平台构建。同一拉取请求的新一轮 CI 会取消上一轮仍在执行的 CI。手动运行和发布调用始终执行完整验证。
 
-文档站由 [Deploy Docs](https://github.com/Rukkhadevata123/formlight-folio/blob/main/.github/workflows/docs.yml) 单独部署。`.github/scripts/build-docs.sh` 下载指定版本的公开发行包，核验 SHA-256 和程序版本，再运行 `examples/docs-site/prepare.py` 组装站点。脚本从 `docs/` 读取正文和资源，从 `examples/` 读取配置、灯塔样式包与主题参考，还会收录 `src/theme/default/styles/README.md` 和 `tools/theme_schema_compiler/README.md`。参考页参与搜索，首页和订阅保留五篇指南。
+文档站由 [Deploy Docs](https://github.com/Rukkhadevata123/formlight-folio/blob/main/.github/workflows/docs.yml) 单独部署。`.github/scripts/build-docs.sh` 下载指定版本的公开发行包，核验 SHA-256 和程序版本，再运行 `docs-site/prepare.py` 组装站点。脚本从 `docs/` 读取正文和资源，从 `docs-site/` 读取站点配置和灯塔样式包，从 `examples/` 读取主题参考、青岚与索引的说明和预览图，还会收录 `src/theme/default/styles/README.md` 和 `tools/theme_schema_compiler/README.md`。参考页参与搜索，首页和订阅保留五篇指南。
 
-在 Linux 仓库根目录运行下列命令，可以复验子路径部署、首页入口、灯塔资源和配置文件下载。
+在 Linux 仓库根目录运行下列命令，可以复验子路径部署、首页入口、灯塔资源、两套样式包预览和配置文件下载。
 
 ```bash
 FOLIO_VERSION=2.0.0 SITE_URL=https://example.org/blog/ bash .github/scripts/build-docs.sh

@@ -28,17 +28,21 @@ release="https://github.com/Rukkhadevata123/formlight-folio/releases/download/v$
 folio="$work/package/folio"
 test "$("$folio" --version)" = "Formlight Folio $version"
 
-python3 -B examples/docs-site/prepare.py "$site"
+python3 -B docs-site/prepare.py "$site"
 "$folio" build --site "$site" --url "$base" --strict-links
 for file in theme.schema.json theme_example.generated.toml; do
     cmp "examples/reference/$file" "$site/public/guides/$file"
 done
-cmp examples/themes/beacon/static/images/coast.svg "$site/public/assets/themes/beacon/images/coast.svg"
+cmp docs-site/themes/beacon/static/images/coast.svg "$site/public/assets/themes/beacon/images/coast.svg"
+for pack in mist index; do
+    cmp "examples/themes/$pack/preview.png" "$site/public/guides/$pack.png"
+    grep -Fq "src=\"./$pack.png\"" "$site/public/guides/styles.html"
+done
 
 cd "$site/public"
 guide=guides/writing-and-config.html
 for file in index.html 404.html feed.xml sitemap.xml search-index.json "$guide" \
-    guides/{theme,theme_reference.generated,styles,css-variables,theme-compiler,beacon,mist,docs-site}.html; do
+    guides/{theme,theme_reference.generated,styles,css-variables,theme-compiler,beacon,mist,index-pack,docs-site}.html; do
     if [[ ! -s $file ]]; then
         echo "Missing or empty documentation output: $file" >&2
         exit 1
@@ -49,6 +53,8 @@ grep -Fq 'href="./getting-started.html">快速入门</a>' index.html
 grep -Fq '>使用指南</h2>' index.html
 grep -Fq 'assets/themes/beacon/styles/beacon.' index.html
 grep -Fq 'href="./theme_reference.generated.html"' guides/theme.html
+grep -Fq 'href="./mist.html"' guides/styles.html
+grep -Fq 'href="./index-pack.html"' guides/styles.html
 grep -Fq '默认主题的样式变量' search-index.json
 grep -Fq "property=\"og:url\" content=\"${base}\"" index.html
 grep -Fq "rel=\"canonical\" href=\"${base}$guide\"" "$guide"

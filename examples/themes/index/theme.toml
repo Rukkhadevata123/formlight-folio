@@ -1,0 +1,27 @@
+# Formlight Folio 2.1.0
+[layout]
+preset = "docs"
+profile_position = "intro"
+article_list = "compact"
+max_width = 1192
+
+[appearance]
+frame = "outlined"
+default_palette = "ink"
+
+[[palette]]
+id = "ink"
+name = "深海蓝"
+hue = 248
+chroma = 0.156
+tertiary_hue = 170
+
+[shape]
+small = 7
+large = 12
+
+[features]
+reading_time = false
+
+[assets]
+stylesheets = ["styles/index.css"]

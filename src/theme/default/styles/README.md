@@ -21,7 +21,7 @@
 
 自定义字体、与默认值不同的数值、关闭跨页过渡的规则和 `[[palette]]` 声明的配色共用 `assets/theme.<指纹>.css`。只选择其他内置配色或改变默认明暗模式无需额外样式表。移除所有覆盖后再次构建，旧的配置样式表会被清理。
 
-页面先加载内置样式和配置生成的样式，再按声明顺序加载样式包和站点各自的 `assets.stylesheets`，最后加载站点的 `static/custom.css`。在[灯塔样式包](../../../../examples/themes/beacon/README.md)上调整圆角或字体时，可以直接把覆盖规则写到自己的 `custom.css`，保留包内文件，方便以后更新。选择器的优先级仍然有效。
+页面先加载内置样式和配置生成的样式，再按声明顺序加载样式包和站点各自的 `assets.stylesheets`，最后加载站点的 `static/custom.css`。可对照[青岚的标题字体回退](../../../../examples/themes/mist/static/styles/mist.css)、[索引的等宽标签](../../../../examples/themes/index/static/styles/index.css)和[官方文档站的灯塔样式](../../../../docs-site/themes/beacon/README.md)。站点的覆盖规则写入自己的 `custom.css`，方便更新包内文件。选择器的优先级仍然有效。
 
 `typography.body_font`、`heading_font`、`code_font` 只填写单个字体族名。站点的首选字体会排在内置回退栈之前。自定义字体文件可在 `static/` 下通过 `@font-face` 引入。完整示例见[阅读布局指南](../../../../examples/styles/README.md#reading)。
 

@@ -126,7 +126,7 @@ article = false
 | `[license].url` | 绝对 HTTP(S) URL | 无 | 可选，许可协议链接（允许 `#` 片段，不含凭据） |
 | `[build].strict_links` | 布尔值 | `false` | 设为 `true` 时，`folio build` 默认启用严格坏链检查 |
 | `[server].port` | 整数（`1..65535`） | `8080` | `folio dev` 与 `folio preview` 的默认监听端口 |
-| `[theme].name` | 字符串 | 不选用样式包 | 填写 `themes/` 下的目录名，例如 `"beacon"` |
+| `[theme].name` | 字符串 | 不选用样式包 | 填写 `themes/` 下的目录名，例如 `"mist"` |
 | `[theme].allow_scripts` | 布尔值 | `false` | 只对可信的样式包开启脚本 |
 | `navigation` | Table 数组 | `[]` | 顶栏导航项，每项必填 `text` 与 `link`（支持相对 `.md`/`.html` 路径或绝对 HTTP(S) URL） |
 
@@ -176,6 +176,12 @@ text = "我的笔记"
 ```
 
 程序会检查未知字段。如果保存后页面没有刷新，先查看终端里标出的文件、行和列。修正后再次保存即可。
+
+### 复用样式包
+
+从 2.1.0 起，可按[样式包预览与试用说明](https://github.com/Rukkhadevata123/formlight-folio/blob/main/examples/styles/README.md#选择样式包)选择青岚或索引。青岚让日期和标题并排，适合按时间阅读随笔。索引把常用链接放在首页介绍旁，适合查找手册条目。
+
+例如把 `examples/themes/index/` 复制到站点的 `themes/index/`，在 **folio.toml** 中设置 `[theme]` 下的 `name = "index"`。再在 **theme.toml** 里写 `[profile]`，提供站点自己的入口。运行 `folio build --strict-links` 检查链接目标。直接使用内置布局时可省略整个 `[theme]` 表。
 
 ### 品牌、横幅和资料卡
 

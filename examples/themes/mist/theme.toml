@@ -1,6 +1,7 @@
-# Formlight Folio 2.0.0
+# Formlight Folio 2.1.0
 [appearance]
 default_palette = "mist"
+frame = "flat"
 
 [[palette]]
 id = "mist"
@@ -10,14 +11,15 @@ chroma = 0.105
 tertiary_hue = 42
 
 [layout]
-preset = "docs"
-max_width = 1240
+preset = "minimal"
+max_width = 860
 
-[shape]
-small = 8
-medium = 14
-large = 18
-extra_large = 24
+[typography]
+heading_font = "Georgia"
+line_height = 1.95
+
+[features]
+reading_time = false
 
 # Use the site's own title, description and reading link.
 [hero]

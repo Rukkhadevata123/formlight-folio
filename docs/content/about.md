@@ -6,7 +6,7 @@ article = false
 
 # 关于文档站
 
-这是 [Formlight Folio](https://github.com/Rukkhadevata123/formlight-folio) 仓库中可独立构建的基础文档。直接构建 `docs/` 可以查看默认主题。[线上文档站](https://yoimiyalove.top/formlight-folio/)还使用灯塔样式包，并收录主题参考和配置下载。请按[文档站构建说明](https://github.com/Rukkhadevata123/formlight-folio/tree/main/examples/docs-site)在本地复现完整站点。
+这是 [Formlight Folio](https://github.com/Rukkhadevata123/formlight-folio) 仓库中可独立构建的基础文档。直接构建 `docs/` 可以查看默认主题。[线上文档站](https://yoimiyalove.top/formlight-folio/)还使用灯塔样式包，并收录主题参考和配置下载。请按[文档站构建说明](https://github.com/Rukkhadevata123/formlight-folio/tree/main/docs-site)在本地复现完整站点。
 
 同时，本页也是一个**普通页（`article = false`）**示例：
 

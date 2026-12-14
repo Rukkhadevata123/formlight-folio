@@ -1,7 +1,9 @@
+# Formlight Folio 2.1.0. Use the welcome article from folio new.
 [layout]
 preset = "docs"
 profile_position = "intro"
 
+# Omit this section for a short introduction using site.title and site.description.
 [hero]
 title = "建站手册"
 description = "从第一篇 Markdown 开始，预览和发布自己的静态站点。"
@@ -16,6 +18,7 @@ description = "C++23 · Windows · Linux"
 bio = "单个原生程序，内置主题和全文搜索。"
 links = [
     { text = "下载稳定版", link = "https://github.com/Rukkhadevata123/formlight-folio/releases/latest" },
+    { text = "文章归档", link = "archives.html" },
     { text = "GitHub", link = "https://github.com/Rukkhadevata123/formlight-folio" },
 ]
 

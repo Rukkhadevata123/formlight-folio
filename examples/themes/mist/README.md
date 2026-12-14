@@ -1,47 +1,36 @@
-# 青岚 · 可复制的样式包
+# 青岚 · Mist
 
-适用于 Formlight Folio 2.0.0。青岚使用内置的 `docs` 布局、双列卡片和一幅随明暗模式切换的山水插画。标题和简介来自站点配置。包内没有脚本、外部字体或网络依赖。
+适用于 Formlight Folio 2.1.0。青岚用 `minimal` 单栏布局和 `flat` 分隔线呈现随笔。标题采用本机衬线字体，正文行距为字号的 1.95 倍。浅色时山间有落日，深色时切换成月色。窄屏上插图移到介绍下方，日期和分类回到标题上方。
 
-![青岚示例站，浅色首页](preview.png)
+[![渡口手记的首页，左侧列出日期和分类，右侧是标题与引文](preview.png)](preview.png)
 
 ## 启用
 
-将整个 `mist/` 目录复制到站点的 `themes/mist/`。在站点根目录的 `folio.toml` 添加下面的表，已有 `[theme]` 时直接修改其中的字段。
+将 [mist 目录](./) 复制到站点的 `themes/mist/`，在站点根目录的 `folio.toml` 中选择它。已有 `[theme]` 时只改 `name`。
 
 ```toml
 [theme]
 name = "mist"
 ```
 
-运行 `folio dev`。要从本仓库快速试用，可以在仓库根目录用 PowerShell 执行以下命令。示例使用新的 `artifacts/demo-mist/` 目录。
-
-```powershell
-$folio = (Resolve-Path -LiteralPath build/release-win/folio.exe).Path
-$site = 'artifacts/demo-mist'
-& $folio new $site
-New-Item -ItemType Directory -Path "$site/themes" | Out-Null
-Copy-Item -LiteralPath examples/themes/mist -Destination "$site/themes" -Recurse
-Add-Content -LiteralPath "$site/folio.toml" -Value "`n[theme]`nname = 'mist'"
-& $folio build --site $site --strict-links
-& $folio dev --site $site
-```
-
-打开 <http://127.0.0.1:8080/>。新站初始只有一篇文章，添加更多文章后卡片会自动分列。预览图中使用了示例文章和导航，复制包时不会改动站点内容。
+运行 `folio dev`。横幅默认显示站点标题、简介和阅读入口。试读时可以复制[渡口手记的文章](../../styles/journal/content/)到新站的 `content/` 下。图中另加了几篇随笔和导航，包内没有预置文章。
 
 ## 覆盖、切换和更新
 
-站点自己的修改保存在根目录的 `theme.toml`。例如希望保留青岚的插画和配色，改用单列文章并将卡片圆角放大到 24 像素，可以写入以下内容。
+在站点的 `theme.toml` 中可以换掉标题字体，选择其他边框，或让读者从横幅直接进入一篇文章。下面的 `hello.md` 来自 `folio new`，已有站点请改成自己的文章路径。
 
 ```toml
-[layout]
-article_list = "list"
+[typography]
+heading_font = "Songti SC"
 
-[shape]
-large = 24
+[appearance]
+frame = "outlined"
 
 [hero]
 button = { text = "读第一篇", link = "hello.md" }
 ```
+
+[山水插画](static/images/ridge.svg)仅在 `hero.background.mode = "none"` 时出现，改用本地背景图或 Bing 后自动让位。包内无脚本和外部字体，样式与插画采用 [MIT 许可](LICENSE)。[样式指南](../../styles/README.md#选择样式包)提供新站试用命令和切包步骤。
 
 | 配置 | 规则 |
 | --- | --- |

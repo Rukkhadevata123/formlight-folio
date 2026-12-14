@@ -5,12 +5,11 @@ on:
     branches: [main]
     paths: &docs_paths
       - 'docs/**'
-      - 'examples/docs-site/**'
+      - 'docs-site/**'
       - 'examples/reference/**'
       - 'examples/styles/README.md'
-      - 'examples/themes/beacon/**'
-      - 'examples/themes/mist/README.md'
-      - 'examples/themes/mist/preview.png'
+      - 'examples/themes/*/README.md'
+      - 'examples/themes/*/preview.png'
       - 'src/theme/default/styles/README.md'
       - 'tools/theme_schema_compiler/README.md'
       - '.github/workflows/docs.yml'

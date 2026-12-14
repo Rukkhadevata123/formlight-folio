@@ -1,51 +1,120 @@
+:root {
+    --font-heading-fallback: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+}
+
 @media screen {
     [data-folio="hero"][data-background-mode="none"] {
-        min-height: clamp(16rem, 25vw, 22rem);
-        background: linear-gradient(115deg, var(--md-surface-lowest), var(--md-primary-container));
+        min-height: 13rem;
+        padding: 1.75rem 2rem;
+        justify-content: center;
         color: var(--md-on-surface);
+        background: linear-gradient(115deg, var(--md-surface-lowest), var(--md-primary-container));
     }
     [data-folio="hero"][data-background-mode="none"]::after {
         content: "";
         position: absolute;
         z-index: -2;
-        inset: 0 0 0 auto;
-        width: 66%;
-        height: 100%;
-        background: url("../images/ridge.svg") center bottom / cover no-repeat;
-        mask-image: linear-gradient(96deg, transparent 21%, black 55%);
+        inset: 0 0 0 34%;
+        background: url("../images/ridge.svg") 60% center / cover no-repeat;
+        mask-image: linear-gradient(96deg, transparent 20%, black 54%);
     }
     [data-folio="hero"][data-background-mode="none"] > div {
-        max-width: 49%;
+        display: grid;
+        justify-items: start;
+        gap: .85rem;
+        max-width: 52%;
     }
     [data-folio="hero"] h1 {
-        font-family: Georgia, "Songti SC", SimSun, serif;
-        font-weight: 600;
-        letter-spacing: .035em;
+        font-size: clamp(1.7rem, 4vw, 2.15rem);
+        letter-spacing: .08em;
+    }
+    [data-folio="hero"][data-background-mode="none"] a[href] {
+        min-height: 2rem;
+        padding: 0;
+        background: transparent;
+        color: var(--md-primary);
+        border-bottom-color: currentColor;
+        border-radius: 0;
+    }
+    [data-folio="hero"][data-background-mode="none"] a:hover {
+        color: var(--md-on-surface);
     }
     [data-folio="card"] h3 {
-        letter-spacing: .015em;
+        letter-spacing: .04em;
     }
-    [data-folio="card"]:hover, [data-folio="card"]:focus-within {
-        border-color: var(--md-primary);
+    [data-folio="card"] a.tag-chip {
+        padding-inline: 0;
+        background: transparent;
+    }
+    [data-folio="card"] time svg {
+        display: none;
+    }
+    [data-folio="card"] a.tag-chip:hover {
+        text-decoration: underline;
     }
     [data-folio="prose"] h2 {
-        border-inline-start: .2em solid var(--md-primary);
-        padding-inline-start: .6em;
+        letter-spacing: .05em;
+        color: var(--md-primary);
+        border: 0;
+    }
+    :root:not(.feed-grid, .feed-cards, .feed-compact) [data-folio="feed"] {
+        container: mist-feed / inline-size;
+    }
+}
+
+/* Keep dates in the margin only when there is room for a full line of text. */
+@container mist-feed (width >= 42rem) {
+    [data-folio="card"]:has(.post-card-top) {
+        display: grid;
+        grid-template-columns: 7rem minmax(0, 1fr) fit-content(22%);
+        align-items: baseline;
+        gap: .25rem 1rem;
+        padding: 1.25rem 1rem;
+        .post-card-top {
+            grid-area: 1 / 1 / span 2;
+            flex-direction: column;
+            align-items: start;
+            margin: 0;
+        }
+        time {
+            order: -1;
+            margin: 0;
+        }
+        h3 {
+            grid-area: 1 / 2;
+        }
+        .article-description {
+            grid-area: 2 / 2 / auto / -1;
+            margin: 0;
+        }
+        .meta {
+            grid-area: 1 / 3;
+            margin: 0;
+        }
+    }
+}
+
+@media screen and (width >= 760px) {
+    [data-folio="header"] .brand {
+        font-family: var(--font-heading);
+        letter-spacing: .08em;
     }
 }
 
 @media screen and (width < 760px) {
     [data-folio="hero"][data-background-mode="none"] {
-        padding-bottom: 40%;
+        padding: 1.25rem 1.25rem 35%;
     }
     [data-folio="hero"][data-background-mode="none"] > div {
         max-width: 100%;
+        gap: .5rem;
     }
     [data-folio="hero"][data-background-mode="none"]::after {
         inset: auto 0 0;
-        width: 100%;
-        height: auto;
         aspect-ratio: 800 / 340;
-        mask-image: linear-gradient(transparent, black 40%);
+        mask-image: linear-gradient(transparent, black 42%);
+    }
+    [data-folio="card"] {
+        padding: 1rem .25rem;
     }
 }

@@ -7,7 +7,8 @@ import shutil
 from urllib.parse import quote
 
 
-ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
 REPOSITORY = "https://github.com/Rukkhadevata123/formlight-folio"
 
 # Only these Markdown files join the guides as searchable, non-article pages.
@@ -16,16 +17,18 @@ PAGES = {
     "examples/reference/theme_reference.generated.md": ("theme_reference.generated.md", "theme.toml 配置参考"),
     "examples/styles/README.md": ("styles.md", "用 CSS 定制内置主题"),
     "src/theme/default/styles/README.md": ("css-variables.md", "默认主题的样式变量"),
-    "examples/themes/beacon/README.md": ("beacon.md", "灯塔样式包"),
+    "docs-site/themes/beacon/README.md": ("beacon.md", "文档站的灯塔样式包"),
     "examples/themes/mist/README.md": ("mist.md", "青岚样式包"),
-    "examples/docs-site/README.md": ("docs-site.md", "构建官方文档站"),
+    "examples/themes/index/README.md": ("index-pack.md", "索引样式包"),
+    "docs-site/README.md": ("docs-site.md", "构建官方文档站"),
     "tools/theme_schema_compiler/README.md": ("theme-compiler.md", "内置主题的配置 Schema"),
 }
 FILES = {
     "examples/reference/theme.schema.json": "theme.schema.json",
     "examples/reference/theme_example.generated.toml": "theme_example.generated.toml",
-    "examples/themes/beacon/static/images/coast.svg": "coast.svg",
+    "docs-site/themes/beacon/static/images/coast.svg": "coast.svg",
     "examples/themes/mist/preview.png": "mist.png",
+    "examples/themes/index/preview.png": "index.png",
 }
 
 
@@ -41,7 +44,7 @@ def guide_text(source: Path) -> str:
             url = PAGES[key][0]
         elif key in FILES:
             url = FILES[key]
-        elif key == "examples/docs-site/about.md":
+        elif key == "docs-site/about.md":
             url = "../about.md"
         else:
             kind = "tree" if target.is_dir() else "blob"
@@ -59,19 +62,17 @@ def guide_text(source: Path) -> str:
 
 
 def prepare(site: Path) -> None:
-    examples = ROOT / "examples"
-    here = examples / "docs-site"
     docs = ROOT / "docs"
     site = site.resolve()
-    if any(source in site.parents for source in (docs, examples)):
-        raise ValueError("Choose a new output folder outside docs/ and examples/")
+    if any(source in site.parents for source in (docs, HERE, ROOT / "examples")):
+        raise ValueError("Choose a new output folder outside docs/, docs-site/ and examples/")
     site.mkdir(parents=True, exist_ok=False)
     for config in ("folio.toml", "theme.toml"):
-        shutil.copyfile(here / config, site / config)
+        shutil.copyfile(HERE / config, site / config)
     shutil.copytree(docs / "content", site / "content")
-    shutil.copyfile(here / "about.md", site / "content/about.md")
+    shutil.copyfile(HERE / "about.md", site / "content/about.md")
     shutil.copytree(docs / "static", site / "static")
-    shutil.copytree(examples / "themes/beacon", site / "themes/beacon")
+    shutil.copytree(HERE / "themes/beacon", site / "themes/beacon")
 
     guides = site / "content/guides"
     for source, (page, title) in PAGES.items():

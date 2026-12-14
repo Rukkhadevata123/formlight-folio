@@ -35,7 +35,7 @@ default_palette = "forest"
 | 调整字体、布局、配色和组件 | [阅读布局](examples/styles/reading.toml) · [文档卡片](examples/styles/guides.toml) · [自定义配色](examples/styles/palettes.toml) |
 | 加载多份 CSS 或 JS，单独设置一篇文章 | [样式指南](examples/styles/README.md) · [可直接复制的完整小站「渡口手记」](examples/styles/journal/) |
 | 查找 CSS 变量和默认值 | [默认主题的样式变量](src/theme/default/styles/README.md) |
-| 在多个站点复用配置、样式和插图 | [青岚样式包与安装说明](examples/themes/mist/README.md) · [灯塔样式包](examples/themes/beacon/README.md) |
-| 在本地运行官方文档站 | [组装、构建与预览](examples/docs-site/README.md) |
+| 复制一套 2.1.0 样式包 | [预览与启用](examples/styles/README.md#选择样式包) · [青岚 · 长文阅读](examples/themes/mist/README.md) · [索引 · 手册查阅](examples/themes/index/README.md) |
+| 在本地运行官方文档站 | [组装、构建与预览](docs-site/README.md) · [灯塔 · 官方文档站](docs-site/themes/beacon/README.md) |
 
 [文档站](https://yoimiyalove.top/formlight-folio/) · [MIT 许可证](LICENSE)

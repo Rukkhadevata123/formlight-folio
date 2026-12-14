@@ -1,0 +1,128 @@
+@media screen and (width >= 370px) {
+    [data-folio="header"] .brand:not(:has(img))::before {
+        content: "";
+        flex: none;
+        width: 24px;
+        height: 24px;
+        border-radius: var(--shape-xs);
+        --line: linear-gradient(var(--md-on-primary), var(--md-on-primary));
+        background:
+            var(--line) 5px 6px / 14px 2px no-repeat,
+            var(--line) 5px 11px / 11px 2px no-repeat,
+            var(--line) 5px 16px / 8px 2px no-repeat,
+            var(--md-primary);
+    }
+}
+
+@media screen {
+    [data-folio-page="home"] .page-heading {
+        position: relative;
+        isolation: isolate;
+        padding-block: 1rem;
+    }
+    [data-folio-page="home"] .page-heading::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0 0 0 40%;
+        background: radial-gradient(circle, var(--panel-edge) 1px, transparent 1.2px) center / 16px 16px;
+        mask-image: linear-gradient(100deg, transparent 4%, black 84%, transparent);
+    }
+    [data-folio-page="home"] .page-heading h1 {
+        font-size: clamp(1.85rem, 4vw, 3rem);
+    }
+    /* A short list of shortcuts can use the space normally reserved for an avatar. */
+    [data-folio="profile"]:not(:has(img, p)) {
+        text-align: start;
+        h2 {
+            font-size: 1rem;
+            border-inline-start: 4px solid var(--md-primary);
+            padding-inline-start: .6rem;
+        }
+    }
+    [data-folio="profile"] nav a {
+        font-weight: 600;
+        min-height: 2.25rem;
+        justify-content: center;
+        padding-inline: .45rem;
+    }
+    [data-folio="profile"]:not(:has(img)) nav a {
+        flex: auto;
+    }
+    [data-folio="sidebar"] .side-cat-chips {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+    }
+    .side-cat-chips li > * {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .feed-compact [data-folio="card"] {
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        grid-template-columns: fit-content(24%) minmax(0, 1fr) fit-content(26%);
+        align-items: center;
+        gap: .75rem;
+        min-height: 4.25rem;
+        padding: .8rem 1.1rem;
+        .post-card-top {
+            grid-area: 1 / 1;
+            min-width: 4rem;
+            margin: 0;
+        }
+        time {
+            margin: 0;
+        }
+        h3 {
+            grid-area: 1 / 2;
+        }
+        h3:first-child {
+            grid-column: 1 / 3;
+        }
+        .meta {
+            grid-area: 1 / 3;
+            justify-content: end;
+            margin: 0;
+            font-family: var(--font-mono);
+        }
+        /* The title covers the row. Category and tag links remain independent. */
+        h3 a::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+        }
+        div a {
+            position: relative;
+            z-index: 1;
+        }
+    }
+}
+
+@media screen and (width < 720px) {
+    [data-folio-page="home"] .page-heading {
+        padding-block: .25rem;
+    }
+    [data-folio-page="home"] .page-heading::before {
+        height: 3rem;
+        left: 58%;
+    }
+    [data-folio="profile"] nav a {
+        padding-inline: .25rem;
+    }
+    .feed-compact [data-folio="card"] {
+        padding: .8rem;
+        gap: .5rem;
+        grid-template-columns: fit-content(28%) minmax(0, 1fr);
+        .post-card-top {
+            min-width: 0;
+        }
+        .meta {
+            grid-area: 2 / 2;
+            justify-content: start;
+        }
+        h3:first-child ~ .meta {
+            grid-column-start: 1;
+        }
+    }
+}

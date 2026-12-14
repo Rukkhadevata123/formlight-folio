@@ -2,13 +2,33 @@
 
 站点可以用 `data-folio` 选组件、用 `data-folio-page` 选页面、用文章头中的 `style` 区分文章。改 CSS、TOML 和 Markdown 后，运行同一个 `folio` 即可看到结果，无需重新编译模板。参见[主题配置和编辑器提示](../reference/README.md)。
 
-想把配置、样式和图片一起分发，可直接复制[青岚样式包](../themes/mist/README.md)。在 `folio.toml` 中用 `[theme]` 的 `name` 选择包，站点根目录的 `theme.toml` 继续保存自己的覆盖项。
+## 选择样式包
+
+两套示例都使用 Folio 2.1.0。点图片看原图，点包名查看启用方法。
+
+- [![青岚首页预览，山水横幅下按日期排列随笔和引文](../themes/mist/preview.png)](../themes/mist/preview.png) [**青岚 · Mist**](../themes/mist/README.md)　用单栏和衬线标题读长文。
+- [![索引首页预览，常用入口下方是手册目录、精选文章和分类](../themes/index/preview.png)](../themes/index/preview.png) [**索引 · Index**](../themes/index/README.md)　用紧凑条目查命令和指南。
+
+把选中的目录完整复制到站点的 `themes/` 下。在 `folio.toml` 的 `[theme]` 中填写目录名。站点根目录的 `theme.toml` 只写自己的覆盖项。下面的 PowerShell 命令在仓库根目录运行，把 `mist` 换成 `index` 就能试另一套。
+
+```powershell
+$pack = 'mist'
+$site = "artifacts/demo-$pack"
+folio new $site
+New-Item -ItemType Directory -Path "$site/themes" | Out-Null
+Copy-Item -LiteralPath "examples/themes/$pack" -Destination "$site/themes" -Recurse
+Add-Content -LiteralPath "$site/folio.toml" -Value "`n[theme]`nname = '$pack'"
+folio build --site $site --strict-links
+folio dev --site $site
+```
+
+新站只有一篇欢迎文章。预览图中的文章、导航和链接由各自的示例站提供。切换时先把另一个包复制到 `themes/`，再修改 `name`。停用时移除整个 `[theme]` 表，检查站点是否仍引用包内配色和图片，运行 `folio build --strict-links` 清理上次发布的受管资源。站点自己的样式表和文章不受影响。
 
 ## 先试一份样式表
 
 把 [custom.css](custom.css) 放到站点的 `static/custom.css`。首页卡片会多一条强调色侧边线，顶栏按钮的圆角变小，侧栏和正文的间距也会变化。这个示例只用公开的组件属性和主题变量。
 
-在仓库根目录用 PowerShell 运行下列命令。示例使用两个新目录，请保留自己的站点配置。若使用发行包，把 `$folio` 改成解压后的程序路径。
+在仓库根目录用 PowerShell 运行下列命令。示例使用新目录，请保留自己的站点配置。若使用发行包，把 `$folio` 改成解压后的程序路径。
 
 ```powershell
 $folio = (Resolve-Path -LiteralPath build/release-win/folio.exe).Path
