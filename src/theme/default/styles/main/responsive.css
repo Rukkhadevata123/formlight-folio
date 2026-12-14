@@ -13,7 +13,6 @@
     :is(.mobile-sidebar, .mobile-navigation) > summary {
         align-items: center;
         border-radius: var(--shape-sm);
-        background: var(--md-surface-container);
         font-weight: 600;
     }
     :is(.mobile-sidebar, .mobile-navigation)[open] > summary {
@@ -28,6 +27,7 @@
     }
     .mobile-sidebar > summary {
         display: inline-flex;
+        background: var(--control-surface);
         min-height: 40px;
         padding: 0 1rem;
     }
@@ -198,6 +198,7 @@
     }
     .mobile-navigation > summary {
         display: flex;
+        background: var(--md-surface-container);
         min-height: var(--ctrl-h);
         padding-inline: 8px;
         font-size: .78rem;

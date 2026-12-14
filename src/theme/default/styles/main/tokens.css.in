@@ -84,6 +84,8 @@
     --panel-edge: color-mix(in oklab, var(--md-outline-variant), var(--md-primary) 23%);
     --inner-edge: color-mix(in oklab, var(--md-outline-variant), var(--md-surface-lowest) 25%);
     --side-surface: color-mix(in oklab, var(--md-surface), var(--md-surface-lowest) 64%);
+    --control-surface: var(--md-surface-container);
+    --control-highlight: transparent;
 
     /* Code blocks */
     --code-background: oklch(0.19 0.022 var(--seed-h));

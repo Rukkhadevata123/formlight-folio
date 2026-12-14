@@ -136,7 +136,7 @@
 }
 .search-results li {
     position: relative;
-    border: 1px solid var(--inner-edge);
+    border: 1px solid var(--surface-edge, var(--inner-edge));
     border-radius: var(--shape-sm);
     background: var(--side-surface);
     padding: .75rem .95rem;

@@ -83,7 +83,7 @@
     text-decoration: none;
     padding: 1rem 1.15rem;
     border-radius: var(--shape-md);
-    background: var(--md-surface-container);
+    background: var(--control-surface);
     color: var(--md-on-surface);
 }
 .article-navigation a:hover {

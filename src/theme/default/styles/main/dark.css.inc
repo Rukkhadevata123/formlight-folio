@@ -22,10 +22,15 @@
     --md-outline: oklch(0.56 0.020 var(--seed-h));
     --md-outline-variant: oklch(0.30 0.022 var(--seed-h));
 
+    /* Dark surfaces absorb shadows. Keep their outlines distinct from interior dividers. */
+    --surface-edge: color-mix(in oklab, var(--md-outline-variant), var(--md-outline) 32%);
+    --control-surface: var(--md-surface-high);
+    --control-highlight: rgb(255 255 255 / 4%);
+
     --elev-1: 0 2px 10px rgba(0, 0, 0, 0.28);
     --elev-2: 0 8px 28px rgba(0, 0, 0, 0.42);
     --elev-3: 0 14px 44px rgba(0, 0, 0, 0.56);
 
     --code-background: oklch(0.135 0.016 var(--seed-h));
     --code-toolbar: oklch(0.175 0.018 var(--seed-h));
-    --code-border: oklch(0.26 0.022 var(--seed-h));
+    --code-border: oklch(0.36 0.022 var(--seed-h));

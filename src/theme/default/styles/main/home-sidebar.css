@@ -55,7 +55,7 @@
     align-items: center;
     padding: .32rem .75rem;
     border-radius: var(--shape-sm);
-    background: var(--md-surface-container);
+    background: var(--control-surface);
     color: var(--md-on-surface-variant);
     font-size: .78rem;
     font-weight: 500;
@@ -147,7 +147,7 @@
     text-decoration: none;
 }
 .side-cat-chips a {
-    background: var(--md-surface-container);
+    background: var(--control-surface);
     color: var(--md-primary);
 }
 .side-cat-chips a:is(:hover, :focus-visible) {

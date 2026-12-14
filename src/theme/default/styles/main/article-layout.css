@@ -188,7 +188,7 @@
     height: 36px;
     padding: 0 .9rem;
     border-radius: var(--shape-sm);
-    background: var(--md-surface-container);
+    background: var(--control-surface);
     color: var(--md-on-surface-variant);
     font-size: .82rem;
     font-weight: 500;
