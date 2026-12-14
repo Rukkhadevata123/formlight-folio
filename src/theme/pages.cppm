@@ -197,6 +197,7 @@ export struct HomePage
 {
     std::string_view site_title, description;
     HomeHero hero;
+    AuthorProfile intro_profile;
     std::string_view feed_title = "最新文章";
     HomeSidebar sidebar;
     std::vector<ArticleCard> cards;

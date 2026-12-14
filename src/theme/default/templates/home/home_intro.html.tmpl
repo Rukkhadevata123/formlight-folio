@@ -1,3 +1,6 @@
+@if (!post.intro_profile.name.empty())
+<div class="home-intro">
+@endif
 @if (!post.hero.background_mode.empty())
 @include(home_hero, post)
 @endif
@@ -8,4 +11,8 @@
     <p>@(post.description)</p>
     @endif
 </header>
+@endif
+@if (!post.intro_profile.name.empty())
+    @include(profile, post.intro_profile)
+</div>
 @endif

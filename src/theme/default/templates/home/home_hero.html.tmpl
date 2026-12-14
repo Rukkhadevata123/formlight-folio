@@ -2,6 +2,7 @@
     @if (!post.hero.background_image.empty())
     <img class="hero-background" src="@(post.hero.background_image)" alt="">
     @endif
+    <p class="hero-credit" hidden></p>
     <div class="hero-content">
         @if (!post.hero.image.empty())
         <img class="hero-emblem" src="@(post.hero.image)" width="84" height="84" alt="">
@@ -15,5 +16,4 @@
         </div>
         <a class="hero-cta" href="@(post.hero.button.href)">@(post.hero.button.name)</a>
     </div>
-    <p class="hero-credit" hidden></p>
 </section>

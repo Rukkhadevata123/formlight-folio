@@ -143,7 +143,7 @@
     .layout-docs .home-sidebar:has(> :nth-child(2)) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .layout-docs .profile {
+    .layout-docs .home-sidebar .profile {
         grid-row: span 2;
     }
 }

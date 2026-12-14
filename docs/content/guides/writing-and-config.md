@@ -186,7 +186,8 @@ text = "我的笔记"
 | `[feed].title` | 非空字符串 | 最新文章 | 自定义首页列表标题，例如「使用指南」 |
 | `[hero.background].mode` | `"none"` / `"image"` / `"bing"` | `"none"` | `none` 使用内置主题色调背景；`image` 使用自定义背景图；`bing` 使用必应每日背景模式 |
 | `[hero.background].image` | 字符串 | 无 | `mode = "image"` 时**必填**；`mode = "bing"` 时可作为备选图 |
-| `[profile].name` | 非空字符串 | 定义 `[profile]` 时**必填** | 首页侧栏作者资料卡名称 |
+| `[layout].profile_position` | `"sidebar"` / `"intro"` | `"sidebar"` | 从 2.1.0 起可选。默认随首页资料栏显示或隐藏。`intro` 将资料卡放在介绍右侧，窄屏上移到介绍下方 |
+| `[profile].name` | 非空字符串 | 定义 `[profile]` 时**必填** | 首页资料卡名称 |
 | `[profile].avatar` | 字符串 | 无 | 作者头像路径或 URL |
 | `[profile].description` | 字符串 | 无 | 作者简介短句 |
 | `[profile].bio` | 字符串 | 无 | 作者签名 / 详细介绍 |

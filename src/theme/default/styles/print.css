@@ -50,7 +50,7 @@
         padding: 0;
         transform: none !important;
     }
-    .home-grid, .home-grid.without-profile {
+    .home-intro, .home-grid, .home-grid.without-profile {
         display: block;
     }
     .hero, .hero.hero-compact, .hero:has(> .hero-background) {

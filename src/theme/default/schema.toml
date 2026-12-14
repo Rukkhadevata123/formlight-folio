@@ -55,6 +55,12 @@ values = ["left", "right", "hidden"]
 default = "left"
 description = "资料栏和文章侧栏的位置，省略时由页面和预设决定"
 
+[layout.profile_position]
+type = "enum"
+values = ["sidebar", "intro"]
+default = "sidebar"
+description = "首页资料卡默认随资料栏显示或隐藏。选择 intro 时放在首页介绍旁，窄屏上放在介绍下方"
+
 [layout.toc]
 type = "enum"
 values = ["left", "right", "hidden"]

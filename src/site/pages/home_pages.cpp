@@ -99,10 +99,11 @@ void render_home_pages(ListingOutput output, ArticleList articles,
         if (const auto& title = context.site.theme.feed_title)
             home.feed_title = *title;
         if (context.style.sidebar)
-        {
             home.sidebar = archives.home_sidebar(path);
+        if (context.style.profile_in_intro)
+            home.intro_profile = make_profile(context, path);
+        else if (context.style.sidebar)
             home.sidebar.profile = make_profile(context, path);
-        }
         if (i > 0)
         {
             home.previous = std::to_string(i);

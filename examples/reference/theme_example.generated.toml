@@ -25,6 +25,7 @@ density = "normal"
 header = "sticky"
 max_width = 1380
 preset = "blog"
+profile_position = "sidebar"
 sidebar = "left"
 toc = "right"
 

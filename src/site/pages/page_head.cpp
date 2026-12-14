@@ -27,6 +27,7 @@ PageStyle::PageStyle(const ThemeOptions& options)
     const bool minimal = layout.preset.value == Layout::Preset::value_minimal;
     const bool docs = layout.preset.value == Layout::Preset::value_docs;
     sidebar = (!minimal || layout.sidebar.specified) && layout.sidebar.value != Layout::Sidebar::value_hidden;
+    profile_in_intro = layout.profile_position.value == Layout::Profile_position::value_intro;
     toc = (!minimal || layout.toc.specified) && layout.toc.value != Layout::Toc::value_hidden;
     animation = options.animation.enabled.value && options.animation.duration.value > 0;
 
@@ -58,7 +59,7 @@ PageStyle::PageStyle(const ThemeOptions& options)
     // One explicit position moves the other article rail to the opposite side.
     if (layout.sidebar.value == Layout::Sidebar::value_right || layout.toc.value == Layout::Toc::value_left)
         add("reverse-rails");
-    // The original home profile is on the right, unlike the article sidebar.
+    // The home sidebar defaults to the right, unlike the article sidebar.
     if (layout.sidebar.specified && layout.sidebar.value == Layout::Sidebar::value_left)
         add("home-sidebar-left");
     using List = Layout::Article_list;

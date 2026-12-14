@@ -38,6 +38,7 @@
 | `layout.header` | 枚举 | `"sticky"` | fixed / sticky / static | — | — | 顶栏固定在视口、吸顶或随页面滚动 |
 | `layout.max_width` | 整数 | `1380` | 800–2400 | px | `--content-max` | 内容区最大宽度 |
 | `layout.preset` | 枚举 | `"blog"` | blog / docs / minimal | — | — | 选择内置的预编译布局，显式指定的布局参数优先 |
+| `layout.profile_position` | 枚举 | `"sidebar"` | sidebar / intro | — | — | 首页资料卡默认随资料栏显示或隐藏。选择 intro 时放在首页介绍旁，窄屏上放在介绍下方 |
 | `layout.sidebar` | 枚举 | `"left"` | left / right / hidden | — | — | 资料栏和文章侧栏的位置，省略时由页面和预设决定 |
 | `layout.toc` | 枚举 | `"right"` | left / right / hidden | — | — | 文章目录的位置，极简布局默认隐藏 |
 

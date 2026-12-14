@@ -71,6 +71,28 @@ void check_frames(const fs::path& root)
     error_at(root, "[appearance]\nframe = 'glass'", 2, 9, "appearance.frame", "theme.toml");
 }
 
+void check_profile_position(const fs::path& root)
+{
+    const auto home = [&](std::string_view config) {
+        auto pages = render_theme(root, config, {});
+        require(!pages.theme_stylesheet, "profile placement should not require a generated stylesheet");
+        return std::move(pages.html_by_path.at("index.html"));
+    };
+    const auto plain = home("");
+    require(home("layout.profile_position='intro'") == plain, "missing profile left an empty intro track");
+    const auto intro = home("layout.profile_position='intro'\nprofile.name='Owner'");
+    const auto profile = intro.find(R"(data-folio="profile")");
+    require(intro.find("page-heading") < profile && profile < intro.find("data-home-feed") &&
+            !intro.contains("home-sidebar") && intro.contains("home-grid without-profile"),
+            "an intro without a hero must leave the empty listing at full width");
+    const auto hidden = home("layout.sidebar='hidden'\nprofile.name='Owner'");
+    require(hidden == plain, "a hidden sidebar must hide the default profile");
+    const auto visible = home("layout.sidebar='hidden'\nlayout.profile_position='intro'\nprofile.name='Owner'");
+    require(visible == intro, "a hidden sidebar must not hide the intro profile");
+    error_at(root, "[layout]\nprofile_position = 'top'", 2, 20, "layout.profile_position", "theme.toml");
+    error_at(root, "layout.profile_position='intro'\nprofile = {}", 2, 11, "profile.name is required", "theme.toml");
+}
+
 void check_layout(const fs::path& root)
 {
     const ArticleSource sources[]{
@@ -124,5 +146,5 @@ void check_layout(const fs::path& root)
 
 int main()
 {
-    return site_test::run_site_tests({check_typography, check_layout, check_frames});
+    return site_test::run_site_tests({check_typography, check_layout, check_frames, check_profile_position});
 }

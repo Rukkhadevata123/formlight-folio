@@ -32,8 +32,40 @@
 }
 
 @media (width < 960px) {
-    .home-grid {
+    .home-intro, .home-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+    .home-intro {
+        row-gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+    .home-intro .profile-banner {
+        display: none;
+    }
+    .home-intro .profile-body {
+        padding: .85rem;
+    }
+    .home-intro .profile img {
+        display: inline-block;
+        vertical-align: middle;
+        width: 40px;
+        height: 40px;
+        border-width: 2px;
+        margin: 0 .45rem 0 0;
+    }
+    .home-intro .profile h2 {
+        display: inline;
+        font-size: 1rem;
+        vertical-align: middle;
+    }
+    .home-intro .profile-desc {
+        display: block;
+        width: fit-content;
+        margin: .35rem auto;
+    }
+    .home-intro .profile-bio {
+        line-height: 1.55;
+        margin: .35rem 0 0;
     }
     .home-sidebar {
         position: static;

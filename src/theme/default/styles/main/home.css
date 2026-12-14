@@ -11,6 +11,7 @@
     margin-bottom: 1.75rem;
     display: flex;
     flex-direction: column;
+    gap: 1rem;
     justify-content: flex-end;
     box-shadow: var(--elev-2);
     color: #ffffff;
@@ -115,16 +116,15 @@
     color: var(--md-on-primary);
 }
 .hero .hero-credit {
-    position: absolute;
-    top: 1rem;
-    right: 1.25rem;
-    margin: 0;
+    /* Photo credits can wrap when the profile shares this row. */
+    align-self: flex-end;
+    margin: 0 0 auto;
     padding: .2rem .7rem;
-    border-radius: var(--shape-full);
-    background: rgba(15, 18, 28, 0.42);
+    border-radius: var(--shape-sm);
+    background: rgba(15, 18, 28, 0.62);
     backdrop-filter: blur(8px);
     font-size: .72rem;
-    color: rgba(255, 255, 255, 0.88);
+    color: #fff;
 }
 .hero .hero-credit a {
     color: inherit;
@@ -182,16 +182,27 @@
     border-color: transparent;
 }
 
-.home-grid {
+.home-intro, .home-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 328px;
     gap: var(--layout-gap);
+}
+.home-intro {
+    margin-bottom: 1.75rem;
+}
+.home-intro > :is(.hero, .page-heading) {
+    margin: 0;
+}
+.home-intro > .page-heading {
+    align-self: center;
+}
+.home-grid {
     align-items: start;
 }
 .home-grid.without-profile {
     grid-template-columns: minmax(0, 1fr);
 }
-.home-grid > * {
+.home-intro > *, .home-grid > * {
     min-width: 0;
 }
 @media (width >= 960px) {

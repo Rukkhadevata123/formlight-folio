@@ -1,5 +1,6 @@
 [layout]
 preset = "docs"
+profile_position = "intro"
 
 [hero]
 title = "建站手册"

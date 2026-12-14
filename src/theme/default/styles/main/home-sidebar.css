@@ -1,4 +1,3 @@
-/* Home Sticky Right Sidebar */
 .home-sidebar {
     display: grid;
     gap: var(--list-gap, 1rem);
@@ -65,6 +64,27 @@
 .profile nav a:hover {
     background: var(--md-secondary-container);
     color: var(--md-on-secondary-container);
+}
+
+/* Share spare height above and below the avatar when the hero is taller. */
+.home-intro .profile:has(img) {
+    display: flex;
+    flex-direction: column;
+    > * {
+        flex: 1 0 auto;
+    }
+}
+.home-intro :where(.profile:not(:has(img))) {
+    align-content: center;
+    .profile-banner {
+        display: none;
+    }
+    .profile-body {
+        padding-top: 1.35rem;
+    }
+}
+.home-intro .profile nav {
+    margin-top: .6rem;
 }
 
 .side-panel {

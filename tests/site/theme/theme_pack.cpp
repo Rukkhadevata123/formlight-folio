@@ -106,6 +106,33 @@ tertiary_hue=250
             "site did not inherit pack resources and palette");
 }
 
+void check_profile_position(const fs::path& root)
+{
+    fs::create_directories(root / "themes/sea-2");
+    fs::create_directory(root / "content");
+    write_config(root, selection);
+    write_config(root, "layout.profile_position='intro'\nprofile.name='Writer'", pack_file);
+    const auto check = [&](bool intro) {
+        const auto site = build_site_output(root);
+        require(site.has_value(), "could not build the profile from the selected pack");
+        const auto& page = site->pages.html_by_path.at("index.html");
+        const auto profile = page.find(R"(data-folio="profile")");
+        require(profile != page.npos && (profile < page.find("data-home-feed")) == intro,
+                "incorrect profile position after changing theme settings");
+    };
+    check(true);
+    write_config(root, "layout.profile_position='sidebar'", "theme.toml");
+    check(false);
+    write_config(root, "", "theme.toml");
+    check(true);
+    fs::create_directories(root / "themes/paper");
+    write_config(root, "profile.name='Writer'", "themes/paper/theme.toml");
+    write_config(root, "theme.name='paper'");
+    check(false);
+    write_config(root, selection);
+    check(true);
+}
+
 void check_assets(const fs::path& root)
 {
     const auto pack = root / "themes/sea-2/static";
@@ -151,5 +178,5 @@ void check_assets(const fs::path& root)
 
 int main()
 {
-    return site_test::run_site_tests({check_selection, check_merge, check_assets});
+    return site_test::run_site_tests({check_selection, check_merge, check_profile_position, check_assets});
 }

@@ -15,7 +15,7 @@ export struct PageStyle
     explicit PageStyle(const ThemeOptions& options);
 
     std::string classes;
-    bool sidebar, toc, animation;
+    bool sidebar, profile_in_intro, toc, animation;
 };
 
 // All references and views borrow storage owned by the current build.

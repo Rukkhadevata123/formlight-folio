@@ -71,7 +71,7 @@ links = [{ text = 'Read', link = 'latest.md?q=1#part' }]
     check_page(first, {"./%E4%B9%A6/a%20b.html", "./abc.html"}, {}, "./page/2.html");
     check_page(middle, {"../old.html", "../a.html"}, "../index.html", "./3.html");
     check_page(pages.at("page/3.html"), {"../z.html"}, "./2.html", {});
-    for (const auto* name : {"header", "hero", "sidebar", "footer"})
+    for (const auto* name : {"header", "hero", "sidebar", "profile", "footer"})
     {
         const auto hook = std::format(R"(data-folio="{}")", name);
         require(first.contains(hook) && middle.contains(hook), "missing home component " + hook);
@@ -103,7 +103,7 @@ void check_presets(const fs::path& root)
 {
     fs::create_directory(root / "content");
     write_file(root / "folio.toml", "[site]\npage_size = 1\nurl = 'https://example.org/book/'");
-    write_file(root / "content/getting-started.md", "+++\nurl = 'guide/start here.html'\n+++\n# Start\n\n## One\n\n## Two");
+    write_file(root / "content/getting-started.md", "+++\nurl = 'guide/start here.html'\nstar = true\n+++\n# Start\n\n## One\n\n## Two");
     write_file(root / "content/second.md", "# Two");
     write_file(root / "theme.toml", "[feed]\ntitle = 'A & B'");
     const auto plain = build_site_output(root);
@@ -112,17 +112,25 @@ void check_presets(const fs::path& root)
 
     for (std::string_view preset : {"blog", "docs", "minimal"})
     {
-        write_file(root / "theme.toml", std::format("layout.preset = '{}'\n", preset) + R"(
+        const auto theme = std::format("layout.preset = '{}'\n", preset) + R"(
 [hero]
 button = {text = '快速入门 <&>', link = 'getting-started.md?a=1&b=2#one'}
 [feed]
 title = '使用指南 <&>'
 [profile]
 name = 'Project'
-)");
+avatar = 'site mark.svg'
+links = [{text='Start', link='getting-started.md?a=1&b=2#two'}]
+)";
+        write_file(root / "theme.toml", theme);
         const auto site = build_site_output(root);
         require(site.has_value(), "could not render home preset");
         const auto& pages = site->pages.html_by_path;
+        write_file(root / "theme.toml", "layout.profile_position = 'intro'\n" + theme);
+        const auto intro = build_site_output(root);
+        require(intro.has_value(), "could not move the profile to the intro");
+        const auto& moved = intro->pages.html_by_path;
+        constexpr std::string_view profile = R"(data-folio="profile")";
         for (std::string_view path : {"index.html", "page/2.html"})
         {
             const auto& html = pages.at(std::string(path));
@@ -140,8 +148,24 @@ name = 'Project'
                     html.contains("home-sidebar") == (preset != "minimal"), "wrong preset or default sidebar");
             require((html.find("browse-links") > html.find("data-home-feed")) == (preset == "minimal"),
                     "archive navigation in the wrong place");
+            require(html.contains(profile) == (preset != "minimal") && !html.contains("home-intro") &&
+                    (preset == "minimal" || html.find("home-sidebar") < html.find(profile)),
+                    "the default profile must follow sidebar visibility and position");
+
+            const auto& page = moved.at(std::string(path));
+            const auto at = page.find(profile);
+            require(page.find("hero-cta") < at && at < page.find(R"(id="rf-articles")") && at == page.rfind(profile),
+                    "expected one profile between the hero and feed");
+            require(page.contains(std::format(R"(src="{}site%20mark.svg")", prefix)) &&
+                    page.contains(std::format(R"(href="{}guide/start%20here.html?a=1&amp;b=2#two">Start</a>)", prefix)),
+                    "intro profile links must be relative to the current page");
+            require(page.contains(R"(data-folio="sidebar")") == (preset != "minimal") &&
+                    page.contains(R"(aria-label="精选文章")") == (preset != "minimal") &&
+                    page.contains(R"(aria-label="文章分类")") == (preset != "minimal") &&
+                    page.find("data-home-feed") < page.find("home-sidebar"), "moving the profile changed other panels");
         }
         const auto& guide = pages.at("guide/start here.html");
+        require(guide == moved.at("guide/start here.html"), "home profile placement changed the article");
         require(guide.contains("mobile-sidebar") == (preset != "minimal") &&
                 guide.contains("mobile-toc") == (preset != "minimal"), "wrong article rails for preset");
     }

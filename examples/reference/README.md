@@ -44,7 +44,7 @@ sidebar = "right"
 | `[hero]` | 启用首页横幅。`title` 和 `description` 默认取站点标题和简介。`image` 放置插图，`full_screen = true` 启用全屏。省略 `button` 时显示「向下阅读」，自定义按钮需有文字和链接 |
 | `[hero.background]` | `mode` 默认为 `"none"`。选 `"image"` 时需要 `image`，选 `"bing"` 时可用它作为备用图 |
 | `[feed]` | `title` 设置非空列表标题，默认「最新文章」 |
-| `[profile]` | 资料卡需要 `name`，可加 `avatar`、`description`、`bio` 和 `links`。链接项与顶层导航格式相同 |
+| `[profile]` | 资料卡需要 `name`，可加 `avatar`、`description`、`bio` 和 `links`。链接项与顶层导航格式相同。默认随首页资料栏显示或隐藏。从 2.1.0 起，在 `[layout]` 下设置 `profile_position = "intro"` 可将它放到首页介绍旁 |
 | `[[palette]]` | 每套配色都要填 `id`、`name`、`hue`、`chroma` 和 `tertiary_hue`。两个色相为 0–360，色度为 0–0.4。同一文件内 ID 唯一 |
 
 ## 覆盖样式和复用样式包

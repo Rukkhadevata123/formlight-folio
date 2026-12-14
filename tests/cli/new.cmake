@@ -97,8 +97,9 @@ file(COPY_FILE "${examples}/guides.toml" "${guides}/theme.toml")
 run("${guides}" 0 build --strict-links)
 file(READ "${guides}/public/index.html" home)
 if(NOT home MATCHES "guide-index" OR NOT home MATCHES "feed-cards" OR
+   NOT home MATCHES [[data-folio="profile"]] OR NOT home MATCHES "home-intro" OR
    NOT home MATCHES [[href="[.]/hello[.]html">快速入门]] OR NOT home MATCHES "使用指南</h2>")
-    message(FATAL_ERROR "Missing guide layout, cards, hero link or feed title")
+    message(FATAL_ERROR "Missing guide layout, intro profile, cards, hero link or feed title")
 endif()
 
 set(mist "${root}/mist")
