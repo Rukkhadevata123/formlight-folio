@@ -156,27 +156,40 @@ enabled = false
 
 如果字体未安装、文件加载失败或缺少某个字形，正文回退到内置系统字体，标题回退到正文。等宽文本依次回退到 `GoogleSansCode`、`Cascadia Code`、`JetBrains Mono`、`ui-monospace`、`Consolas`、`Microsoft YaHei UI`、`monospace`。在 Windows 上，微软雅黑可补齐等宽字体缺少的中文字形。字体名本身不会触发网络下载。
 
-自带字体时，将有权分发的字体放到 `static/fonts/reading.woff2`，在 `static/styles/fonts.css` 中声明字体。这里的相对路径从样式表所在目录起算。
+`font_size` 接受 12–24 的整数，单位为像素。省略时尊重浏览器基础字号。`line_height` 接受 1–3 的有限数。省略时根元素行高为 1.8 倍，文章正文为 1.88 倍。显式填写后两者使用同一个倍数。代码、表格和打印保留独立排版。
+
+### 随站托管字体
+
+想让[青岚](../themes/mist/README.md)的标题在不同设备上都用 Noto Serif SC，可以把字体放在自己的站点里。无需改动样式包或重新编译 Folio。
+
+先确认字体允许随站分发，按许可保留署名和许可文件。将可变字体放到 `static/fonts/NotoSerifSC.woff2`，在 `static/styles/fonts.css` 中写入以下规则。`url()` 从样式表所在目录起算，站点部署在子路径下也能找到字体。
 
 ```css
 @font-face {
-    font-family: "阅读宋体";
-    src: url("../fonts/reading.woff2") format("woff2");
+    font-family: "Noto Serif SC";
+    src: url("../fonts/NotoSerifSC.woff2") format("woff2");
+    font-weight: 200 900;
     font-display: swap;
 }
 ```
 
-再在同一份 `theme.toml` 中引用样式和字体。如果已经有 `[assets]` 或 `[typography]`，将对应项合并到原表中。
+如果拿到的是可变字体的 TTF 文件，也可以直接使用。把 `url()` 中的文件名换成实际文件名，格式改为 `format("truetype")`。
+
+在站点根目录的 `theme.toml` 中加载样式表，并让标题使用同名的字体族。已有 `stylesheets` 时把路径追加到原数组，已有 `[typography]` 时在原表里设置 `heading_font`。
 
 ```toml
 [assets]
 stylesheets = ["styles/fonts.css"]
 
 [typography]
-body_font = "阅读宋体"
+heading_font = "Noto Serif SC"
 ```
 
-`font_size` 接受 12–24 的整数，单位为像素。省略时尊重浏览器基础字号。`line_height` 接受 1–3 的有限数。省略时根元素行高为 1.8 倍，文章正文为 1.88 倍。显式填写后两者使用同一个倍数。代码、表格和打印保留独立排版。
+正文和代码也可以用同样的方法，分别设置 `body_font` 和 `code_font`。如果用的是单个字重的常规体，把 `font-weight` 改成 `400`。独立的粗体、斜体文件各写一条同名的 `@font-face`，用 `font-weight` 和 `font-style` 区分。
+
+在站点根目录运行 `folio dev`。打开浏览器开发者工具，禁用缓存后刷新文章页，在「网络」中确认字体从本站加载，再检查标题实际使用的字体。
+
+停用时一并移除配置、对应的 CSS 声明和不再使用的字体文件。如果只改字体名，`static/` 中的文件仍会随站发布。
 
 ### 布局规则
 
